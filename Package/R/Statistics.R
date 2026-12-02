@@ -90,11 +90,11 @@ calc_pbias <- function (obs, sim, na.rm = FALSE, asPercent = TRUE) {
   # underestimation has occurred
   if (pbias > 0) {
     
-    attr(pbias, "simulation") <- "overestimation"
+    attr(pbias, "simulation", exact = TRUE) <- "overestimation"
     
   } else if (pbias < 0) {
     
-    attr(pbias, "simulation") <- "underestimation"
+    attr(pbias, "simulation", exact = TRUE) <- "underestimation"
     
   }
   
