@@ -259,6 +259,10 @@ get_archive_path <- function (startDate, endDate, dir, nameStr = "Archive_Locati
 #' @details
 #' ...
 #' 
+#' If 'colNames' is a named vector, the columns extracted from the metadata file
+#' will be renamed to match those names
+#' 
+#' 
 #' @usage ...
 #' 
 #' @param ... ...
