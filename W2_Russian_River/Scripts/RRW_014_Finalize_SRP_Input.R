@@ -61,6 +61,7 @@ source("Additional_Scripts/Load_Packages.R")
 # Import shared functions
 source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
+source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
 
 #### Functions ####
@@ -75,11 +76,9 @@ mainProcedure <- function (predictWY = TRUE) {
   source("W2_Russian_River/Scripts/HLP_002_Validate_and_Import_Data_Scraping_Bounds.R")
   
   
-  # Import functions from the PRMS counterpart script
-  c("predictCurrentWY", "spiPrediction", "similarWYPrediction", "importLinModels",
-    "similarWY_findWY", "similarWY_appendDAT", "validate_num_stations",
-    "updateMetadata_DAT") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/RRW_009_Finalize_PRMS_Input.R", .))
+  # Import a function from the PRMS counterpart script
+  functionStealer("W2_Russian_River/Scripts/RRW_009_Finalize_PRMS_Input.R",
+                  "validate_num_stations")
   
   
   # Confirm that a proper directory exists for model input and output files
@@ -159,10 +158,10 @@ mainProcedure <- function (predictWY = TRUE) {
                "the current water year...\n"))
     
     
-    mergedDAT <- predictCurrentWY(mergedDAT,
-                                  startDate, endDate, "SRP", 
-                                  names(meteorDF)[names(meteorDF) != "DATE"],
-                                  dirPath, filePaths$MAIN_DAT[1])
+    mergedDAT <- predict_current_WY(mergedDAT,
+                                    startDate, endDate, "SRP", 
+                                    names(meteorDF)[names(meteorDF) != "DATE"],
+                                    dirPath, filePaths$MAIN_DAT[1])
     
     
     cat("\tDone!\n\n")
@@ -172,10 +171,10 @@ mainProcedure <- function (predictWY = TRUE) {
     # update metadata in the hydrology folder
   } else {
     
-    updateMetadata_DAT(dirPath, datStartDate = min(mergedDAT$DATE),
-                       modelEndDate = endDate, 
-                       predictionMethod = NA_character_, filePaths$MAIN_DAT[1],
-                       model = "SRP")
+    update_metadata_DAT(dirPath, datStartDate = min(mergedDAT$DATE),
+                        modelEndDate = endDate, 
+                        predictionMethod = NA_character_, filePaths$MAIN_DAT[1],
+                        model = "SRP")
     
   }
   
