@@ -2,6 +2,76 @@
 
 
 
+#' @title Bind Data Frames by Row (with Type Mismatch Handling)
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' This function applies [dplyr::bind_rows()] with handling for mismatched types
+#' 
+#' If two columns have the same name, but different types, they are both coerced
+#' into [character]-type columns
+#' 
+#' ...
+#' 
+#' @usage ... 
+#' 
+#' @param x A data frame (or equivalent)
+#' 
+#' @param y A data frame (or equivalent)
+#' 
+#' @returns ... 
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+bind_rows_sda <- function (x, y) {
+  
+  # Bind two data frames together using `bind_rows`
+  
+  # However, before performing the append operation,
+  # check the columns shared between 'x' and 'y'
+  
+  # Make sure they are the same type (otherwise `bind_rows` may fail)
+  
+  
+  # Get the shared columns between the two data frames
+  sharedCols <- base::intersect(names(x), names(y))
+  
+  
+  # Iterate through all shared columns, if there are any
+  if (length(sharedCols) > 0) {
+    
+    for (i in 1:length(sharedCols)) {
+      
+      # If the types of the shared column match, skip to the next iteration
+      if (typeof(x[[sharedCols[i]]]) == 
+          typeof(y[[sharedCols[i]]])) {
+        next
+      }
+      
+      
+      # Otherwise, convert the column to "character" in both variables
+      x[[sharedCols[i]]] <- x[[sharedCols[i]]] |>
+        as.character()
+      
+      y[[sharedCols[i]]] <- y[[sharedCols[i]]] |>
+        as.character()
+      
+    }
+    
+  }
+  
+  
+  # Bind 'x' and 'y' together
+  # Return this result
+  return(dplyr::bind_rows(x, y))
+  
+}
+
 
 
 #' @title ...
