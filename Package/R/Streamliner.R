@@ -2,6 +2,83 @@
 
 
 
+#' @title Case-Insensitive %in% Operator
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage x %case_in% y 
+#' 
+#' @param ... ...
+#' 
+#' @returns A single Boolean ('TRUE' if the left-hand value is present within
+#' the right-hand value when ignoring case) 
+#' 
+#' @export
+#' 
+#' @examples
+#' # Lowercase and uppercase letters are equivalent with %case_in%
+#' "a" %case_in% "A"
+#' 
+#' "B" %case_in% letters
+#' 
+#' # All other characteristics of the operator match %in%
+#' 2:5 %case_in% 4:9
+#' 
+#' # NA is handled the same way as %in%
+#' NA %case_in% letters
+`%case_in%` <- function (l, r) {
+  
+  # Case-insensitive %in% operator
+  
+  # Returns TRUE or FALSE depending on whether 'l' is contained within 'r'
+  
+  # The main difference is that the comparison is case-insensitive
+  
+  return(tolower(l) %in% tolower(r))
+  
+}
+
+
+
+#' @title Case-Insensitive %notin% Operator
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage x %case_notin% y 
+#' 
+#' @param ... ...
+#' 
+#' @returns A single Boolean ('TRUE' if the left-hand value is NOT present within
+#' the right-hand value when ignoring case) 
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+`%case_notin%` <- function (l, r) {
+  
+  # Case-insensitive %notin% operator
+  
+  # Returns TRUE or FALSE depending on whether 'l' is not present within 'r'
+  
+  # The main difference is that the comparison is case-insensitive
+  
+  return(!(tolower(l) %in% tolower(r)))
+  
+}
+
+
+
 #' @title Bind Data Frames by Row (with Type Mismatch Handling)
 #' 
 #' @description
@@ -336,6 +413,58 @@ find_matches <- function (x, pattern, minMatches = 1, maxMatches = 1,
   
   # Return 'matchIndex' if there are no issues
   return(matchIndex)
+  
+}
+
+
+
+#' @title ...
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage ... 
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+make_year_month_col <- function (year, month, as.date = FALSE) {
+  
+  # Given vectors containing years and months, create a vector of strings
+  # that combine them in a "year-month" format
+  
+  # If 'as.date' is TRUE, these values will be returned as a Date vector instead
+  
+  # (This is a function to ensure consistency in the separator that's used
+  #  to construct this data)
+  
+  validate_parameter(year, type = c("integer", "double", "character"))
+  validate_parameter(month, type = c("integer", "double", "character"))
+  validate_parameter(as.date, type = "logical")
+  
+  
+  # Combine the two variables and return a vector
+  if (as.date[1] == FALSE) {
+    
+    # Hyphens are used to separate the years and months
+    return(paste0(year, "-", month))
+    
+  } else {
+    
+    # If 'as.date' is TRUE, the strings will be converted into Date values
+    return(paste0(year, "-", month) |>
+             lubridate::as_date(format = "%Y-%m"))
+    
+  }
   
 }
 
