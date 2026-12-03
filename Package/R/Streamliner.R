@@ -437,7 +437,7 @@ find_matches <- function (x, pattern, minMatches = 1, maxMatches = 1,
 #' 
 #' @examples
 #' # ...
-make_year_month_col <- function (year, month, as.date = FALSE) {
+make_year_month_col <- function (year = NA_real_, month = NA_real_, as.date = FALSE, date = NA_Date_) {
   
   # Given vectors containing years and months, create a vector of strings
   # that combine them in a "year-month" format
@@ -447,24 +447,70 @@ make_year_month_col <- function (year, month, as.date = FALSE) {
   # (This is a function to ensure consistency in the separator that's used
   #  to construct this data)
   
-  validate_parameter(year, type = c("integer", "double", "character"))
-  validate_parameter(month, type = c("integer", "double", "character"))
-  validate_parameter(as.date, type = "logical")
+  
+  # Alternatively, instead of 'year' and 'month', 'date' can be specified instead
+  # This should be a vector of date values, and the "year-month" column can be
+  # prepared using that data
   
   
-  # Combine the two variables and return a vector
-  if (as.date[1] == FALSE) {
+  if (is.na(date)) {
     
-    # Hyphens are used to separate the years and months
-    return(paste0(year, "-", month))
+    validate_parameter(year, type = c("integer", "double", "character"))
+    validate_parameter(month, type = c("integer", "double", "character"))
+    
+  } else if (is.na(year) && is.na(month)) {
+    
+    validate_parameter(date, class = "date")
     
   } else {
     
-    # If 'as.date' is TRUE, the strings will be converted into Date values
-    return(paste0(year, "-", month) |>
-             lubridate::as_date(format = "%Y-%m"))
+    paste0("Either both 'year' and 'month' must be specified, or 'date' ",
+           "must be provided") |>
+      stop_script()
     
   }
+  
+  
+  validate_parameter(as.date, type = "logical")
+  
+  
+  # If 'date' is NA, use 'year' and 'month'
+  if (is.na(date)) {
+    
+    # Combine the two variables and return a vector
+    if (as.date[1] == FALSE) {
+      
+      # Hyphens are used to separate the years and months
+      return(paste0(year, "-", month))
+      
+    } else {
+      
+      # If 'as.date' is TRUE, the strings will be converted into Date values
+      return(paste0(year, "-", month) |>
+               lubridate::as_date(format = "%Y-%m"))
+      
+    }
+    
+  } else {
+    
+    # Reformat 'date' and return it
+    if (as.date[1] == FALSE) {
+      
+      # Hyphens are used to separate the years and months
+      return(format(date, "%Y-%m"))
+      
+    } else {
+      
+      # If 'as.date' is TRUE, the strings will be converted into Date values
+      return(format(date, "%Y-%m") |>
+               lubridate::as_date(format = "%Y-%m"))
+      
+    }
+    
+  }
+  
+  
+  
   
 }
 
