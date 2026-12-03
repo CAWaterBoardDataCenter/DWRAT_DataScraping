@@ -86,7 +86,7 @@ validate_parameter <- function (input,
   
   
   # Make sure 'col.types' is one of a limited set of variable types
-  acceptedTypes <- c("double", "logical", "character", "date")
+  acceptedTypes <- c("double", "integer", "numeric", "logical", "character", "date")
   
   error_if(!all(is.na(col.types)) && any(col.types %case_notin% acceptedTypes),
            paste0("Invalid specification for parameter \"col.types\" - should be ",
@@ -270,9 +270,19 @@ check_column_type <- function (dfCol, colType) {
     # For all other column types, `typeof` can help confirm the column type
   } else {
     
+    # One more special case applies to number values
+    # If 'colType' is given as 'numeric', that means both 'double' and 'integer'
+    # are acceptable options
+    if (colType == "numeric") {
+      
+      colType <- c(colType, "double", "integer")
+      
+    }
+    
+    
     # Output an error message if the type specified by 'colType' does not 
     # match the column's type
-    error_if(colType %case_notin% typeof(dfCol[[1]]),
+    error_if(all(colType %case_notin% typeof(dfCol[[1]])),
              paste0("The column \"", names(dfCol)[1], "\" in the input ",
                     "parameter does not have the required type \"", 
                     colType, "\""))
