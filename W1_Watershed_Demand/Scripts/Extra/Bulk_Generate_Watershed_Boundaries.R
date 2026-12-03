@@ -692,7 +692,7 @@ addFields <- function (newBound, ws, metaDF, hucPath, statePath, pacificPath) {
   
   # Finally, add the current git commit hash of the repository
   newBound <- newBound |>
-    mutate(LATEST_GIT_HASH = getGitHash())
+    mutate(LATEST_GIT_HASH = get_git_hash())
   
   
   # Return 'newBound' afterwards

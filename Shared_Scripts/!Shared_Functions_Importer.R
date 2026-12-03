@@ -14,7 +14,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 source("Shared_Scripts/Control_Bridge.R")
 source("Shared_Scripts/File_Handling.R")
-source("Shared_Scripts/Git.R")
 source("Shared_Scripts/Python_Bridge.R")
 source("Shared_Scripts/R_Bridge.R")
 source("Shared_Scripts/Streamliner.R")
