@@ -115,6 +115,17 @@ class Model():
         if self.basinConnectivity.empty:
             raise ValueError('The basin connectivity data provided is empty. Please check the model inputs and ensure they are valid.')
 
+
+        # Make sure no flow volumes are negative
+        # They can interfere with the optimization procedure
+        if (self.flows.values < 0).any():
+          
+            print("Flow Values:")
+            print(self.flows)
+          
+            raise ValueError('Negative flows volumes were detected in the input!')
+
+
         # Check that all dates are in the format 'YYYY-MM'
         for date in self.dates:
             try:

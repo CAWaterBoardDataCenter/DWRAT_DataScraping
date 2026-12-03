@@ -581,7 +581,7 @@ prep_dwrat_files_huc12 <- function (stream, mdt, catchments, connMat, writePath,
   
   # Use these variables to generate the required input files for DWRAT
   generate_dwrat_inputs(stream, mdt, catchments, connMat, writePath, huc12,
-                        lastCatch, dwratConn)
+                        catchLink, lastCatch, dwratConn)
   
   
   # Return nothing

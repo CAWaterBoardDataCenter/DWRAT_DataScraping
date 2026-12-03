@@ -167,35 +167,6 @@ generate_temp_LSPC_script <- function () {
 
 
 
-run_temp_bat <- function (commands, path = "temp.bat") {
-  
-  # Generate a temporary batch file containing Windows OS commands
-  
-  # After creating this file, execute it, and then delete it
-  
-  # This function will return the output from the run attempt
-  
-  
-  # With the commands included in 'commands', generate the temporary batch file
-  commands |>
-    writeOutput(path, writeFunction = "write_lines", quietly = TRUE)
-  
-  
-  # Execute the file and store its results
-  res <- system(path, intern = TRUE)
-  
-  
-  # Remove the temporary batch file afterwards
-  unlink(path)
-  
-  
-  # Return the Command Prompt output
-  return(res)
-  
-}
-
-
-
 checkForErrors <- function (dirPath, scriptPath, climateRes) {
   
   # Confirm that the LSPC Part 1 climate script ran successfully

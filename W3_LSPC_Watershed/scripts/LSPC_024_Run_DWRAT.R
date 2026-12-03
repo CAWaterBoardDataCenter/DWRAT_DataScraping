@@ -532,7 +532,7 @@ combine_dwrat_outputs <- function (writePath, numFlowPaths) {
         
       } else {
         
-        combinedDF <- bind_rows(combinedDF, tempRead)
+        combinedDF <- bind_rows_sda(combinedDF, tempRead)
         
       }
       

@@ -916,14 +916,13 @@ validateInputDAT <- function (datFile, sourcePath, model, modelCols,
   
   # Next, get the start and end dates of the DAT file
   datRange <- datFile |>
-    select(DATE) |>
-    filter(DATE == min(DATE) | DATE == max(DATE)) |>
-    arrange(DATE)
+    pull(DATE) |>
+    range()
   
   
   # Make sure there are no missing dates in 'datFile'
-  expectedDates <- seq(from = datRange$DATE[1],
-                       to = datRange$DATE[2],
+  expectedDates <- seq(from = datRange[1],
+                       to = datRange[2],
                        by = "days")
   
   
@@ -1109,8 +1108,7 @@ validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
            vec2QuotedStr(expectedCols[!(expectedCols %in% names(datDF))]), 
            "). Please investigate this file.\n\n", 
            "(This error occurred for \"", datPath, "\")") |>
-      errWrap() |>
-      stop()
+      stop_script()
     
   }
   
@@ -1130,8 +1128,7 @@ validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
            "\"NA\" values. Please check the entries noted above and investigate ",
            "the file.\n\n", 
            "(This error occurred for \"", datPath, "\")") |>
-      errWrap() |>
-      stop()
+      stop_script()
     
   }
   
@@ -1147,6 +1144,7 @@ validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
   
   # The "Time" column should contain integers that increment from 0 onwards
   # The final number should be one less than the total number of rows in 'datDF'
+  # (e.g., if 'datDF' contains 100 rows, the "Time" column should go from 0 to 99)
   if (!all(0:(nrow(datDF) - 1) == datDF[["Time"]]) ||
       !is.numeric(datDF[["Time"]])) {
     
@@ -1156,8 +1154,7 @@ validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
            "be numeric too. However, this was not the case. Please investigate ",
            "the file.\n\n", 
            "(This error occurred for \"", datPath, "\")") |>
-      errWrap() |>
-      stop()
+      stop_script()
     
   }
   
@@ -1170,10 +1167,24 @@ validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
            "non-negative flow volumes (in m^3/s). However, this was not the ",
            "case. Please investigate.\n\n", 
            "(This error occurred for \"", datPath, "\")") |>
-      errWrap() |>
-      stop()
+      stop_script()
     
   }
+  
+  
+  # The "DATE" column should go from 1990-01-01 to 2099-12-31
+  if (min(datDF[["DATE"]]) != "1990-01-01" ||
+      max(datDF[["DATE"]]) != "2099-12-31") {
+    
+    paste0("DAT File - Date Column Issue\n\n",
+           "The dates in the ", datName, " DAT file should extend from January 1, ",
+           "1990 to December 31, 2099 (1990-01-01 to 2099-12-31). However, that ",
+           "was not the case. Please investigate.\n\n", 
+           "(This error occurred for \"", datPath, "\")") |>
+      stop_script()
+    
+  }
+  
   
   
   # If there are no issues, return 'datDF'

@@ -35,9 +35,6 @@ mainProcedure <- function () {
   functionStealer("W3_LSPC_Watershed/scripts/LSPC_018_Migrate_Weather_Files.R",
                   "get_lspc_inp_paths")
   
-  functionStealer("W3_LSPC_Watershed/scripts/LSPC_004a_Download_Shared_Climate_Data.R",
-                  "run_temp_bat")
-  
   
   # Read in the LSPC weather control file
   controlDF <- read_lspc_weather_control()

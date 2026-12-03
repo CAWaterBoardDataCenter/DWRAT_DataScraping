@@ -296,39 +296,9 @@ update_metadata_compilation <- function (dirPath, fileLocation,
       getFile()
     
     
-    # Before performing the append operation,
-    # check the columns shared between 'compiledDF' and 'metaDF'
-    # Make sure they are the same type (otherwise `bind_rows` may fail)
-    sharedCols <- base::intersect(names(compiledDF), names(metaDF))
-    
-    
-    # Iterate through all shared columns, if there are any
-    if (length(sharedCols) > 0) {
-      
-      for (i in 1:length(sharedCols)) {
-        
-        # If the types of the shared column match, skip to the next iteration
-        if (typeof(compiledDF[[sharedCols[i]]]) == 
-            typeof(metaDF[[sharedCols[i]]])) {
-          next
-        }
-        
-        
-        # Otherwise, convert the column to "character" in both variables
-        compiledDF[[sharedCols[i]]] <- compiledDF[[sharedCols[i]]] |>
-          as.character()
-        
-        metaDF[[sharedCols[i]]] <- metaDF[[sharedCols[i]]] |>
-          as.character()
-        
-      }
-      
-    }
-    
-    
     # Bind 'metaDF' to 'compiledDF'
     compiledDF <- compiledDF |>
-      bind_rows(metaDF)
+      bind_rows_sda(metaDF)
     
     
     # If the file does NOT exist yet, use 'metaDF' to establish it
