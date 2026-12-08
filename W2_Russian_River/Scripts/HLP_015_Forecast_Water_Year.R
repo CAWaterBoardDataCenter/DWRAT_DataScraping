@@ -158,7 +158,8 @@ predict_SPI <- function (mergedDAT, pastPrecip, startDate, endDate, model, model
   #           entire watershed for each day)
   
   
-  spiDAT <- generate_SPI_DAT(mergedDAT, monthDF, wyBounds)
+  spiDAT <- generate_SPI_DAT(mergedDAT, monthDF, wyBounds,
+                             model, modelCols, startDate, endDate)
   
   
   # Filter 'spiDAT' to dates after the last date in 'mergedDAT'
@@ -192,6 +193,11 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
   
   # This function will return a modified version of 'pastPrecip' that contains
   # only the months with the lowest SPI values for each month
+  
+  
+  # Data Validation
+  validate_parameter(mergedDAT, class = "data.frame", 
+                     col.names = c("DATE", "YEAR", "MONTH"), col.types = "numeric")
   
   
   # The next step is to summarize 'pastPrecip' on a monthly timescale
@@ -318,7 +324,9 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
 
 
 
-generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds, validate.result = TRUE) {
+generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds,
+                              model, modelCols, startDate, endDate, 
+                              validate.result = TRUE) {
   
   # Given the selected year-month pairs in 'monthDF', construct a forecast 
   # for the water year identified by 'wyBounds'
@@ -330,6 +338,12 @@ generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds, validate.result = TR
   
   # Historic data (as identified by 'monthDF') will be used, but the date values 
   # will be adjusted to match the water year being forecasted
+  
+  
+  # Start with data validation
+  validate_parameter(mergedDAT, class = "data.frame", 
+                     col.names = c("DATE", "YEAR", "MONTH", "DAY"), 
+                     col.types = "numeric")
   
   
   # Extract entries from 'mergedDAT' for this SPI dataset
@@ -351,6 +365,22 @@ generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds, validate.result = TR
   # using "YEAR", "MONTH", and "DAY"
   
   
+  # Validate the DAT file before continuing (if 'validate.result' is TRUE)
+  if (validate.result == TRUE) {
+    
+    spiDAT <- validateInputDAT(spiDAT, NA_character_, model, modelCols, 
+                               startDate, endDate, datType = "SPI")
+    
+  }
+  
+  
+  # Return 'spiDAT'
+  return(spiDAT)
+  
+}
+
+
+
 spi_separator <- function () {
   
   # This is the string that separate year-month pairs in the SPI metadata string
@@ -413,24 +443,12 @@ adjust_for_leap_day <- function (datDF, wyEnd) {
   }
   
   
-  # Sort 'spiDAT' and make sure the "DATE" column is accurate
-  spiDAT <- spiDAT |>
-    arrange(YEAR, MONTH, DAY) |>
-    mutate(DATE = paste0(YEAR, "-", MONTH, "-", DAY) |>
-             as.Date(format = "%Y-%m-%d"))
-  
-  
-  # Validate the DAT file before continuing (if 'validate.result' is TRUE)
-  if (validate.result == TRUE) {
-    
-    spiDAT <- validateInputDAT(spiDAT, NA_character_, model, modelCols, 
-                               startDate, endDate, datType = "SPI")
-    
-  }
-  
-  
-  # Return 'spiDAT'
-  return(spiDAT)
+  # Either way, end the procedure by sorting 'datDF' and making sure that 
+  # the "DATE" column is accurate
+  return(datDF |>
+           arrange(YEAR, MONTH, DAY) |>
+           mutate(DATE = paste0(YEAR, "-", MONTH, "-", DAY) |>
+                    as.Date(format = "%Y-%m-%d")))
   
 }
 
@@ -484,7 +502,8 @@ update_metadata_DAT <- function (dirPath, datStartDate, modelEndDate,
 
 
 predict_similar_wy <- function (mergedDAT, pastPrecip, endDate, model, 
-                                dirPath, pathMainDAT, pathPastPrecip) {
+                                dirPath, pathMainDAT, pathPastPrecip,
+                                returnDAT = TRUE, saveOutput = TRUE) {
   
   # Use data downloaded from PRISM for the PRMS model bounds
   # in a linear regression model to identify which past water year 
@@ -492,6 +511,13 @@ predict_similar_wy <- function (mergedDAT, pastPrecip, endDate, model,
   
   # That similar water year's data will be used for the remainder of the 
   # current water year
+  
+  # If 'returnDAT' is TRUE, this function returns a combination of 'mergedDAT'
+  # and the similar water year's data (as a forecasting component)
+  # Otherwise, only the similar water year is identified and returned
+  
+  # Similarly, if 'saveOutput' is TRUE, metadata and related files will be
+  # generated; otherwise, no files will be saved 
   
   
   # There are three different models that can be applied
@@ -566,28 +592,39 @@ predict_similar_wy <- function (mergedDAT, pastPrecip, endDate, model,
   
   # Use 'pastPrecip' and 'currentPrecip' in conjunction with the linear model
   # Identify the most similar water year for the current water year
-  similarWY <- find_similar_wy(endDate, model, pastPrecip, currentPrecip, 
-                                dirPath, selectedMonth, linModel)
+  similarWY <- calc_similar_wy(endDate, model, pastPrecip, currentPrecip, 
+                               dirPath, selectedMonth, linModel, 
+                               saveOutput = saveOutput)
+  
+  
+  # If 'returnDAT' is FALSE, return 'similarWY'
+  if (returnDAT == FALSE) {
+    return(similarWY)
+  }
   
   
   # Create a final DAT tibble after that using the similar water year
   finalDAT <- generate_similar_wy_DAT(mergedDAT, endDate, similarWY)
   
   
-  # After that, update the metadata file
-  update_metadata_DAT(dirPath, datStartDate = min(finalDAT$DATE), 
-                      modelEndDate = getModeledWY(endDate)[2],
-                      predictionMethod = "WY", pathMainDAT = pathMainDAT,
-                      pathPastPrecip = pathPastPrecip, 
-                      pathCurrentPrecip = prismPath,
-                      similarWY = similarWY, linModel = linModel,
-                      model = model)
-  
-  
-  # The original files for 'pastPrecip' and 'currentPrecip' should be
-  # archived as well
-  copy_file_to_archive(pathPastPrecip, dirPath, model)
-  copy_file_to_archive(prismPath, dirPath, model)
+  # If 'saveOutput' is given as TRUE, record metadata and copy files
+  if (saveOutput == TRUE) {
+    
+    # After that, update the metadata file
+    update_metadata_DAT(dirPath, datStartDate = min(finalDAT$DATE), 
+                        modelEndDate = getModeledWY(endDate)[2],
+                        predictionMethod = "WY", pathMainDAT = pathMainDAT,
+                        pathPastPrecip = pathPastPrecip, 
+                        pathCurrentPrecip = prismPath,
+                        similarWY = similarWY, linModel = linModel,
+                        model = model)
+    
+    
+    # The model domain precipitation files should be archived as well
+    # ('pastPrecip' will already be archived by 'predict_current_wy')
+    copy_file_to_archive(prismPath, dirPath, model)
+    
+  }
   
   
   # Return 'finalDAT'
@@ -631,7 +668,7 @@ import_linear_models <- function (model) {
 
 
 
-find_similar_wy <- function (endDate, model, pastPrecip, currentPrecip, 
+calc_similar_wy <- function (endDate, model, pastPrecip, currentPrecip, 
                               dirPath, endMonth, linModel, saveOutput = TRUE) {
   
   # In March 2026, SDA staff developed three calibrated and validated linear 
@@ -663,7 +700,7 @@ find_similar_wy <- function (endDate, model, pastPrecip, currentPrecip,
            "for the current water year. As a result, the input ",
            "\"endMonth\" should have a value between 2 ",
            "and 4 (inclusive). However, \"", endMonth, "\" was provided ",
-           "to `find_similar_wy` instead. Please revise the script.") |>
+           "to `calc_similar_wy` instead. Please revise the script.") |>
       errWrap() |>
       stop()
     
