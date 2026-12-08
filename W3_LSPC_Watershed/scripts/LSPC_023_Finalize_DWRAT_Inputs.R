@@ -77,16 +77,16 @@ mainProcedure <- function () {
   # Using 'demandPaths', 
   # obtain the master demand tables, catchment layers, and connectivity matrices 
   # for each watershed
-  demandPaths |>
-    apply(1, get_master_demand_table)
-  
-  
-  demandPaths |>
-    apply(1, get_lspc_catchments)
-  
-  
-  demandPaths |>
-    apply(1, get_lspc_connectivity)
+  for (i in 1:nrow(controlDF)) {
+    
+    # Read and validate, but do not store the result
+    demandPaths[i, ] |> get_master_demand_table()
+    
+    demandPaths[i, ] |> get_lspc_catchments()
+    
+    demandPaths[i, ] |> get_lspc_connectivity()
+    
+  }
   
   # For each project watershed, the required files are read in and validated
   
