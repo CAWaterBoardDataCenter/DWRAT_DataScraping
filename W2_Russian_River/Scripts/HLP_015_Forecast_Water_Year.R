@@ -178,7 +178,7 @@ predict_SPI <- function (mergedDAT, pastPrecip, startDate, endDate, model, model
                       pathMainDAT = pathMainDAT, 
                       pathPastPrecip = pastPrecipPath,
                       spiMonths = make_year_month_col(monthDF$YEAR, monthDF$MONTH) |> 
-                        paste0(collapse = "; "),
+                        paste0(collapse = spi_separator()),
                       model = model)
   
   
@@ -347,6 +347,16 @@ generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds, validate.result = TR
   
   
   # One important check is for leap years
+spi_separator <- function () {
+  
+  # This is the string that separate year-month pairs in the SPI metadata string
+  
+  return("; ")
+  
+}
+
+
+
   
   # If February 29th does not exist in the current water year, 
   # ensure that it is not present in 'spiDAT'
