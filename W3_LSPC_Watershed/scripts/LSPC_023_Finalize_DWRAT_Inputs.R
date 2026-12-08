@@ -1427,6 +1427,14 @@ generate_dwrat_inputs <- function (stream, mdt, catchments, connMat, writePath,
     writeOutput(paste0(writePath, "/generated_basins.csv"))
   
   
+  # For debugging purposes, include 'catchLink' and 'lastCatch' as supplemental CSV files
+  catchLink |>
+    writeOutput(paste0(writePath, "/DWRAT_Subwatershed_Catchment_Link.csv"))
+  
+  lastCatch |>
+    writeOutput(paste0(writePath, "/DWRAT_Subwatershed_Last_Catchment.csv"))
+    
+  
   # Return nothing
   return(invisible(NULL))
   
