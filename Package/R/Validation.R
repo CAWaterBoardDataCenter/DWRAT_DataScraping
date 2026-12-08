@@ -38,6 +38,14 @@ validate_parameter <- function (input,
   #       Check ?`%case_in%` and ?`%case_notin%` for more information
   
   
+  # To help with potential error messages, get the name of the variable that 
+  # was used as the function argument 'input' in this function
+  varName <- deparse(substitute(input))
+  
+  # (e.g., if the function call was "validate_parameter(input = var)", the value
+  #  of 'varName' would be 'var')
+  
+  
   # First check the parameters of this function to ensure that they are valid
   
   
@@ -130,7 +138,8 @@ validate_parameter <- function (input,
   
   # Start with checking for NULL first
   error_if(is.null(input) && !null.okay,
-           paste0("Parameter is NULL while \"null.okay\" is set to FALSE"))
+           paste0("Parameter \"", varName, "\" is NULL while \"null.okay\" is ",
+                  "set to FALSE"))
   
   
   # If 'input' is NULL, end the function early
@@ -141,8 +150,9 @@ validate_parameter <- function (input,
   
   
   # Check 'na.okay' too
-  error_if(any(is.na(input)) && !na.okay,
-           paste0("Parameter is NA while \"na.okay\" is set to FALSE"))
+  error_if(!na.okay && any(is.na(input)),
+           paste0("Parameter \"", varName, "\" is NA while \"na.okay\" is ",
+                  "set to FALSE"))
   
   
   # If 'input' is NA, end the function early
@@ -157,7 +167,8 @@ validate_parameter <- function (input,
   
   # Confirm that 'input' has the right type
   error_if(!all(is.na(type)) && typeof(input) %case_notin% type,
-           paste0("Parameter has type \"", typeof(input), "\" when ", 
+           paste0("Parameter \"", varName, "\" has type \"", typeof(input), 
+                  "\" when ", 
                   if_else(length(type) == 1, "", "one of "), "the following ",
                   "was expected: ", vec2QuotedStr(type)))
   
@@ -180,7 +191,7 @@ validate_parameter <- function (input,
   
   # Confirm that 'input' has the right class(es)
   error_if(!all(is.na(class)) && class %case_notin% base::class(input),
-           paste0("The class(es) of the parameter is/are: ", 
+           paste0("The class(es) of the parameter \"", varName, "\" is/are: ", 
                   base::class(input) |> vec2QuotedStr(), "\n\n",
                   "It lacks at least one of the following: ",
                   class |> vec2QuotedStr()))
@@ -191,7 +202,8 @@ validate_parameter <- function (input,
   # First confirm that every column name in 'col.names' appears in 'input'
   if (!all(is.na(col.names))) {
     
-    checkMissingCol(input, col.names)
+    checkMissingCol(input, col.names, 
+                    infoStr = paste0("parameter \"", varName, "\""))
     
   }
   
@@ -211,7 +223,7 @@ validate_parameter <- function (input,
       # Confirm that every column in 'input' matches the type in 'col.types'
       for (j in 1:ncol(input)) {
         
-        check_column_type(input[j], col.types[1])
+        check_column_type(input[j], col.types[1], varName)
         
       }
       
@@ -240,7 +252,7 @@ validate_parameter <- function (input,
         
         # Check each column name and ensure its type matches 
         # the corresponding value in 'col.types'
-        check_column_type(input[col.names[j]], col.types[j])
+        check_column_type(input[col.names[j]], col.types[j], varName)
         
       }
       
@@ -256,7 +268,7 @@ validate_parameter <- function (input,
 
 
 
-check_column_type <- function (dfCol, colType) {
+check_column_type <- function (dfCol, colType, varName) {
   
   # Confirm that 'dfCol' has the type specified in 'colType'
   
@@ -277,7 +289,8 @@ check_column_type <- function (dfCol, colType) {
     #  equivalent for this comparison)
     error_if(all(c(colType, "POSIXct", "POSIXt") %case_notin% class(dfCol[[1]])),
              paste0("The column \"", names(dfCol)[1], "\" in the input ",
-                    "parameter does not have the expected type (\"date\")"))
+                    "parameter \"", varName, "\" does not have the expected ",
+                    "type (\"date\")"))
     
     # For all other column types, `typeof` can help confirm the column type
   } else {
@@ -296,8 +309,8 @@ check_column_type <- function (dfCol, colType) {
     # match the column's type
     error_if(all(colType %case_notin% typeof(dfCol[[1]])),
              paste0("The column \"", names(dfCol)[1], "\" in the input ",
-                    "parameter does not have the required type \"", 
-                    colType, "\""))
+                    "parameter \"", varName, "\" does not have the required ",
+                    "type \"", colType, "\""))
     
   }
   
