@@ -112,6 +112,18 @@ validate_parameter <- function (input,
   # Once the parameters are confirmed to be accurate, 'input' can now be checked
   
   
+  # Before proceeding, check if 'col.names' is NA
+  if (!all(is.na(col.names))) {
+    
+    # If not, subset 'input' to focus on those specific columns
+    input <- input[names(input) %in% col.names]
+    
+  }
+  
+  
+  # Move on to actual data validation next
+  
+  
   # Consider 'null.okay' and 'na.okay' first 
   # If 'input' is NULL or NA, the other checks won't work correctly
   
