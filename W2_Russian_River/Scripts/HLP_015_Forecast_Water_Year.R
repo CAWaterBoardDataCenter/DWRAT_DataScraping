@@ -343,6 +343,14 @@ generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds, validate.result = TR
   
   
   # One important check is for leap years
+  # 'spiDAT' may need to be modified to account for that
+  spiDAT <- spiDAT |>
+    adjust_for_leap_day(wyBounds[2])
+  
+  # This function also sorts the data frame and updates the "DATE" column
+  # using "YEAR", "MONTH", and "DAY"
+  
+  
 spi_separator <- function () {
   
   # This is the string that separate year-month pairs in the SPI metadata string
@@ -353,28 +361,52 @@ spi_separator <- function () {
 
 
 
+adjust_for_leap_day <- function (datDF, wyEnd) {
+  
+  # When using historic data in forecasting, one important check is for leap years
+  
+  # February 29th may or may not be present in the historic dataset
+  # Similarly, in the water year being forecasted, it may or may not be required too
+  
+  # Given a DAT data frame and the end date of the forecasted water year,
+  # determine whether an entry should be added or removed for the February leap day
+  
+  
+  # Data Validation
+  validate_parameter(datDF, class = "data.frame",
+                     col.names = c("YEAR", "MONTH", "DAY", "DATE"),
+                     col.types = "numeric")
+  
+  validate_parameter(wyEnd, class = "Date")
+  
   
   # If February 29th does not exist in the current water year, 
-  # ensure that it is not present in 'spiDAT'
-  if (paste0(year(wyBounds[2]), "-02-29") |>
+  # ensure that it is not present in 'datDF'
+  if (paste0(year(wyEnd), "-02-29") |>
       as.Date(format = "%Y-%m-%d") |> is.na()) {
     
-    # Remove any entries for February 29th
-    spiDAT <- spiDAT |>
+    # Take the year from the water year's end date and try to convert February 29th
+    # into a Date object for this year
+    # If this is not a valid leap year, the attempt with `as.Date` will result in NA
+    
+    # In that case, remove any entries for February 29th from 'datDF'
+    datDF <- datDF |>
       filter_out(MONTH == 2 & DAY == 29)
     
     # However, if February 29th is present in the modeled water year,
     # double-check that an entry is present for that date
   } else {
     
-    # If no row is present, duplicate the row for February 28th
+    # If no row is present for the leap day, duplicate the row for February 28th
     # and use it for February 29th as well
-    if (nrow(spiDAT |> filter(MONTH == 2 & DAY == 29)) == 0) {
+    if (nrow(datDF |> filter(MONTH == 2 & DAY == 29)) == 0) {
       
-      # Bind the altered entry for February 28th to 'spiDAT'
-      spiDAT <- spiDAT |>
-        bind_rows(spiDAT[spiDAT$MONTH == 2 & spiDAT$DAY == 28, ] |>
+      # Bind the altered entry for February 28th to 'datDF'
+      datDF <- datDF |>
+        bind_rows(datDF[datDF$MONTH == 2 & datDF$DAY == 28, ] |>
                     mutate(DAY = 29))
+      
+      # The row for February 28th is duplicated, with "DAY" updated to 29
       
     }
     
@@ -812,36 +844,12 @@ generate_similar_wy_DAT <- function (mergedDAT, endDate, similarWY) {
              as.Date(format = "%Y-%m-%d"))
   
   
-  # One final check is for leap years
+  # Check 'wyDAT' and potentially adjust for leap years
+  # (This function also sorts 'wyDAT' and updates its "DATE" column)
+  wyDAT <- wyDAT |>
+    adjust_for_leap_day(wyBounds[2])
   
-  # If February 29th does not exist in the current water year, 
-  # ensure that it is not present in 'wyDAT'
-  if (is.na(paste0(year(currentWY[2]), "-02-29") |>
-            as.Date(format = "%Y-%m-%d"))) {
-    
-    # Remove any entries for February 29th
-    wyDAT <- wyDAT |>
-      filter(!(MONTH == 2 & DAY == 29))
-    
-    # However, if February 29th is present in the modeled water year,
-    # double-check that an entry is present for that date
-  } else {
-    
-    # If no row is present, duplicate the row for February 28th
-    # and use it for February 29th as well
-    if (nrow(wyDAT |> filter(MONTH == 2 & DAY == 29)) == 0) {
-      
-      # Bind the altered entry for February 28th to 'wyDAT'
-      wyDAT <- wyDAT |>
-        bind_rows(wyDAT[wyDAT$MONTH == 2 & wyDAT$DAY == 28, ] |>
-                    mutate(DAY = 29))
-      
-    }
-    
-  }
-  
-  
-  # The above procedure is kinda extraneous since the "Most Similar WY"
+  # The leap year procedure is kinda extraneous since the "Most Similar WY"
   # method is only used for data substitutions from March onwards 
   # (therefore, real February data from the current water year will already be present)
   
