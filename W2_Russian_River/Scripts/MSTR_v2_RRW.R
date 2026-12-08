@@ -119,3 +119,7 @@ source("W2_Russian_River/Scripts/RRW_v2_015_Process_RRIHM_Weather_Data.R")
 source("W2_Russian_River/Scripts/RRW_v2_016_Finalize_RRIHM_Weather_Input.R")
 
 
+# The final DAT files that must be adjusted are related to lake releases
+# (CDEC streamflow data will be integrated into these files)
+source("W2_Russian_River/Scripts/RRW_v2_017_Update_Lake_Releases.R")
+
