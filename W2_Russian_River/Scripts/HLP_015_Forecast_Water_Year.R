@@ -93,11 +93,7 @@ predict_current_WY <- function (mergedDAT, startDate, endDate, model,
     
     
     # For both the SPI and Similar Water Year methods, archive 'pastPrecipPath'
-    copyFile(pastPrecipPath, 
-             paste0(dirPath, "/", model, "/Input/",
-                    pastPrecipPath |> str_remove("^.+[/\\\\]")) |>
-               normalizePath(mustWork = FALSE), 
-             quietly = TRUE)
+    copy_file_to_archive(pathPastPrecip, dirPath, model)
     
   }
   
