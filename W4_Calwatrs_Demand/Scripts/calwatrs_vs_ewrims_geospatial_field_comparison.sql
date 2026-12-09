@@ -180,7 +180,8 @@ USE SCHEMA WR_SUPPLY_AND_DEMAND;
 
 --2nd Temporary Table: Match_Counts
 USE role swrcb_internal_test_wr_supply_and_demand_r_acrole;
-USE DATABASE SWRCB_INTERNAL_TEST; USE SCHEMA WR_SUPPLY_AND_DEMAND;
+USE DATABASE SWRCB_INTERNAL_TEST; 
+USE SCHEMA WR_SUPPLY_AND_DEMAND;
     CREATE Temporary table matches AS
     --Creata a temporary table that counts the matches and mismatches
     Select
@@ -206,12 +207,18 @@ USE DATABASE SWRCB_INTERNAL_TEST; USE SCHEMA WR_SUPPLY_AND_DEMAND;
 
     from ewrims_calwatrs_fields_comparison;
 
---Select * from matches;
-
+--Get list of column names, data types, and nullability
+DESC TABLE matches;
 
 --Temporary Table 3: Match_Counts
     Select
     Count_if(APPLICATION_NUMBER_MATCH = FALSE) as Application_number_mismatches,
     count_if(COUNTY_MATCH = FALSE) as county_mismatches,
     count_if(easting_match = FALSE) as easting_mismatches
-    from matches
+    from matches;
+
+--Temporary Table 4: 
+
+--Use pivot to get record counts for feature_types
+
+Select * 

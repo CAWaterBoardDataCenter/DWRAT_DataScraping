@@ -219,3 +219,6 @@ SELECT
 FROM converted_diversions
 WHERE original_unit IS NULL
 ORDER BY ar_waterrightid ASC, ar_annualreportyear ASC, month_num ASC;
+
+--Added by Payman Alemi on 12/3/2026
+-- Select all records from converted_diversions

@@ -399,6 +399,10 @@ GROUP BY 1, 2, 3
 ORDER BY N_PODS DESC;
 
 -- 4) Diff_Summary: differences per field ----------------------------------------------
+
+--This is the source of the difference summary table in our word docx: 
+-- https://cawaterboards.sharepoint.com/:w:/r/DWR/SDA/Shared%20Documents/SOPs%20+%20Documentation/3.%20Demand%20Data/SDU%20Methodology/Calwatrs_Flat_File_Demand_Scripting/New%20Microsoft%20Word%20Document.docx?d=w2a23dbba40204887a4376d09458abd21&csf=1&web=1&e=iPQyO0
+
 SELECT FIELD,
        COUNT(*)                           AS N_DIFFS,
        COUNT(DISTINCT APPLICATION_NUMBER) AS N_RIGHTS,
