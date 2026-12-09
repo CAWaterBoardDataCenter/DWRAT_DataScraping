@@ -2,6 +2,153 @@
 
 
 
+#' @title Case-Insensitive %in% Operator
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage x %case_in% y 
+#' 
+#' @param ... ...
+#' 
+#' @returns A single Boolean ('TRUE' if the left-hand value is present within
+#' the right-hand value when ignoring case) 
+#' 
+#' @export
+#' 
+#' @examples
+#' # Lowercase and uppercase letters are equivalent with %case_in%
+#' "a" %case_in% "A"
+#' 
+#' "B" %case_in% letters
+#' 
+#' # All other characteristics of the operator match %in%
+#' 2:5 %case_in% 4:9
+#' 
+#' # NA is handled the same way as %in%
+#' NA %case_in% letters
+`%case_in%` <- function (l, r) {
+  
+  # Case-insensitive %in% operator
+  
+  # Returns TRUE or FALSE depending on whether 'l' is contained within 'r'
+  
+  # The main difference is that the comparison is case-insensitive
+  
+  return(tolower(l) %in% tolower(r))
+  
+}
+
+
+
+#' @title Case-Insensitive %notin% Operator
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage x %case_notin% y 
+#' 
+#' @param ... ...
+#' 
+#' @returns A single Boolean ('TRUE' if the left-hand value is NOT present within
+#' the right-hand value when ignoring case) 
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+`%case_notin%` <- function (l, r) {
+  
+  # Case-insensitive %notin% operator
+  
+  # Returns TRUE or FALSE depending on whether 'l' is not present within 'r'
+  
+  # The main difference is that the comparison is case-insensitive
+  
+  return(!(tolower(l) %in% tolower(r)))
+  
+}
+
+
+
+#' @title Bind Data Frames by Row (with Type Mismatch Handling)
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' This function applies [dplyr::bind_rows()] with handling for mismatched types
+#' 
+#' If two columns have the same name, but different types, they are both coerced
+#' into [character]-type columns
+#' 
+#' ...
+#' 
+#' @usage ... 
+#' 
+#' @param x A data frame (or equivalent)
+#' 
+#' @param y A data frame (or equivalent)
+#' 
+#' @returns ... 
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+bind_rows_sda <- function (x, y) {
+  
+  # Bind two data frames together using `bind_rows`
+  
+  # However, before performing the append operation,
+  # check the columns shared between 'x' and 'y'
+  
+  # Make sure they are the same type (otherwise `bind_rows` may fail)
+  
+  
+  # Get the shared columns between the two data frames
+  sharedCols <- base::intersect(names(x), names(y))
+  
+  
+  # Iterate through all shared columns, if there are any
+  if (length(sharedCols) > 0) {
+    
+    for (i in 1:length(sharedCols)) {
+      
+      # If the types of the shared column match, skip to the next iteration
+      if (typeof(x[[sharedCols[i]]]) == 
+          typeof(y[[sharedCols[i]]])) {
+        next
+      }
+      
+      
+      # Otherwise, convert the column to "character" in both variables
+      x[[sharedCols[i]]] <- x[[sharedCols[i]]] |>
+        as.character()
+      
+      y[[sharedCols[i]]] <- y[[sharedCols[i]]] |>
+        as.character()
+      
+    }
+    
+  }
+  
+  
+  # Bind 'x' and 'y' together
+  # Return this result
+  return(dplyr::bind_rows(x, y))
+  
+}
+
 
 
 #' @title ...
@@ -266,6 +413,104 @@ find_matches <- function (x, pattern, minMatches = 1, maxMatches = 1,
   
   # Return 'matchIndex' if there are no issues
   return(matchIndex)
+  
+}
+
+
+
+#' @title ...
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage ... 
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+make_year_month_col <- function (year = NA_real_, month = NA_real_, as.date = FALSE, date = NA_Date_) {
+  
+  # Given vectors containing years and months, create a vector of strings
+  # that combine them in a "year-month" format
+  
+  # If 'as.date' is TRUE, these values will be returned as a Date vector instead
+  
+  # (This is a function to ensure consistency in the separator that's used
+  #  to construct this data)
+  
+  
+  # Alternatively, instead of 'year' and 'month', 'date' can be specified instead
+  # This should be a vector of date values, and the "year-month" column can be
+  # prepared using that data
+  
+  
+  if (is.na(date)) {
+    
+    validate_parameter(year, type = c("integer", "double", "character"))
+    validate_parameter(month, type = c("integer", "double", "character"))
+    
+  } else if (is.na(year) && is.na(month)) {
+    
+    validate_parameter(date, class = "date")
+    
+  } else {
+    
+    paste0("Either both 'year' and 'month' must be specified, or 'date' ",
+           "must be provided") |>
+      stop_script()
+    
+  }
+  
+  
+  validate_parameter(as.date, type = "logical")
+  
+  
+  # If 'date' is NA, use 'year' and 'month'
+  if (is.na(date)) {
+    
+    # Combine the two variables and return a vector
+    if (as.date[1] == FALSE) {
+      
+      # Hyphens are used to separate the years and months
+      return(paste0(year, "-", month))
+      
+    } else {
+      
+      # If 'as.date' is TRUE, the strings will be converted into Date values
+      return(paste0(year, "-", month) |>
+               lubridate::as_date(format = "%Y-%m"))
+      
+    }
+    
+  } else {
+    
+    # Reformat 'date' and return it
+    if (as.date[1] == FALSE) {
+      
+      # Hyphens are used to separate the years and months
+      return(format(date, "%Y-%m"))
+      
+    } else {
+      
+      # If 'as.date' is TRUE, the strings will be converted into Date values
+      return(format(date, "%Y-%m") |>
+               lubridate::as_date(format = "%Y-%m"))
+      
+    }
+    
+  }
+  
+  
+  
   
 }
 

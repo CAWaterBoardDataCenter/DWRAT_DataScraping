@@ -343,7 +343,7 @@ addFiles <- function (outputDirectory, startDate, endDate, workflowVersion) {
                    WORKFLOW_VERSION = workflowVersion,
                    R_VERSION = sessionInfo()[["R.version"]][["version.string"]],
                    MODELER_NAME = Sys.info()[["user"]],
-                   LATEST_GIT_HASH = getGitHash(),
+                   LATEST_GIT_HASH = get_git_hash(),
                    METEOROLOGICAL_START = startDate,
                    METEOROLOGICAL_END = endDate,
                    METADATA_DF_FIRST_DEFINED = Sys.time(),

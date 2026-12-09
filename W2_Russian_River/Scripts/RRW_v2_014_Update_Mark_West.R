@@ -97,7 +97,7 @@ mainProcedure <- function () {
   cat("[2/3]\tUpdating Mark West DAT file...\n")
   
   markDF <- markDF |>
-    integrate_SRP_streamflow(gagDF)
+    integrate_streamflow(gagDF)
   
   
   cat("\tDone!\n\n")
@@ -142,58 +142,64 @@ mainProcedure <- function () {
 
 
 
-integrate_SRP_streamflow <- function (markDF, gagDF) {
+integrate_streamflow <- function (datDF, flowDF) {
   
-  # Convert the streamflow data in 'gagDF' from cfs to m^3/s
+  # Incorporate 'flowDF' into 'datDF'
   
-  # Then, for overlapping dates, replace the values in 'markDF' with
-  # the "Flow" values in 'gagDF'
+  # 'datDF' should be an RRIHM-style DAT file, with at least "DATE" and "Flow" columns
+  # Meanwhile, 'flowDF' should have those same columns, but with new data 
+  # that will be added to 'datDF'
+  
+  # Convert the streamflow data in 'flowDF' from cfs to m^3/s
+  
+  # Then, for overlapping dates, replace the values in 'datDF' with
+  # the "Flow" values in 'flowDF'
   
   
-  # First, update the units in 'gagDF'
+  # First, update the units in 'flowDF'
   # There are 35.3147 cubic feet in one cubic meter
   # ft^3 / s  *  1 m^3 / 35.3147 ft^3  =  m^3 / s
-  gagDF <- gagDF |>
+  flowDF <- flowDF |>
     mutate(Flow = Flow / 35.3147)
   
   
   # Before proceeding, 
-  # ensure that both 'markDF' and 'gagDF' are sorted properly by date
+  # ensure that both 'datDF' and 'flowDF' are sorted properly by date
   
-  # In 'gagDF' too, only the "DATE" and "Flow" columns are required
-  gagDF <- gagDF |>
+  # In 'flowDF' too, only the "DATE" and "Flow" columns are required
+  flowDF <- flowDF |>
     select(DATE, Flow) |>
     arrange(DATE)
   
-  markDF <- markDF |>
+  datDF <- datDF |>
     arrange(DATE)
   
   
-  # Create a subset of 'markDF' with just the dates that appear in 'gagDF'
-  # Then, remove the "Flow" column in 'markDF', and join it with 'gagDF'
+  # Create a subset of 'datDF' with just the dates that appear in 'flowDF'
+  # Then, remove the "Flow" column in 'datDF', and join it with 'flowDF'
   # to add a new "Flow" column that has the SRPHM values
-  newRows <- markDF |>
-    filter(DATE %in% gagDF$DATE) |>
+  newRows <- datDF |>
+    filter(DATE %in% flowDF$DATE) |>
     select(-Flow) |>
-    left_join(gagDF, by = "DATE", relationship = "one-to-one")
+    left_join(flowDF, by = "DATE", relationship = "one-to-one")
   
-  # (A join ensures that flow values from 'gagDF' are linked to the correct dates' 
-  #  rows in 'markDF')
+  # (A join ensures that flow values from 'flowDF' are linked to the correct dates' 
+  #  rows in 'datDF')
   
   
-  # Finally, redefine 'markDF' using 'newRows'
+  # Finally, redefine 'datDF' using 'newRows'
   
-  # Keep the rows in 'markDF' that have a date outside of the date range in 'gagDF'
+  # Keep the rows in 'datDF' that have a date outside of the date range in 'flowDF'
   # But use 'newRows' to replace the overlapping dates
-  markDF <- bind_rows(markDF |> filter(DATE %notin% gagDF$DATE),
+  datDF <- bind_rows(datDF |> filter(DATE %notin% flowDF$DATE),
                       newRows) |>
     arrange(DATE)
   
   # (Sorting by date is likely required afterwards too)
   
   
-  # Return 'markDF'
-  return(markDF)
+  # Return 'datDF'
+  return(datDF)
   
 }
 
