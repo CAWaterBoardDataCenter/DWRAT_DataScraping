@@ -2,6 +2,80 @@
 
 
 
+#' @title Check for a Clean Sequence of Dates
+#' 
+#' @description
+#' No missing values and no repeated dates
+#' 
+#' @details
+#' ...
+#' 
+#' @usage ...
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+validate_date_seq <- function (dateVec, name.str = "vector") {
+  
+  # Given a vector of dates, confirm that it is a continuous sequence
+  
+  # There should be no missing dates and no repeated dates
+  
+  
+  # Validate the input
+  # It should contain only "Date" values with no instances of NA
+  validate_parameter(dateVec, class = "Date")
+  
+  
+  # After that, start with the validation process
+  
+  # Get a sequence of dates from the earliest date in 'dateVec' to the 
+  # latest date (basically `min` to `max` date)
+  expectedSeq <- seq(from = min(dateVec), to = max(dateVec),
+                           by = "days")
+  
+  
+  # If 'dateVec' and 'expectedSeq' have the same length, and every value in
+  # 'expectedSeq' is present in 'dateVec', end the procedure early
+  if (length(expectedSeq) == length(dateVec) &&
+      all(expectedSeq %in% dateVec)) {
+    
+    # No issues are present in this case
+    return(invisible(NULL))
+    
+  } 
+  
+  
+  # If the code reaches this point, there is some issue with the date sequence
+  
+  
+  # First check for duplicate values
+  error_if(length(dateVec) != length(unique(dateVec)),
+           paste0("The ", name.str, " has duplicate date values for ", 
+                  dateVec[duplicated(dateVec)] |> unique() |> sort() |> vec2QuotedStr(),
+                  ". Please investigate."))
+  
+  
+  # Then, check for missing dates
+  error_if(any(expectedSeq %notin% dateVec),
+           paste0("The ", name.str, " is missing date entries for ",
+                  expectedSeq[expectedSeq %notin% dateVec] |> vec2QuotedStr(),
+                  ". Please investigate."))
+  
+  
+  # For all other cases, output a generic error message
+  paste0("The ", name.str, " has issues with its date values. Please investigate.") |>
+    stop_script()
+  
+}
+
+
+
 #' @title ...
 #' 
 #' @description

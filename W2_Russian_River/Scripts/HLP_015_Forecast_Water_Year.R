@@ -213,7 +213,7 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
   # Compare that column to strings that combine "YEAR" and "MONTH" in 'mergedDAT'
   pastPrecip <- pastPrecip |>
     mutate(YEAR = year(Date), MONTH = month(Date)) |>
-    mutate(YEAR_MONTH = make_year_month_col(year(Date), month(Date))) |>
+    mutate(YEAR_MONTH = make_year_month_col(YEAR, MONTH)) |>
     filter(YEAR_MONTH %in% make_year_month_col(mergedDAT$YEAR, mergedDAT$MONTH))
   
   
