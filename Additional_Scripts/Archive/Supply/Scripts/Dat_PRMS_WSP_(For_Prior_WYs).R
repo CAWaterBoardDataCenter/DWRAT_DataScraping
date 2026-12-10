@@ -32,15 +32,15 @@ if (!exists("includeRemediation")) {
 
 
 # Metadata that appears at the beginning of the file
-DAT_Metadata <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blueprints\\Dat_Metadata.dat") %>%
+DAT_Metadata <- makeSharePointPath("Dat_Metadata.dat") %>%
   read_lines()
 
 
 
 # Read in the DAT file that contains data from 1990 up to the current water year
-DAT_Initial <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blueprints\\Dat_PRMS_1990_to_WY2024.dat") %>%
+DAT_Initial <- makeSharePointPath("Dat_PRMS_1990_to_WY2024.dat") %>%
   read_delim("\t", col_names = FALSE, show_col_types = FALSE) %>%
-  set_names(makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blueprints\\Dat_Headers.txt") %>%
+  set_names(makeSharePointPath("Dat_Headers.txt") %>%
               read_lines())
 
 
@@ -441,7 +441,7 @@ if(includeRemediation) {
   Dat_Merged_Update <- Dat_Merged_Update %>%  relocate(Date, .after = 6)
   
   spreadsheet_name = paste0("Dat_PRMS_Remediation_", Sys.Date(), ".xlsx")
-  folder_path <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blueprints") 
+  folder_path <- makeSharePointPath("DAT PRMS Blueprints") 
   
   file_path = file.path(folder_path, spreadsheet_name)
   print(file_path)
@@ -461,7 +461,7 @@ if(includeRemediation) {
   
   # Define the full file_path for the spreadsheet
   spreadsheet_name = paste0("Dat_PRMS_QAQC_Flags_", Sys.Date(), ".xlsx")
-  folder_path <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blueprints") 
+  folder_path <- makeSharePointPath("DAT PRMS Blueprints") 
   
   file_path = file.path(folder_path, spreadsheet_name)
   print(file_path)

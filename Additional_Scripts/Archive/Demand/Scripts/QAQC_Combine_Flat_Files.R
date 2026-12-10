@@ -367,7 +367,7 @@ ewrims_flat_file_Working_File <- ewrims_flat_file_Three[ , c("APPLICATION_NUMBER
 write.csv(ewrims_flat_file_Working_File,"Output\\ewrims_flat_file_Working_File.csv", row.names = FALSE)
 ####################################################Contact Information#################################################
 #### Download ewrims flat file Party for contact information
-ewrims_flat_file_party <- read.csv(url("http://intapps.waterboards.ca.gov/downloadFile/faces/flatFilesEwrims.xhtml?fileName=ewrims_flat_file_party.csv"))
+ewrims_flat_file_party <- read.csv("ewrims_flat_file_party.csv")
 ####Keep necessary columns
 ewrims_flat_file_party <- ewrims_flat_file_party[ , c("APPLICATION_ID","CONTACT_INFORMATION_PHONE", "CONTACT_INFORMATION_EMAIL")]
 ####Remove Duplicates 

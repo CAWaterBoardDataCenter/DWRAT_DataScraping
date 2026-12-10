@@ -46,7 +46,7 @@ cat("Reading in the extended dataset and checking for problematic reports..." %>
 
 
 # Read in the extended flat file
-reportDF <- makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/Water Use Report Extended") %>%
+reportDF <- makeSharePointPath("Water Use Report Extended") %>%
   list.files(full.names = TRUE) %>%
   sort() %>% tail(1) %>%
   fileRead("fread",

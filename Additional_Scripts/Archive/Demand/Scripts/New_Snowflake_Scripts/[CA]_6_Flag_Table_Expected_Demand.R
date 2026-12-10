@@ -51,7 +51,7 @@ cat("Gathering and preparing the first set of reference values (Face Value and I
 
 
 # Read in diversion data
-useDF <- makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/Water Use Report Extended") %>%
+useDF <- makeSharePointPath("Water Use Report Extended") %>%
   list.files(full.names = TRUE) %>%
   sort() %>% tail(1) %>%
   fileRead("fread",
@@ -87,7 +87,7 @@ annualDF <- useDF %>%
 
 
 # Also read in the face value amounts and initial diversion volumes
-maxDivDF <- makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/Water Use Report Extended") %>%
+maxDivDF <- makeSharePointPath("Water Use Report Extended") %>%
   list.files(full.names = TRUE) %>%
   sort() %>% tail(1) %>%
   fileRead("fread",

@@ -13,7 +13,7 @@ mainProcedure <- function (ws) {
   # Read in the coordinate records from the GIS Pre-processing spreadsheet
   if (grepl("^Navarro", ws$NAME)) {
     
-    podDF <- read_xlsx("../../../../Water Boards/Supply and Demand Assessment - Documents/Watershed Folders/Navarro/Data/GIS Preprocessing/NV_GIS_Preprocessing.xlsx", sheet = "R_Review")
+    podDF <- read_xlsx("NV_GIS_Preprocessing.xlsx", sheet = "R_Review")
     podDF <- podDF %>% select(APPLICATION_NUMBER, POD_ID, LATITUDE, LONGITUDE, REPORT_LATITUDE, REPORT_LONGITUDE, LAT_LON_CRS, REPORT_NORTHING, REPORT_EASTING, NOR_EAS_CRS, NOTES2)
     
   } else {

@@ -77,16 +77,16 @@ mainProcedure <- function () {
   # Using 'demandPaths', 
   # obtain the master demand tables, catchment layers, and connectivity matrices 
   # for each watershed
-  demandPaths |>
-    apply(1, get_master_demand_table)
-  
-  
-  demandPaths |>
-    apply(1, get_lspc_catchments)
-  
-  
-  demandPaths |>
-    apply(1, get_lspc_connectivity)
+  for (i in 1:nrow(controlDF)) {
+    
+    # Read and validate, but do not store the result
+    demandPaths[i, ] |> get_master_demand_table()
+    
+    demandPaths[i, ] |> get_lspc_catchments()
+    
+    demandPaths[i, ] |> get_lspc_connectivity()
+    
+  }
   
   # For each project watershed, the required files are read in and validated
   
@@ -1427,6 +1427,14 @@ generate_dwrat_inputs <- function (stream, mdt, catchments, connMat, writePath,
     writeOutput(paste0(writePath, "/generated_basins.csv"))
   
   
+  # For debugging purposes, include 'catchLink' and 'lastCatch' as supplemental CSV files
+  catchLink |>
+    writeOutput(paste0(writePath, "/DWRAT_Subwatershed_Catchment_Link.csv"))
+  
+  lastCatch |>
+    writeOutput(paste0(writePath, "/DWRAT_Subwatershed_Last_Catchment.csv"))
+    
+  
   # Return nothing
   return(invisible(NULL))
   
@@ -1699,7 +1707,7 @@ get_basins_in_path <- function (endBasin, basinsDF) {
 
 
 create_dummy_row <- function (mdt, subwatershed, flows_to, 
-                              isRiparian = TRUE, demandVal = 1E-10) {
+                              isRiparian = TRUE, demandVal = 1E-7) {
   
   # Create a fake appropriative or riparian record that will be appended in 'mdt'
   

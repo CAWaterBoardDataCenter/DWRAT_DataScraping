@@ -156,6 +156,15 @@ integrate_streamflow <- function (datDF, flowDF) {
   # the "Flow" values in 'flowDF'
   
   
+  # Data Validation
+  validate_parameter(datDF, col.names = c("DATE", "Flow"), 
+                     col.types = c("date", "numeric"))
+  
+  validate_parameter(flowDF, col.names = c("DATE", "Flow"), 
+                     col.types = c("date", "numeric"))
+  
+  
+  
   # First, update the units in 'flowDF'
   # There are 35.3147 cubic feet in one cubic meter
   # ft^3 / s  *  1 m^3 / 35.3147 ft^3  =  m^3 / s
@@ -196,6 +205,14 @@ integrate_streamflow <- function (datDF, flowDF) {
     arrange(DATE)
   
   # (Sorting by date is likely required afterwards too)
+  
+  
+  # As a final check, make sure that 'datDF' is not missing any "Flow" values
+  error_if(anyNA(datDF$Flow),
+           paste0("Missing Flow Values Detected\n\n",
+                  "During the process that appends flow data to an existing ",
+                  "DAT file's dataset, missing flow values were noted. Please ",
+                  "investigate."))
   
   
   # Return 'datDF'

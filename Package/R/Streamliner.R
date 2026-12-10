@@ -453,12 +453,12 @@ make_year_month_col <- function (year = NA_real_, month = NA_real_, as.date = FA
   # prepared using that data
   
   
-  if (is.na(date)) {
+  if (any(is.na(date))) {
     
     validate_parameter(year, type = c("integer", "double", "character"))
     validate_parameter(month, type = c("integer", "double", "character"))
     
-  } else if (is.na(year) && is.na(month)) {
+  } else if (all(is.na(year)) && all(is.na(month))) {
     
     validate_parameter(date, class = "date")
     
@@ -475,13 +475,13 @@ make_year_month_col <- function (year = NA_real_, month = NA_real_, as.date = FA
   
   
   # If 'date' is NA, use 'year' and 'month'
-  if (is.na(date)) {
+  if (all(is.na(date))) {
     
     # Combine the two variables and return a vector
     if (as.date[1] == FALSE) {
       
       # Hyphens are used to separate the years and months
-      return(paste0(year, "-", month))
+      return(paste0(year, "-", twoDigitText(month)))
       
     } else {
       

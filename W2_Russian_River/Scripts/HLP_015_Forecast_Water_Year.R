@@ -93,11 +93,7 @@ predict_current_WY <- function (mergedDAT, startDate, endDate, model,
     
     
     # For both the SPI and Similar Water Year methods, archive 'pastPrecipPath'
-    copyFile(pastPrecipPath, 
-             paste0(dirPath, "/", model, "/Input/",
-                    pastPrecipPath |> str_remove("^.+[/\\\\]")) |>
-               normalizePath(mustWork = FALSE), 
-             quietly = TRUE)
+    copy_file_to_archive(pathPastPrecip, dirPath, model)
     
   }
   
@@ -162,7 +158,8 @@ predict_SPI <- function (mergedDAT, pastPrecip, startDate, endDate, model, model
   #           entire watershed for each day)
   
   
-  spiDAT <- generate_SPI_DAT(mergedDAT, monthDF, wyBounds)
+  spiDAT <- generate_SPI_DAT(mergedDAT, monthDF, wyBounds,
+                             model, modelCols, startDate, endDate)
   
   
   # Filter 'spiDAT' to dates after the last date in 'mergedDAT'
@@ -178,7 +175,7 @@ predict_SPI <- function (mergedDAT, pastPrecip, startDate, endDate, model, model
                       pathMainDAT = pathMainDAT, 
                       pathPastPrecip = pastPrecipPath,
                       spiMonths = make_year_month_col(monthDF$YEAR, monthDF$MONTH) |> 
-                        paste0(collapse = "; "),
+                        paste0(collapse = spi_separator()),
                       model = model)
   
   
@@ -198,6 +195,11 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
   # only the months with the lowest SPI values for each month
   
   
+  # Data Validation
+  validate_parameter(mergedDAT, class = "data.frame", 
+                     col.names = c("DATE", "YEAR", "MONTH"), col.types = "numeric")
+  
+  
   # The next step is to summarize 'pastPrecip' on a monthly timescale
   # Before doing that, certain filters must be applied
   
@@ -211,7 +213,7 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
   # Compare that column to strings that combine "YEAR" and "MONTH" in 'mergedDAT'
   pastPrecip <- pastPrecip |>
     mutate(YEAR = year(Date), MONTH = month(Date)) |>
-    mutate(YEAR_MONTH = make_year_month_col(year(Date), month(Date))) |>
+    mutate(YEAR_MONTH = make_year_month_col(YEAR, MONTH)) |>
     filter(YEAR_MONTH %in% make_year_month_col(mergedDAT$YEAR, mergedDAT$MONTH))
   
   
@@ -322,7 +324,9 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
 
 
 
-generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds, validate.result = TRUE) {
+generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds,
+                              model, modelCols, startDate, endDate, 
+                              validate.result = TRUE) {
   
   # Given the selected year-month pairs in 'monthDF', construct a forecast 
   # for the water year identified by 'wyBounds'
@@ -336,6 +340,12 @@ generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds, validate.result = TR
   # will be adjusted to match the water year being forecasted
   
   
+  # Start with data validation
+  validate_parameter(mergedDAT, class = "data.frame", 
+                     col.names = c("DATE", "YEAR", "MONTH", "DAY"), 
+                     col.types = "numeric")
+  
+  
   # Extract entries from 'mergedDAT' for this SPI dataset
   # Get the relevant entries with matching "YEAR-MONTH" pairs in 'monthDF'
   # Then, alter "YEAR" to match the current water year
@@ -347,39 +357,12 @@ generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds, validate.result = TR
   
   
   # One important check is for leap years
-  
-  # If February 29th does not exist in the current water year, 
-  # ensure that it is not present in 'spiDAT'
-  if (paste0(year(wyBounds[2]), "-02-29") |>
-      as.Date(format = "%Y-%m-%d") |> is.na()) {
-    
-    # Remove any entries for February 29th
-    spiDAT <- spiDAT |>
-      filter_out(MONTH == 2 & DAY == 29)
-    
-    # However, if February 29th is present in the modeled water year,
-    # double-check that an entry is present for that date
-  } else {
-    
-    # If no row is present, duplicate the row for February 28th
-    # and use it for February 29th as well
-    if (nrow(spiDAT |> filter(MONTH == 2 & DAY == 29)) == 0) {
-      
-      # Bind the altered entry for February 28th to 'spiDAT'
-      spiDAT <- spiDAT |>
-        bind_rows(spiDAT[spiDAT$MONTH == 2 & spiDAT$DAY == 28, ] |>
-                    mutate(DAY = 29))
-      
-    }
-    
-  }
-  
-  
-  # Sort 'spiDAT' and make sure the "DATE" column is accurate
+  # 'spiDAT' may need to be modified to account for that
   spiDAT <- spiDAT |>
-    arrange(YEAR, MONTH, DAY) |>
-    mutate(DATE = paste0(YEAR, "-", MONTH, "-", DAY) |>
-             as.Date(format = "%Y-%m-%d"))
+    adjust_for_leap_day(wyBounds[2])
+  
+  # This function also sorts the data frame and updates the "DATE" column
+  # using "YEAR", "MONTH", and "DAY"
   
   
   # Validate the DAT file before continuing (if 'validate.result' is TRUE)
@@ -393,6 +376,79 @@ generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds, validate.result = TR
   
   # Return 'spiDAT'
   return(spiDAT)
+  
+}
+
+
+
+spi_separator <- function () {
+  
+  # This is the string that separate year-month pairs in the SPI metadata string
+  
+  return("; ")
+  
+}
+
+
+
+adjust_for_leap_day <- function (datDF, wyEnd) {
+  
+  # When using historic data in forecasting, one important check is for leap years
+  
+  # February 29th may or may not be present in the historic dataset
+  # Similarly, in the water year being forecasted, it may or may not be required too
+  
+  # Given a DAT data frame and the end date of the forecasted water year,
+  # determine whether an entry should be added or removed for the February leap day
+  
+  
+  # Data Validation
+  validate_parameter(datDF, class = "data.frame",
+                     col.names = c("YEAR", "MONTH", "DAY", "DATE"),
+                     col.types = "numeric")
+  
+  validate_parameter(wyEnd, class = "Date")
+  
+  
+  # If February 29th does not exist in the current water year, 
+  # ensure that it is not present in 'datDF'
+  if (paste0(year(wyEnd), "-02-29") |>
+      as.Date(format = "%Y-%m-%d") |> is.na()) {
+    
+    # Take the year from the water year's end date and try to convert February 29th
+    # into a Date object for this year
+    # If this is not a valid leap year, the attempt with `as.Date` will result in NA
+    
+    # In that case, remove any entries for February 29th from 'datDF'
+    datDF <- datDF |>
+      filter_out(MONTH == 2 & DAY == 29)
+    
+    # However, if February 29th is present in the modeled water year,
+    # double-check that an entry is present for that date
+  } else {
+    
+    # If no row is present for the leap day, duplicate the row for February 28th
+    # and use it for February 29th as well
+    if (nrow(datDF |> filter(MONTH == 2 & DAY == 29)) == 0) {
+      
+      # Bind the altered entry for February 28th to 'datDF'
+      datDF <- datDF |>
+        bind_rows(datDF[datDF$MONTH == 2 & datDF$DAY == 28, ] |>
+                    mutate(DAY = 29))
+      
+      # The row for February 28th is duplicated, with "DAY" updated to 29
+      
+    }
+    
+  }
+  
+  
+  # Either way, end the procedure by sorting 'datDF' and making sure that 
+  # the "DATE" column is accurate
+  return(datDF |>
+           arrange(YEAR, MONTH, DAY) |>
+           mutate(DATE = paste0(YEAR, "-", MONTH, "-", DAY) |>
+                    as.Date(format = "%Y-%m-%d")))
   
 }
 
@@ -446,7 +502,8 @@ update_metadata_DAT <- function (dirPath, datStartDate, modelEndDate,
 
 
 predict_similar_wy <- function (mergedDAT, pastPrecip, endDate, model, 
-                                dirPath, pathMainDAT, pathPastPrecip) {
+                                dirPath, pathMainDAT, pathPastPrecip,
+                                returnDAT = TRUE, saveOutput = TRUE) {
   
   # Use data downloaded from PRISM for the PRMS model bounds
   # in a linear regression model to identify which past water year 
@@ -454,6 +511,13 @@ predict_similar_wy <- function (mergedDAT, pastPrecip, endDate, model,
   
   # That similar water year's data will be used for the remainder of the 
   # current water year
+  
+  # If 'returnDAT' is TRUE, this function returns a combination of 'mergedDAT'
+  # and the similar water year's data (as a forecasting component)
+  # Otherwise, only the similar water year is identified and returned
+  
+  # Similarly, if 'saveOutput' is TRUE, metadata and related files will be
+  # generated; otherwise, no files will be saved 
   
   
   # There are three different models that can be applied
@@ -528,28 +592,39 @@ predict_similar_wy <- function (mergedDAT, pastPrecip, endDate, model,
   
   # Use 'pastPrecip' and 'currentPrecip' in conjunction with the linear model
   # Identify the most similar water year for the current water year
-  similarWY <- find_similar_wy(endDate, model, pastPrecip, currentPrecip, 
-                                dirPath, selectedMonth, linModel)
+  similarWY <- calc_similar_wy(endDate, model, pastPrecip, currentPrecip, 
+                               dirPath, selectedMonth, linModel, 
+                               saveOutput = saveOutput)
+  
+  
+  # If 'returnDAT' is FALSE, return 'similarWY'
+  if (returnDAT == FALSE) {
+    return(similarWY)
+  }
   
   
   # Create a final DAT tibble after that using the similar water year
   finalDAT <- generate_similar_wy_DAT(mergedDAT, endDate, similarWY)
   
   
-  # After that, update the metadata file
-  update_metadata_DAT(dirPath, datStartDate = min(finalDAT$DATE), 
-                      modelEndDate = getModeledWY(endDate)[2],
-                      predictionMethod = "WY", pathMainDAT = pathMainDAT,
-                      pathPastPrecip = pathPastPrecip, 
-                      pathCurrentPrecip = prismPath,
-                      similarWY = similarWY, linModel = linModel,
-                      model = model)
-  
-  
-  # The original files for 'pastPrecip' and 'currentPrecip' should be
-  # archived as well
-  copy_file_to_archive(pathPastPrecip, dirPath, model)
-  copy_file_to_archive(prismPath, dirPath, model)
+  # If 'saveOutput' is given as TRUE, record metadata and copy files
+  if (saveOutput == TRUE) {
+    
+    # After that, update the metadata file
+    update_metadata_DAT(dirPath, datStartDate = min(finalDAT$DATE), 
+                        modelEndDate = getModeledWY(endDate)[2],
+                        predictionMethod = "WY", pathMainDAT = pathMainDAT,
+                        pathPastPrecip = pathPastPrecip, 
+                        pathCurrentPrecip = prismPath,
+                        similarWY = similarWY, linModel = linModel,
+                        model = model)
+    
+    
+    # The model domain precipitation files should be archived as well
+    # ('pastPrecip' will already be archived by 'predict_current_wy')
+    copy_file_to_archive(prismPath, dirPath, model)
+    
+  }
   
   
   # Return 'finalDAT'
@@ -593,7 +668,7 @@ import_linear_models <- function (model) {
 
 
 
-find_similar_wy <- function (endDate, model, pastPrecip, currentPrecip, 
+calc_similar_wy <- function (endDate, model, pastPrecip, currentPrecip, 
                               dirPath, endMonth, linModel, saveOutput = TRUE) {
   
   # In March 2026, SDA staff developed three calibrated and validated linear 
@@ -625,7 +700,7 @@ find_similar_wy <- function (endDate, model, pastPrecip, currentPrecip,
            "for the current water year. As a result, the input ",
            "\"endMonth\" should have a value between 2 ",
            "and 4 (inclusive). However, \"", endMonth, "\" was provided ",
-           "to `find_similar_wy` instead. Please revise the script.") |>
+           "to `calc_similar_wy` instead. Please revise the script.") |>
       errWrap() |>
       stop()
     
@@ -806,36 +881,12 @@ generate_similar_wy_DAT <- function (mergedDAT, endDate, similarWY) {
              as.Date(format = "%Y-%m-%d"))
   
   
-  # One final check is for leap years
+  # Check 'wyDAT' and potentially adjust for leap years
+  # (This function also sorts 'wyDAT' and updates its "DATE" column)
+  wyDAT <- wyDAT |>
+    adjust_for_leap_day(wyBounds[2])
   
-  # If February 29th does not exist in the current water year, 
-  # ensure that it is not present in 'wyDAT'
-  if (is.na(paste0(year(currentWY[2]), "-02-29") |>
-            as.Date(format = "%Y-%m-%d"))) {
-    
-    # Remove any entries for February 29th
-    wyDAT <- wyDAT |>
-      filter(!(MONTH == 2 & DAY == 29))
-    
-    # However, if February 29th is present in the modeled water year,
-    # double-check that an entry is present for that date
-  } else {
-    
-    # If no row is present, duplicate the row for February 28th
-    # and use it for February 29th as well
-    if (nrow(wyDAT |> filter(MONTH == 2 & DAY == 29)) == 0) {
-      
-      # Bind the altered entry for February 28th to 'wyDAT'
-      wyDAT <- wyDAT |>
-        bind_rows(wyDAT[wyDAT$MONTH == 2 & wyDAT$DAY == 28, ] |>
-                    mutate(DAY = 29))
-      
-    }
-    
-  }
-  
-  
-  # The above procedure is kinda extraneous since the "Most Similar WY"
+  # The leap year procedure is kinda extraneous since the "Most Similar WY"
   # method is only used for data substitutions from March onwards 
   # (therefore, real February data from the current water year will already be present)
   

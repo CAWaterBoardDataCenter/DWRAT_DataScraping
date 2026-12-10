@@ -73,13 +73,13 @@ cat("\n\n")
 # Try to connect to Snowflake
 sf_con <- try(DBI::dbConnect(drv = odbc::odbc(), 
                              dsn = "snowflake", 
-                             server = "gb51005.west-us-2.azure.snowflakecomputing.com", 
+                             server = "", 
                              Trusted_Connection = "True", 
                              authenticator = "externalbrowser",
-                             database = "DWR_DEV",
-                             schema = "DEMAND_DATA_FLAGS",
-                             role = "DWR_DEV_DEMAND_DATA_FLAGS_RWC_ACROLE",
-                             warehouse = "COMPUTE_WH"), silent = TRUE)
+                             database = "",
+                             schema = "",
+                             role = "",
+                             warehouse = ""), silent = TRUE)
 
 
 
@@ -95,8 +95,7 @@ if (is.character(sf_con)) {
               "\n",
               "If you connected to the VPN or EPA network just now, you may need to ", "close and reopen RStudio", ".\n\n",
               "Also make sure that you have the required ", "role and permissions", " to access this database ",
-              "(i.e., can you access the 'DEMAND_DATA_FLAGS' schema with the 'DWR_DEV_DEMAND_DATA_FLAGS_RWC_ACROLE' ", 
-              "role through your browser?)\n") %>%
+              "(i.e., can you access the correct schema with any role through your browser?)\n") %>%
          wrapStr() %>%
          str_replace("Could not connect to Snowflake", col_red("Could not connect to Snowflake")) %>%
          str_replace("VPN", col_green("VPN")) %>%
@@ -135,7 +134,7 @@ query <- dbSendQuery(sf_con, "SELECT DISTINCT
                                 PRIORITY_DATE, APPLICATION_RECD_DATE, APPLICATION_ACCEPTANCE_DATE, 
                                 SUB_TYPE, YEAR_DIVERSION_COMMENCED,
                                 USE_CODE
-                     FROM DWR_DEV.DEMAND_DATA_FLAGS.EWRIMS_FLAT_FILE_WATER_USE_REPORT_EXTENDED
+                     FROM EWRIMS_FLAT_FILE_WATER_USE_REPORT_EXTENDED
                      WHERE CAST(YEAR AS INTEGER) >= 2017")
 
 
@@ -147,11 +146,10 @@ res <- dbFetch(query)
 
 # Write 'res' to a file
 write_csv(res, 
-          makeSharePointPath(paste0("Program Watersheds/7. Snowflake Demand Data Downloads/Water Use Report Extended/",
-                                    makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/Water Use Report Extended/") %>% 
+          makeSharePointPath(paste0("Water Use Report Extended/") %>% 
                                       list.files() %>% sort() %>% tail(1) %>% str_extract("^[0-9]+") %>% {ifelse(is.na(.) || length(.) == 0, 1, as.numeric(.) + 1)} %>%
                                       formatC(digits = 3, flag = "0"),
-                                    "_water_use_report_extended_", Sys.Date(), ".csv")))
+                                    "_water_use_report_extended_", Sys.Date(), ".csv"))
 
 
 
@@ -165,7 +163,7 @@ cat("\nFetching the 'ewrims_flat_file_pod' table...\n")
 
 
 
-query <- dbSendQuery(sf_con, "SELECT DISTINCT * FROM DWR_DEV.DEMAND_DATA_FLAGS.EWRIMS_FLAT_FILE_POD")
+query <- dbSendQuery(sf_con, "SELECT DISTINCT * FROM EWRIMS_FLAT_FILE_POD")
 
 
 
@@ -176,8 +174,8 @@ res <- dbFetch(query)
 
 # Write 'res' to a file
 write_csv(res, 
-          makeSharePointPath(paste0("Program Watersheds/7. Snowflake Demand Data Downloads/eWRIMS Flat File POD/",
-                                    makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/eWRIMS Flat File POD/") %>% 
+          makeSharePointPath(paste0("eWRIMS Flat File POD/",
+                                    makeSharePointPath("eWRIMS Flat File POD/") %>% 
                                       list.files() %>% sort() %>% tail(1) %>% str_extract("^[0-9]+") %>% {ifelse(is.na(.) || length(.) == 0, 1, as.numeric(.) + 1)} %>%
                                       formatC(digits = 3, flag = "0"),
                                     "_ewrims_flat_file_pod_", Sys.Date(), ".csv")))

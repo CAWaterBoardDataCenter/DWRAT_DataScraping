@@ -31,7 +31,7 @@ source("Scripts/Shared_Functions_Supply.R")
 # Check Dat_PRMS for accuracy of April 2024 - September 2024 SPI data----
 
 # Import 04/01/2024 - 09/30/2024 PRMS SPI Data
-DAT_Predictions_PRMS <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blueprints\\Dat_Forecast_Values.dat") %>%
+DAT_Predictions_PRMS <- makeSharePointPath("Dat_Forecast_Values.dat") %>%
   read_delim("\t", col_names = FALSE, show_col_types = FALSE) %>%
   set_names(names(read_csv("InputData/DAT_Fields_PRMS.csv", show_col_types = FALSE)))
 
@@ -39,7 +39,7 @@ DAT_Predictions_PRMS <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS
 DAT_Predictions_PRMS <- add_date_column(dat = DAT_Predictions_PRMS, col_position = 7) 
 
 # Import 1990-pre2023 Water Year PRMS Data
-DAT_Initial_PRMS <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blueprints\\Dat_PRMS_1990_to_WY2023.dat") %>%
+DAT_Initial_PRMS <- makeSharePointPath("Dat_PRMS_1990_to_WY2023.dat") %>%
   read_delim("\t", col_names = FALSE, show_col_types = FALSE) %>%
   set_names(names(read_csv("InputData/DAT_Fields_PRMS.csv", show_col_types = FALSE)))
 
@@ -47,7 +47,7 @@ DAT_Initial_PRMS <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blu
 DAT_Initial_PRMS <- add_date_column(dat = DAT_Initial_PRMS, col_position = 7) 
 
 # Import SPI_Manashi.xlsx, sheet "Final"
-SPI_Indices_Path <- makeSharePointPath(filePathFragment = "DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blueprints\\SPI_Manashi.xlsx")
+SPI_Indices_Path <- makeSharePointPath(filePathFragment = "SPI_Manashi.xlsx")
 SPI_Indices = read_xlsx(path = SPI_Indices_Path, sheet = "Final")
 
 #Dat_Predictions:
@@ -116,7 +116,7 @@ for (j in 1:ncol(DAT_Initial_PRMS_Subset)) {
 # Check Dat_SRP for accuracy of April 2024 - September 2024 SPI data----
 
 # Import Pre-2023 WY Dat SRP File
-Dat_Initial_SRP <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT SRP Blueprints\\DAT_SRP_1947_to_WY2023.dat") %>%
+Dat_Initial_SRP <- makeSharePointPath("DAT_SRP_1947_to_WY2023.dat") %>%
   read_delim(delim = ",")
 
 # Filter Dat_Initial_SRP to just the month-year combinations that pertain to SPI
@@ -125,7 +125,7 @@ Dat_Initial_SRP_Subset <- filter(Dat_Initial_SRP, eval(parse(text = combined_con
   arrange(month) 
 
 # Import Forecast Dat SRP Data (4/1/2024 - 9/30/2024)
-Dat_Predictions_SRP <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT SRP Blueprints\\SPI_SRP_WY_2023_2024.csv") %>%
+Dat_Predictions_SRP <- makeSharePointPath("SPI_SRP_WY_2023_2024.csv") %>%
   read.csv() %>%
   rename("Year" = "year")
 

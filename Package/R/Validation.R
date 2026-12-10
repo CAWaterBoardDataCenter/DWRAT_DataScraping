@@ -2,6 +2,80 @@
 
 
 
+#' @title Check for a Clean Sequence of Dates
+#' 
+#' @description
+#' No missing values and no repeated dates
+#' 
+#' @details
+#' ...
+#' 
+#' @usage ...
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+validate_date_seq <- function (dateVec, name.str = "vector") {
+  
+  # Given a vector of dates, confirm that it is a continuous sequence
+  
+  # There should be no missing dates and no repeated dates
+  
+  
+  # Validate the input
+  # It should contain only "Date" values with no instances of NA
+  validate_parameter(dateVec, class = "Date")
+  
+  
+  # After that, start with the validation process
+  
+  # Get a sequence of dates from the earliest date in 'dateVec' to the 
+  # latest date (basically `min` to `max` date)
+  expectedSeq <- seq(from = min(dateVec), to = max(dateVec),
+                           by = "days")
+  
+  
+  # If 'dateVec' and 'expectedSeq' have the same length, and every value in
+  # 'expectedSeq' is present in 'dateVec', end the procedure early
+  if (length(expectedSeq) == length(dateVec) &&
+      all(expectedSeq %in% dateVec)) {
+    
+    # No issues are present in this case
+    return(invisible(NULL))
+    
+  } 
+  
+  
+  # If the code reaches this point, there is some issue with the date sequence
+  
+  
+  # First check for duplicate values
+  error_if(length(dateVec) != length(unique(dateVec)),
+           paste0("The ", name.str, " has duplicate date values for ", 
+                  dateVec[duplicated(dateVec)] |> unique() |> sort() |> vec2QuotedStr(),
+                  ". Please investigate."))
+  
+  
+  # Then, check for missing dates
+  error_if(any(expectedSeq %notin% dateVec),
+           paste0("The ", name.str, " is missing date entries for ",
+                  expectedSeq[expectedSeq %notin% dateVec] |> vec2QuotedStr(),
+                  ". Please investigate."))
+  
+  
+  # For all other cases, output a generic error message
+  paste0("The ", name.str, " has issues with its date values. Please investigate.") |>
+    stop_script()
+  
+}
+
+
+
 #' @title ...
 #' 
 #' @description
@@ -36,6 +110,14 @@ validate_parameter <- function (input,
   #       For example, if the type is "double", even if the input type is "Double",
   #       those are treated as equivalent 
   #       Check ?`%case_in%` and ?`%case_notin%` for more information
+  
+  
+  # To help with potential error messages, get the name of the variable that 
+  # was used as the function argument 'input' in this function
+  varName <- deparse(substitute(input))
+  
+  # (e.g., if the function call was "validate_parameter(input = var)", the value
+  #  of 'varName' would be 'var')
   
   
   # First check the parameters of this function to ensure that they are valid
@@ -112,13 +194,26 @@ validate_parameter <- function (input,
   # Once the parameters are confirmed to be accurate, 'input' can now be checked
   
   
+  # Before proceeding, check if 'col.names' is NA
+  if (!all(is.na(col.names))) {
+    
+    # If not, subset 'input' to focus on those specific columns
+    input <- input[names(input) %in% col.names]
+    
+  }
+  
+  
+  # Move on to actual data validation next
+  
+  
   # Consider 'null.okay' and 'na.okay' first 
   # If 'input' is NULL or NA, the other checks won't work correctly
   
   
   # Start with checking for NULL first
   error_if(is.null(input) && !null.okay,
-           paste0("Parameter is NULL while \"null.okay\" is set to FALSE"))
+           paste0("Parameter \"", varName, "\" is NULL while \"null.okay\" is ",
+                  "set to FALSE"))
   
   
   # If 'input' is NULL, end the function early
@@ -129,8 +224,9 @@ validate_parameter <- function (input,
   
   
   # Check 'na.okay' too
-  error_if(any(is.na(input)) && !na.okay,
-           paste0("Parameter is NA while \"na.okay\" is set to FALSE"))
+  error_if(!na.okay && any(is.na(input)),
+           paste0("Parameter \"", varName, "\" is NA while \"na.okay\" is ",
+                  "set to FALSE"))
   
   
   # If 'input' is NA, end the function early
@@ -145,7 +241,8 @@ validate_parameter <- function (input,
   
   # Confirm that 'input' has the right type
   error_if(!all(is.na(type)) && typeof(input) %case_notin% type,
-           paste0("Parameter has type \"", typeof(input), "\" when ", 
+           paste0("Parameter \"", varName, "\" has type \"", typeof(input), 
+                  "\" when ", 
                   if_else(length(type) == 1, "", "one of "), "the following ",
                   "was expected: ", vec2QuotedStr(type)))
   
@@ -168,7 +265,7 @@ validate_parameter <- function (input,
   
   # Confirm that 'input' has the right class(es)
   error_if(!all(is.na(class)) && class %case_notin% base::class(input),
-           paste0("The class(es) of the parameter is/are: ", 
+           paste0("The class(es) of the parameter \"", varName, "\" is/are: ", 
                   base::class(input) |> vec2QuotedStr(), "\n\n",
                   "It lacks at least one of the following: ",
                   class |> vec2QuotedStr()))
@@ -179,7 +276,8 @@ validate_parameter <- function (input,
   # First confirm that every column name in 'col.names' appears in 'input'
   if (!all(is.na(col.names))) {
     
-    checkMissingCol(input, col.names)
+    checkMissingCol(input, col.names, 
+                    infoStr = paste0("parameter \"", varName, "\""))
     
   }
   
@@ -199,7 +297,7 @@ validate_parameter <- function (input,
       # Confirm that every column in 'input' matches the type in 'col.types'
       for (j in 1:ncol(input)) {
         
-        check_column_type(input[j], col.types[1])
+        check_column_type(input[j], col.types[1], varName)
         
       }
       
@@ -228,7 +326,7 @@ validate_parameter <- function (input,
         
         # Check each column name and ensure its type matches 
         # the corresponding value in 'col.types'
-        check_column_type(input[col.names[j]], col.types[j])
+        check_column_type(input[col.names[j]], col.types[j], varName)
         
       }
       
@@ -244,7 +342,7 @@ validate_parameter <- function (input,
 
 
 
-check_column_type <- function (dfCol, colType) {
+check_column_type <- function (dfCol, colType, varName) {
   
   # Confirm that 'dfCol' has the type specified in 'colType'
   
@@ -265,7 +363,8 @@ check_column_type <- function (dfCol, colType) {
     #  equivalent for this comparison)
     error_if(all(c(colType, "POSIXct", "POSIXt") %case_notin% class(dfCol[[1]])),
              paste0("The column \"", names(dfCol)[1], "\" in the input ",
-                    "parameter does not have the expected type (\"date\")"))
+                    "parameter \"", varName, "\" does not have the expected ",
+                    "type (\"date\")"))
     
     # For all other column types, `typeof` can help confirm the column type
   } else {
@@ -284,8 +383,8 @@ check_column_type <- function (dfCol, colType) {
     # match the column's type
     error_if(all(colType %case_notin% typeof(dfCol[[1]])),
              paste0("The column \"", names(dfCol)[1], "\" in the input ",
-                    "parameter does not have the required type \"", 
-                    colType, "\""))
+                    "parameter \"", varName, "\" does not have the required ",
+                    "type \"", colType, "\""))
     
   }
   

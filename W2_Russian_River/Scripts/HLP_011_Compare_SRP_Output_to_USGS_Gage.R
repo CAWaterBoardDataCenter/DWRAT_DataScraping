@@ -719,7 +719,7 @@ validateUSGS <- function (usgsDF) {
   dateDF <- tibble(DATE = seq(from = min(usgsDF$time),
                               to = max(usgsDF$time),
                               by = "days")) |>
-    mutate(YEAR_MONTH = paste0(year(DATE), "-", month(DATE)))
+    mutate(YEAR_MONTH = make_year_month_col(date = DATE, as.date = TRUE))
   
   
   # Filter 'dateDF' to dates that are missing from "time" in 'usgsDF'
@@ -731,8 +731,8 @@ validateUSGS <- function (usgsDF) {
   # its month has a complete set of data
   # (Months that are *incomplete* will appear in 'missingDF')
   usgsDF <- usgsDF |>
-    mutate(YEAR_MONTH = paste0(year(time), "-", month(time))) |>
-    mutate(IS_COMPLETE_MONTH = !(YEAR_MONTH %in% missingDF$YEAR_MONTH))
+    mutate(YEAR_MONTH = make_year_month_col(date = time)) |>
+    mutate(IS_COMPLETE_MONTH = YEAR_MONTH %notin% missingDF$YEAR_MONTH)
   
   
   # Return 'usgsDF' if there are no issues
@@ -1038,8 +1038,7 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, prismDF, datDF,
     filter(IS_COMPLETE_MONTH) |>
     group_by(YEAR_MONTH) |>
     summarize(GAGE = sum(GAGE),
-              MODEL = sum(MODEL)) |>
-    mutate(YEAR_MONTH = as_date(YEAR_MONTH, format = "%Y-%m"))
+              MODEL = sum(MODEL))
   
   
   # After that, move on to the charts and statistics 
@@ -1305,8 +1304,7 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
       
       # Convert 'precipDF' into a monthly timescale using a "YEAR_MONTH" column
       precipDF <- precipDF |>
-        mutate(YEAR_MONTH = paste0(year(Date), "-", month(Date)) |>
-                 as_date(format = "%Y-%m")) |>
+        mutate(YEAR_MONTH = make_year_month_col(date = Date, as.date = TRUE)) |>
         filter(YEAR_MONTH >= min(streamDF$YEAR_MONTH) & 
                  YEAR_MONTH <= max(streamDF$YEAR_MONTH)) |>
         group_by(YEAR_MONTH) |>
@@ -1401,8 +1399,7 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
     missingDF <- tibble(DATE = seq(from = min(streamDF$YEAR_MONTH),
                                    to = max(streamDF$YEAR_MONTH),
                                    by = "days")) |>
-      mutate(YEAR_MONTH = paste0(year(DATE), "-", month(DATE)) |>
-               as_date(format = "%Y-%m")) |>
+      mutate(YEAR_MONTH = make_year_month_col(date = DATE, as.date = TRUE)) |>
       filter(!(YEAR_MONTH %in% streamDF$YEAR_MONTH)) |>
       select(YEAR_MONTH) |> unique()
     
