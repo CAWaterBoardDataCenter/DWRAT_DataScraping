@@ -105,9 +105,9 @@ mainProcedure <- function () {
   
   # Save the updated 'mendoDF' and 'sonomaDF' variables to both the model folder
   # and the archive folder
-  writeOutput(mendoDF, mendoPath)
+  writeOutput(mendoDF, mendoPath, col_names = FALSE, writeFunction = "write_tsv")
   
-  writeOutput(sonomaDF, sonomaPath)
+  writeOutput(sonomaDF, sonomaPath, col_names = FALSE, writeFunction = "write_tsv")
   
   # The DAT files in the model folder have now been replaced with their modified versions
   
@@ -165,8 +165,51 @@ update_lake_release_dat <- function (datDF, cdecID, startDate, endDate, dirPath,
   
   
   # Next, combine 'datDF' and 'cdecProcessed'
+  # ('cdecProcessed' still has units of CFS, but it will be converted to m^3/s
+  #  inside of this function)
   datDF <- datDF |>
     integrate_streamflow(cdecProcessed)
+  
+  
+  # NOTE
+  
+  # Missing value substitution for CDEC data was suspended 
+  # Thus, forecasting for the water year was moved to this point instead
+  
+  
+  # Check if forecasting was done for precipitation data in the other RRIHM DAT files
+  forecastDates <- get_precip_forecast_components(startDate, endDate, dirPath, model)
+  
+  # If yes, 'forecastDates' will contain Date values
+  # Otherwise, it will be NA
+  
+  
+  # If 'forecastDates' is not NA, apply forecasting for the streamflow data 
+  # of this water year 
+  if (!any(is.na(forecastDates))) {
+    
+    # Remove the DAT dataset's existing values for the remainder of the water year
+    # Then, fill in those entries using `append_streamflow_forecasting`
+    datDF <- datDF |>
+      filter_out(DATE > endDate & DATE <= getModeledWY(endDate)[2]) |>
+      append_streamflow_forecasting(startDate, endDate, dirPath, model,
+                                    cdecID, forecastDates)
+    
+  }
+  
+  
+  # After that, perform some final checks and edits
+  
+  
+  # Every date in 'datDF' should appear once, and there should be no missing values
+  datDF |> pull(DATE) |>
+    validate_date_seq(name.str = paste0(cdecID, " streamflow DAT"))
+  
+  
+  # After that, remove the "DATE" column from 'datDF'
+  # (It is no longer needed)
+  datDF <- datDF |>
+    select(-DATE)
   
   
   # Return the result afterwards
@@ -491,11 +534,20 @@ prep_cdec_data <- function (cdecDF, cdecID, startDate, endDate, dirPath, model) 
   
   # Given raw CDEC data, process it into a format that matches an RRIHM-style DAT file
   
-  # Forecasting will be incorporated into the dataset too
-  
   # QC processes will be performed as well
   # Based on the included data quality flags too, problematic data will be removed
   # (Missing entries will be filled in after that)
+  
+  
+  # NOTE
+  
+  # Initially, this function incorporated missing value substitution 
+  # and forecasting procedures
+  
+  # However, the missing value process will not be used at this time
+  
+  # Because of this, the forecasting procedure was moved too
+  # It now occurs after combining the CDEC dataset with the existing RRIHM DAT file
   
   
   # First, filter 'cdecDF' to only contain data for 'cdecID'
@@ -520,10 +572,6 @@ prep_cdec_data <- function (cdecDF, cdecID, startDate, endDate, dirPath, model) 
   # NOTE 2: However, the CDEC data column will be renamed to "PRECIP" after 
   #         'renameVec' is applied, but we will actually want that to be "Flow"
   #         instead
-  # NOTE 3: `validateWebData_expectedColumnNames` also gives some dummy columns
-  #         for "TMIN" and "TMAX" (since this data is not downloaded from CDEC)
-  #         Those have to be removed too since they won't appear in 'cdecDF'
-  #         and would not help with renaming columns
   
   
   # Rename the columns in 'cdecDF' 
@@ -564,26 +612,56 @@ prep_cdec_data <- function (cdecDF, cdecID, startDate, endDate, dirPath, model) 
   # The flow values in those entries will be set to NA
   
   
-  # After that, check for gaps in the dataset
-  # These entries will need to be filled in with streamflow data
+  # The next steps are currently suspended
+  
+  # Missing streamflow values are NOT replaced
+  # (The existing DAT file values will be used instead)
+  
+  # In addition, forecasting will consider the existing DAT file values too
+  
+  # Just remove entries with NA and negative flow values from 'cdecDF'
   cdecDF <- cdecDF |>
-    replace_missing_streamflow()
+    filter(!is.na(Flow) & Flow >= 0)
+  
+  # # After that, check for gaps in the dataset
+  # # These entries will need to be filled in with streamflow data
+  # cdecDF <- cdecDF |>
+  #   replace_missing_streamflow()
+  # 
+  # 
+  # # The last major step is incorporating forecasting to 'cdecDF'
+  # cdecDF <- cdecDF |>
+  #   append_streamflow_forecasting(startDate, endDate, dirPath, model, cdecID)
+  # 
   
   
-  # The last major step is incorporating forecasting to 'cdecDF'
-  cdecDF <- cdecDF |>
-    append_streamflow_forecasting(startDate, endDate, dirPath, model, cdecID)
-  
+  # Return 'cdecDF'
+  return(cdecDF)
   
 }
 
 
 
-replace_missing_streamflow <- function (cdecDF) {
+replace_missing_streamflow <- function (cdecDF, consecutive.threshold = 30) {
+  
+  # WARNING
+  
+  # THIS FUNCTION HAS SOME INCOMPLETE SECTIONS
+  
+  # ITS USE HAS BEEN SUSPENDED
+  
   
   # Check for a continuous stream of daily streamflow data (in CFS)
   
   # If gaps are found, try to fill them in
+  
+  # The primary approach relies on linear interpolation
+  
+  # If there are multiple consecutive days with missing data, 
+  # alternative methods are necessary  
+  
+  # 'consecutive.threshold' sets the minimum number of consecutive missing-value
+  # days before alternative remediation procedures are applied
   
   
   # First, define a vector of all expected dates
@@ -627,14 +705,34 @@ replace_missing_streamflow <- function (cdecDF) {
   missingDates <- dateVec[dateVec %notin% cdecDF$DATE]
   
   
+  # Also define a variable to hold instances of excessive consecutive missing values
+  consecutiveMissing <- NULL
+  
+  
   # Check for consecutive missing entries
-  
-  # If there are more than two weeks of consecutive missing values, 
-  
-  diff(missingDates, units = "days") |> as.vector() |> rle()
-  
-  temp$lengths[temp$values == 1]
-  
+  # The default use of linear interpolation may be inappropriate in those cases
+  if (missing_many_consecutive_days(missingDates, consecutive.threshold)) {
+    
+    # Notify the user
+    cat("\n\n")
+    paste0("A procedure different from linear interpolation may be applied ",
+           "for part of this dataset\n\nAt least ", consecutive.threshold,
+           " consecutive missing values were detected in at least one instance") |>
+      errWrap() |>
+      cat()
+    cat("\n\n")
+    
+    
+    # Update 'consecutiveMissing' to contain the dates where  
+    
+    
+    # Attempt to fill in the consecutive missing portion of the dataset 
+    # using a more-involved procedure
+    cdecDF <- cdecDF |>
+      correct_consecutive_missing(missingDates)
+    
+    
+  }
   
   
   # This function will attempt to calculate values for each of these dates
@@ -775,6 +873,190 @@ replace_missing_streamflow <- function (cdecDF) {
 
 
 
+missing_many_consecutive_days <- function (missingDates, threshold = 7) {
+  
+  # Check 'missingDates' for many consecutive days with missing data
+  
+  # If there are many consecutive days, at least as many as the value in 'threshold',
+  # return TRUE
+  
+  # Otherwise, return FALSE
+  
+  
+  # Get the difference between dates in 'missingDates'
+  missingDiffs <- sort(missingDates) |> 
+    diff(units = "days")
+  
+  # If there are consecutive missing days, the number "1" should appear
+  # in 'missingDiffs'
+  
+  # So if "1" is NOT present in the vector, return FALSE
+  # (that means there are no consecutive days with missing values at all)
+  if (1 %notin% missingDiffs) {
+    return(FALSE)
+  }
+  
+  
+  # If the code reaches this point, 'missingDiffs' contains 
+  # at least one instance of "1" 
+  
+  # That means that, at minimum, there are two consecutive dates with missing values
+  
+  # The next question is how many consecutive days have missing values? 
+  # If there are at least as many consecutive missing dates as 'threshold', 
+  # this function will return TRUE
+  
+  
+  # Generate a data frame related to missing values
+  
+  
+  # Check the run length encoding of 'missingDiffs'
+  # This tells the number of consecutive instances of a value
+  diffLengths <- missingDiffs |> as.vector() |> rle()
+  
+  # For example, for a vector with these numbers: c(1, 2, 3, 3, 3, 4, 4, 3)
+  
+  # The result of `rle` would be a list of two vectors
+  
+  # The first vector ('lengths') would have the count of each value
+  # appearing consecutively: c(1, 1, 3, 2, 1)
+  
+  # The second vector ('values') would have the specific value that corresponds
+  # to each count: c(1, 2, 3, 4, 3)
+  
+  
+  # If there are two consecutive days with missing values, both dates would 
+  # appear in 'missingDates', and the difference between them would be 1
+  
+  # Therefore, '1' would appear in 'missingDiffs' 
+  
+  # If there are three consecutive days with missing values, then
+  # 'missingDiffs' would have two consecutive instances of '1'
+  
+  # So, if the 'lengths' vector contains a value of X, 
+  # there are X + 1 consecutive missing dates
+  
+  
+  # Get the consecutive counts for values of "1" in 'diffLengths'
+  consecutiveCounts <- diffLengths$lengths[diffLengths$values == 1]
+  
+  
+  # The maximum value of 'consecutiveCounts' plus one is the largest number of 
+  # consecutive missing values
+  
+  # If that result is greater than 'threshold', return TRUE
+  # Otherwise, return FALSE
+  return(max(consecutiveCounts) + 1 >= threshold)
+  
+  # For example, if 'threshold' is 7, then if there are at least a full week of 
+  # NA values in a row, this function would return TRUE
+  
+}
+
+
+
+construct_consecutive_missing_df <- function (missingDates) {
+  
+  # Given a vector of missing dates, construct a table that simplifies the 
+  # vector based on the number of consecutive missing dates
+  
+  
+  # The result will be a tibble that has three columns:
+  # "START_DATE" - The first date in the range of missing values
+  # "END_DATE"   - The last date in the range of missing values
+  # "NUM_DAYS"   - The number of days in that range of consecutive missing values
+  
+  # If there is only a single date in a range of missing values, 
+  # "START_DATE" and "END_DATE" are the same, while "NUM_DAYS" is equal to 1
+  # (This applies to missing dates that are NOT consecutive)
+  
+  
+  # This variable corresponds to the index of 'missingDates' that is being considered
+  counter <- 1
+  
+  
+  # This is the final tibble that will ultimately contain the missing date information
+  compiledDF <- tibble(START_DATE = Date(0), 
+                       END_DATE = Date(0), 
+                       NUM_DAYS = numeric(0))
+  
+  
+  # Iterate through every entry in 'missingDates'
+  # (from index 1 to the final missing date in the vector)
+  while (counter <= length(missingDates)) {
+    
+    # Start by constructing a new row to add the current date to 'compiledDF'
+    newRow <- tibble(START_DATE = missingDates[counter], 
+                     END_DATE = missingDates[counter],
+                     NUM_DAYS = 1)
+    
+    # The initial assumption is that a missing date has no consecutive missing values
+    # 'newRow' is initialized as if the missing value occurred in isolation
+    # Thus, it is a "range" of 1 date initially
+    
+    # The next step is to check if it actually is part of a consecutive
+    
+    
+    # If there is a next missing date in the vector (not NA),
+    # and its date is immediately one day after the date in 'newRow',
+    # this is a consecutive range of missing dates
+    # In that case, a second `while` loop is required to update 'newRow'
+    while (!is.na(missingDates[counter + 1]) &&
+           difftime(missingDates[counter + 1], missingDates[counter], units = "days") == 1) {
+      
+      # If `difftime` returns a value of 1 day, the next date in 'missingDates'
+      # is in a consecutive range with the date identified by 'counter'
+      
+      # In that case, the end date of 'newRow' should be changed to the next
+      # missing date in 'missingDates'
+      newRow$END_DATE <- missingDates[counter + 1]
+      
+      
+      # Similarly, "NUM_DAYS" must be incremented to reflect this additional day
+      newRow$NUM_DAYS <- newRow$NUM_DAYS + 1
+      
+      
+      # Since the next date in 'missingDates' was just examined, 
+      # 'counter' should be incremented too
+      counter <- counter + 1
+      
+      
+      # If the next date in 'missingDates' is also part of this range, 
+      # `difftime` will again return a value of 1 day, and the nested loop will continue
+      # In that case, "END_DATE" and "NUM_DAYS" will again be adjusted
+      
+    }
+    
+    
+    # Whether 'newRow' was adjusted or not, add this missing range information
+    # to 'compiledDF'
+    compiledDF <- bind_rows(compiledDF, newRow)
+    
+    
+    # Then, increment 'counter' to proceed to the next missing date
+    counter <- counter + 1
+    
+  }
+  
+  
+  # As a final check, make sure that every date in 'missingDates' is
+  # accounted for in 'compiledDF'
+  error_if(!all(missingDates %in% 
+                  map2(compiledDF$START_DATE, compiledDF$END_DATE,
+                       ~ seq(from = .x, to = .y, by = "days")) |>
+                  unlist()),
+           paste0("One or more dates was not accounted for when constructing ",
+                  "a data frame for missing CDEC streamflow data that considers ",
+                  "missing date ranges. Please investigate."))
+  
+  
+  # If there are no issues, return 'compiledDF'
+  return(compiledDF)
+  
+}
+
+
+
 append_streamflow_forecasting <- function (cdecDF, startDate, endDate, dirPath, model,
                                            cdecID, forecastDates = NULL) {
   
@@ -817,13 +1099,14 @@ append_streamflow_forecasting <- function (cdecDF, startDate, endDate, dirPath, 
     # to apply the same year-month pairs and construct the forecast year
     
     # Convert the dates in 'forecastDates' into "YEAR-MONTH" strings
-    forecastDates <- format(forecastDates, "%Y-%m")
+    forecastDates <- forecastDates |>
+      make_year_month_col(date = _)
     
     
     # Calculate similar "YEAR-MONTH" strings for each "DATE" value in 'cdecDF' 
     # and extract entries that match a string in 'forecastDates'
     forecastDF <- cdecDF |>
-      mutate(YEAR_MONTH = format(DATE, "%Y-%m")) |>
+      mutate(YEAR_MONTH = make_year_month_col(date = DATE)) |>
       filter(YEAR_MONTH %in% forecastDates)
     
     
@@ -950,7 +1233,7 @@ append_streamflow_forecasting <- function (cdecDF, startDate, endDate, dirPath, 
   
   # Though, any dates that already appear in 'cdecDF' should be removed from 'forecastDF'
   return(cdecDF |>
-           bind_rows(forecastDF |> filter(DATE %notin% cdecDF$DATE)) |>
+           bind_rows(forecastDF |> filter(DATE %notin% as.Date(cdecDF$DATE))) |>
            arrange(DATE))
   
   # Once the two data frames are joined, the result will be sorted by "DATE"
