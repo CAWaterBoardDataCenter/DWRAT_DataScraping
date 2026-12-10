@@ -258,8 +258,7 @@ generatePlots <- function (dailyDF, newDir, timescale, prismDF, datDF) {
   # Create a "YEAR_MONTH" column and group by that to summarize data
   # (Adding all "AF/day" values in a month will get "AF/month")
   monthlyDF <- dailyDF |>
-    mutate(YEAR_MONTH = paste0(year(DATE), "-", month(DATE)) |>
-             as_date(format = "%Y-%m")) |>
+    mutate(YEAR_MONTH = make_year_month_col(date = DATE, as.date = TRUE)) |>
     group_by(YEAR_MONTH) |>
     summarize(FLOW = sum(FLOW), .groups = "drop")
   
