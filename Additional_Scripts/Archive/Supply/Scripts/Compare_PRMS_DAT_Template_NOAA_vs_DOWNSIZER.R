@@ -24,9 +24,9 @@ require(writexl)
 source("../Demand/Scripts/Shared_Functions_Demand.R")
 
 
-noaaDF <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\2023-10 to 2024-03 Manual Downloads\\PRMS Dat Manual Template.xlsx") %>%
+noaaDF <- makeSharePointPath("PRMS Dat Manual Template.xlsx") %>%
   read_xlsx(sheet = "NOAA Version")
-  # read_csv("C:/Users/aprashar/Desktop/Supply_Issues_Investigation/JAN-2021 to MAR-2024 (No PRISM Substitution)/[NO_PRISM]_NOAA_API_Processed_2024-03-31.csv") %>%
+  # read_csv("[NO_PRISM]_NOAA_API_Processed_2024-03-31.csv") %>%
   # filter(Date >= "2023-10-01" & Date <= "2024-03-31") %>%
   # select(Date, NOAA_PRECIP1, NOAA_PRECIP2,
   #        NOAA_PRECIP3, NOAA_PRECIP5,
@@ -37,7 +37,7 @@ noaaDF <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\2023-10 to 2024-03 Man
   #        NOAA_TMAX6, NOAA_TMIN1,
   #        NOAA_TMIN2, NOAA_TMIN6)
 
-downDF <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\2023-10 to 2024-03 Manual Downloads\\PRMS Dat Manual Template.xlsx") %>%
+downDF <- makeSharePointPath("PRMS Dat Manual Template.xlsx") %>%
   read_xlsx(sheet = "DOWNSIZER Version") #%>%
   # select(Date, DOWNSIZER_PRECIP1, DOWNSIZER_PRECIP2,
   #        DOWNSIZER_PRECIP3, DOWNSIZER_PRECIP5,

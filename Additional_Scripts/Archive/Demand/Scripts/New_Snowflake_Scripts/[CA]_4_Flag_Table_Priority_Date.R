@@ -42,7 +42,7 @@ cat("\n")
 
 
 
-priorityDF <- makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/Water Use Report Extended") %>%
+priorityDF <- makeSharePointPath("Water Use Report Extended") %>%
   list.files(full.names = TRUE) %>%
   sort() %>% tail(1) %>%
   fileRead("fread",

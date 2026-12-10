@@ -48,7 +48,7 @@ datDF <- datLines %>%
   matrix(nrow = length(datLines), byrow = TRUE) %>%
   data.frame() %>% tibble() %>%
   filter(!grepl("[A-Za-z#]", X1)) %>%
-  set_names(read_lines(makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blueprints\\Dat_Headers.txt"))) %>%
+  set_names(read_lines(makeSharePointPath("Dat_Headers.txt"))) %>%
   mutate(DATE = paste(Year, month, day, sep = "-") %>% as.Date(format = "%Y-%m-%d")) %>%
   filter(DATE >= startDay & DATE <= endDay) %>%
   select(-DATE)

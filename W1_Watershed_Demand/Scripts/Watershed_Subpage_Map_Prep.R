@@ -14,8 +14,7 @@ options(viewer = NULL)
 source("W1_Watershed_Demand/Scripts/Watershed_Selection.R")
 
 
-projLoc <- paste0("C:/Users/", Sys.info()[["user"]], 
-                  "/Documents/ArcGIS/Projects/Watershed_Subpage_Map/")
+projLoc <- paste0("Watershed_Subpage_Map/")
 
 
 huc <- c("HUC-08", "HUC-10", "HUC-12")[2]

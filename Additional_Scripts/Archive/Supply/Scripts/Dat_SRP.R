@@ -26,7 +26,7 @@ source("../Demand/Scripts/Shared_Functions_Demand.R")
 # Import the precursor files----
 
 # Import Pre-CWY (CWY = Current Water Year) SRP CSV file
-SRP_Blueprints_Path = makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT SRP Blueprints\\")
+SRP_Blueprints_Path = makeSharePointPath("DAT SRP Blueprints")
 
 PreCWY_SRP = read.csv(file = paste0(SRP_Blueprints_Path, "DAT_SRP_1947_to_WY2025.csv")) %>%
   mutate(Date = as.Date(paste0(year, "-", month, "-", day), format = "%Y-%m-%d"))
@@ -234,7 +234,7 @@ Dat_SRP_Merged_Precip_Flags = Dat_SRP_Merged %>%
   ### Export QAQC Flags to Excel spreadsheet----
     library(openxlsx)
     spreadsheet_name <- paste0("Dat_SRP_QAQC_Flags_", Sys.Date(), ".xlsx")
-    folder_path <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT SRP Blueprints") 
+    folder_path <- makeSharePointPath("DAT SRP Blueprints") 
     
     file_path = file.path(folder_path, spreadsheet_name)
     print(file_path)
