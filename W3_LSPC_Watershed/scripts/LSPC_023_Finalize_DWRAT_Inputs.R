@@ -1707,7 +1707,7 @@ get_basins_in_path <- function (endBasin, basinsDF) {
 
 
 create_dummy_row <- function (mdt, subwatershed, flows_to, 
-                              isRiparian = TRUE, demandVal = 1E-10) {
+                              isRiparian = TRUE, demandVal = 1E-7) {
   
   # Create a fake appropriative or riparian record that will be appended in 'mdt'
   
