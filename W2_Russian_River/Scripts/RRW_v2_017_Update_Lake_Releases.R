@@ -206,10 +206,10 @@ update_lake_release_dat <- function (datDF, cdecID, startDate, endDate, dirPath,
     validate_date_seq(name.str = paste0(cdecID, " streamflow DAT"))
   
   
-  # After that, remove the "DATE" column from 'datDF'
-  # (It is no longer needed)
+  # After that, keep only three columns in 'datDF' ("Time", "Flow", and "Date")
+  # The rest are unneeded
   datDF <- datDF |>
-    select(-DATE)
+    select(Time, Flow, Date)
   
   
   # Return the result afterwards
@@ -633,6 +633,19 @@ prep_cdec_data <- function (cdecDF, cdecID, startDate, endDate, dirPath, model) 
   # cdecDF <- cdecDF |>
   #   append_streamflow_forecasting(startDate, endDate, dirPath, model, cdecID)
   # 
+  
+  
+  # As a final edit, make sure the "DATE" column is read as a Date type variable
+  # instead of a Datetime variable
+  if ("POSIXct" %in% class(cdecDF$DATE)) {
+    
+    cdecDF <- cdecDF |>
+      mutate(DATE = as.Date(DATE))
+    
+    # NOTE: The "DATE" column originated from the "OBS DATE" column, which 
+    #       was renamed using 'renameVec'
+    
+  }
   
   
   # Return 'cdecDF'
@@ -1233,7 +1246,7 @@ append_streamflow_forecasting <- function (cdecDF, startDate, endDate, dirPath, 
   
   # Though, any dates that already appear in 'cdecDF' should be removed from 'forecastDF'
   return(cdecDF |>
-           bind_rows(forecastDF |> filter(DATE %notin% as.Date(cdecDF$DATE))) |>
+           bind_rows(forecastDF |> filter(DATE %notin% cdecDF$DATE)) |>
            arrange(DATE))
   
   # Once the two data frames are joined, the result will be sorted by "DATE"
