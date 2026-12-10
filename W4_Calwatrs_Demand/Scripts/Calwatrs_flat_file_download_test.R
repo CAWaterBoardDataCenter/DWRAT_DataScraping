@@ -4,36 +4,41 @@
 
 # Last Updated By: Payman Alemi on 10/12/2026
 
+
+# SETUP -------------------------------------------------------------------------
+
+base::remove(list = ls())
+
+# Import packages
+source("Additional_Scripts/Load_Packages.R")
+
+
+# Load shared scripts
+source("Shared_Scripts/!Shared_Functions_Importer.R")
+
+
 # SNOWFLAKE STUFF----------------------------------------------------------------
 ## Log into Snowflake----
-sf_con <- DBI::dbConnect(drv = odbc::odbc(), 
-                         dsn = "snowflake", 
-                         server = "gb51005.west-us-2.azure.snowflakecomputing.com", 
-                         Trusted_Connection = "True", 
-                         authenticator = "externalbrowser",
-                         database = "SWRCB_INTERNAL_PROD",
-                         schema = "WR_CALWATRS_FLATFILES",
-                         role = "DWR_DEV_DEMAND_DATA_FLAGS_RWC_ACROLE",
-                         warehouse = "DWR_WH")
+source("W4_Calwatrs_Demand/Scripts/HLP_001_DB_Connect.R")
 
 
 # Extract the annual reports table
-annual_reports <- dbGetQuery(sf_con, 
-                        "Select * from swrcb_internal_prod.wr_calwatrs_flatfiles.annual_reports
-                        where AR_ANNUALREPORTYEAR >= 2016")
+annual_reports <- dbGetQuery(conn, 
+                        paste0("Select * from ", getFromMasterControl("CALWATRS_REPORTING_TABLE_NAME"),
+                        "where AR_ANNUALREPORTYEAR >= 2016"))
 
 # Extract the participants table
-participants <- dbGetQuery(sf_con, 
-                    "Select * from swrcb_internal_prod.wr_calwatrs_flatfiles.participants")
+participants <- dbGetQuery(conn, 
+                    paste0("Select * from ", getFromMasterControl("CALWATRS_PARTY_TABLE_NAME")))
 
 
 # Extract  geospatial relationships table
-geospatial_relationships <- dbGetQuery(sf_con,
-                 "Select * from swrcb_internal_prod.wr_calwatrs_flatfiles.geospatial_relationships")
+geospatial_relationships <- dbGetQuery(conn,
+                 paste0("Select * from ", getFromMasterControl("CALWATRS_GIS_TABLE_NAME")))
 
 # Grab the Data Dictionary Table
-data_dictionary <-dbGetQuery(sf_con,
-               "Select * from swrcb_internal_prod.wr_calwatrs_flatfiles.data_dictionary")
+data_dictionary <-dbGetQuery(conn,
+               paste0("Select * from ", getFromMasterControl("CALWATRS_DICTIONARY_TABLE_NAME")))
 
 
 ## Export the data_dictionary table to a spreadsheet with a date-stamp
@@ -97,10 +102,8 @@ head(annual_reports_subset_slim)
 
 # 
 # # Import the latest Russian River MDT----
-rr_mdt <- read.csv(file = paste0(
-  "C:/Users/palemi/Water Boards/Supply and Demand Assessment - ",
-  "Documents/DWRAT/SDU_Runs/Demand_Datasets/RR_2017_2024_MDT_2025-04-04.csv"
-))
+rr_mdt <- getFromControl_RR("MASTER_DEMAND_TABLE_CSV") |>
+  getFile()
 
 
 ## Count the unique rights in RR MDT
@@ -159,4 +162,5 @@ wure_rr <- fread(
 
 
 
-
+# Log out of the database
+source("W4_Calwatrs_Demand/Scripts/HLP_002_DB_Disconnect.R")
