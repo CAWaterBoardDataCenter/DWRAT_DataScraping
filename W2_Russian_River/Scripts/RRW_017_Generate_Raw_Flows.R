@@ -335,9 +335,9 @@ validateSubCSV <- function (subDF, subPath, dirPath, type = "inq", nsub = 22) {
 
 
 
-validateGag <- function (gagDF, gagPath, dirPath) {
+validateGag <- function (gagDF, gagPath, dirPath, model = "SRP") {
   
-  # Check the GAG output file of SRP
+  # Check the GAG / GO output file of SRP or similar models
   
   # It should contain simulated hydrological flows
   
@@ -351,13 +351,12 @@ validateGag <- function (gagDF, gagPath, dirPath) {
     
     missingColumns <- which(!(requiredCols %in% names(gagDF)))
     
-    paste0("Missing Columns in SRP GAG File\n\n",
-           "The SRP output file (\"", gagPath, "\") should have several ",
+    paste0("Missing Columns in ", model, " GAG/GO File\n\n",
+           "The ", model, " output file (\"", gagPath, "\") should have several ",
            "specific columns (", vec2QuotedStr(requiredCols), "). However, ",
            "this is not the case (missing ", 
            vec2QuotedStr(requiredCols[missingColumns]), 
-           "). Please investigate the file (", vec2QuotedStr(gagPath), 
-           ") and `read_gag`.") |>
+           "). Please investigate the file and `read_gag`.") |>
       errWrap() |>
       stop()
     
@@ -372,14 +371,13 @@ validateGag <- function (gagDF, gagPath, dirPath) {
     
     
     # Use 'nonNumCols' in the error message
-    paste0("SRP GAG File - Column Type Issue\n\n",
-           "The SRP output file (\"", gagPath, "\") should have several ",
+    paste0(model, " GAG/GO File - Column Type Issue\n\n",
+           "The ", model, " output file (\"", gagPath, "\") should have several ",
            "specific columns (", vec2QuotedStr(requiredCols), "). These ",
            "columns should all have numeric values. However, that is not the ",
            "case for all columns (", 
            vec2QuotedStr(requiredCols[nonNumCols]), 
-           "). Please investigate the file (", vec2QuotedStr(gagPath), 
-           ") and `read_gag`.") |>
+           "). Please investigate the file and `read_gag`.") |>
       errWrap() |>
       stop()
     
@@ -390,19 +388,24 @@ validateGag <- function (gagDF, gagPath, dirPath) {
   # of the modeled water year
   
   # "metadata.csv" contains this information
+  reqCols <- c("MODEL_START" = paste0(model, "_MODEL_START_DATE"),
+               "MODEL_END" = paste0(model, "_MODEL_END_DATE"))
+  
   # Read in the required columns (while making sure that the fields are dates)
   metaDF <- dirPath |>
-    get_column_from_metadata(c("SRP_MODEL_START_DATE", "SRP_MODEL_END_DATE")) |>
-    mutate(SRP_MODEL_START_DATE = as.Date(SRP_MODEL_START_DATE, 
-                                           format = "%m/%d/%Y"),
-           SRP_MODEL_END_DATE = as.Date(SRP_MODEL_END_DATE, 
-                                         format = "%m/%d/%Y"))
+    get_column_from_metadata(reqCols) |>
+    mutate(MODEL_START = as.Date(MODEL_START, format = "%m/%d/%Y"),
+           MODEL_END = as.Date(MODEL_END, format = "%m/%d/%Y"))
+  
+  # Note: By giving names to the elements in 'reqCols', 
+  #       `get_column_from_metadata` automatically renamed those fields
+  #       to ""MODEL_START" and "MODEL_END" before returning them
   
   
-  # Confirm that every date between "SRP_MODEL_START_DATE" and
-  # "SRP_MODEL_END_DATE" is present in 'inqDF'
-  dateSeq <- seq(from = metaDF$SRP_MODEL_START_DATE[1],
-                 to = metaDF$SRP_MODEL_END_DATE[1],
+  # Confirm that every date between "MODEL_START" and "MODEL_END" 
+  # is present in 'gagDF'
+  dateSeq <- seq(from = metaDF$MODEL_START[1],
+                 to = metaDF$MODEL_END[1],
                  by = "days")
   
   
@@ -413,8 +416,8 @@ validateGag <- function (gagDF, gagPath, dirPath) {
   # rows in 'gagDF'
   if (length(dateSeq) != nrow(gagDF)) {
     
-    paste0("SRP Gag File - Missing Data Issue\n\n",
-           "The SRP GAG files should contain daily flow values (in cfs). ",
+    paste0(model, " GAG/GO File - Missing Data Issue\n\n",
+           "The ", model, " GAG/GO files should contain daily flow values (in cfs). ",
            "However, this file contains ", nrow(gagDF), " records when ",
            length(dateSeq), " are expected. Please investigate the file (",
            vec2QuotedStr(gagPath), ").") |>
@@ -434,8 +437,8 @@ validateGag <- function (gagDF, gagPath, dirPath) {
   # As a final check, ensure no values are "NA" in 'gagDF'
   if (anyNA(gagDF)) {
     
-    paste0("SRP Gag File - Missing Data Issue\n\n",
-           "The SRP GAG files should contain daily flow values (in cfs). ",
+    paste0(model, " GAG/GO File - Missing Data Issue\n\n",
+           "The ", model, " GAG/GO files should contain daily flow values (in cfs). ",
            "However, this file contains missing elements where values are ",
            "expected. Please investigate the file (",
            vec2QuotedStr(gagPath), ") and `read_gag`.") |>
