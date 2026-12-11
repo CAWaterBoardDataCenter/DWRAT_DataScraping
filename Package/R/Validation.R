@@ -275,24 +275,14 @@ validate_parameter <- function (input,
   
   # Just for this function, if 'datetime.is.date' is TRUE, 
   # consider "Date" and "POSIXct"/"POSIXt" to be equivalent classes
-  if (datetime.is.date == TRUE &&
-      any(c("Date", "POSIXct", "POSIXt") %case_in% base::class(input))) {
-    
-    # Make sure 'input' has all three of these classes assigned to it
-    base::class(input) <- c(base::class(input), "Date", "POSIXct", "POSIXt")
-    
-  }
+  input <- input |>
+    check_date_class_exception(datetime.is.date)
   
   
   # Similarly, if 'integer.is.double' is TRUE, 
-  # consider "double", "integer", and "numeric" to be equivalent classes
-  if (integer.is.double == TRUE &&
-      any(c("double", "integer", "numeric") %case_in% base::class(input))) {
-    
-    # Make sure 'input' has all these classes assigned to it
-    base::class(input) <- c(base::class(input), "double", "integer", "numeric")
-    
-  }
+  # consider "double", "integer", and "numeric" to be equivalent 
+  input <- input |>
+    check_numeric_exception(integer.is.double)
   
   
   # Confirm that 'input' has the right class(es)
