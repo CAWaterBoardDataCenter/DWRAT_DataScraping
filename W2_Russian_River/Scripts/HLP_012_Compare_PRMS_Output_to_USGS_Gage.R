@@ -142,7 +142,7 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
     # Notify the user
     cat("\n\n")
     paste0("No streamflow data is available at Station ", gageID, " between ",
-           min(gagDF$DATE), " and ", max(gagDF$DATE)) |>
+           min(subDF$DATE), " and ", max(subDF$DATE)) |>
       col_red() |>
       cat()
     cat("\n\n")
