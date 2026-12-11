@@ -389,7 +389,7 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, prmsPath,
   
   # 'datName' will appear in the hydrology folder only
   # In "RR_PRMS", a generic name will be used instead
-  genericName <- "RR_PRMS_Input.dat"
+  genericName <- paste0("RR_", model, "_Input.dat")
   
   
   # Create a finalized version of 'mergedDAT':
@@ -453,7 +453,8 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, prmsPath,
   
   # Finally, add metadata containing 'datName'
   updateMetadataCSV(dirPath,
-                    list("PRMS_FINAL_DAT_FILE_NAME" = datName))
+                    list(datName) |>
+                      set_names(paste0(model, "_FINAL_DAT_FILE_NAME")))
   
   
   # Return nothing
@@ -542,7 +543,7 @@ updateControlFilePRMS <- function (dirPath, prmsPath, datName, endDate,
   # "RR_PRMS_Output_"
   prmsControl[targetLoc + 3] <- list_model_components(model)[["OUT_LOC"]] |>
     make_abs_model_path(prmsPath, useQuotes = FALSE) |> 
-    paste0("/RR_PRMS_Output_") |> 
+    paste0("/RR_", model, "_Output_") |> 
     normalizePath(mustWork = FALSE)
   
   
@@ -552,10 +553,10 @@ updateControlFilePRMS <- function (dirPath, prmsPath, datName, endDate,
   
   # Finally, save metadata about the model start date
   updateMetadataCSV(dirPath,
-                    list("PRMS_MODEL_START_DATE" = 
-                           prmsControl[grep("start_time", prmsControl) + 3:5] |>
+                    list(prmsControl[grep("start_time", prmsControl) + 3:5] |>
                            paste0(collapse = "-") |>
-                           as.Date(format = "%Y-%m-%d")))
+                           as.Date(format = "%Y-%m-%d")) |>
+                      set_names(paste0(model, "_MODEL_START_DATE")))
   
   
   # Return nothing

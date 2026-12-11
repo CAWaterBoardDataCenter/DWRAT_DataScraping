@@ -1721,8 +1721,8 @@ list_model_outputs <- function (model, modelPath, includeScriptGeneratedOutput =
     outFiles <- c("gsflow.csv",
                   "rr_budget.out2",
                   "RR_gsflow.out",
-                  "RR_PRMS_Output_sub_cfs.csv",
-                  "RR_PRMS_Output_sub_inq.csv") |>
+                  "RR_RRIHM_Output_sub_cfs.csv",
+                  "RR_RRIHM_Output_sub_inq.csv") |>
       paste0(list_model_components(model)[["OUT_LOC"]], "/", ... = _)
     
     
