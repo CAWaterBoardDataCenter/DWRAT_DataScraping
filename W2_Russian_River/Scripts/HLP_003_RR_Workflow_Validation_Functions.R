@@ -1729,7 +1729,14 @@ list_model_outputs <- function (model, modelPath, includeScriptGeneratedOutput =
     outFiles <- c(outFiles,
                   c(paste0("subbasin_", 1:22, ".go"),
                     "sonoma_lake_bdg.lak.out",
-                    "mendo_lake_bdg.lak.out")  |>
+                    "mendo_lake_bdg.lak.out",
+                    "lake_1_outflow_seg_446.out",
+                    "lake_1_outflow_seg_447.out",
+                    "lake_2_outflow_seg_448.out",
+                    "lake_2_outflow_seg_449.out",
+                    paste0("lake_", c(3:7, 9:10), "_inflow.out"),
+                    "mendo_inflow_seg64_rch3.out",
+                    "mendo_inflow_seg70_rch9.out")  |>
                     paste0(list_model_components(model)[["OUT_LOC_2"]], "/", ... = _))
     
     
