@@ -56,7 +56,7 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   
   
   # Read in the CSV file
-  subDF <- getFile(subPath, trim_ws = TRUE)
+  subDF <- get_file(subPath, trim_ws = TRUE)
   
   
   # Validate the contents of 'subDF'

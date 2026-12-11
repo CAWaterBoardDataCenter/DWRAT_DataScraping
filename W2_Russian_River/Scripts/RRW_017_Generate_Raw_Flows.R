@@ -111,7 +111,7 @@ mainProcedure <- function () {
   
   
   # Finally, read in and validate the reduction factors
-  reductionDF <- getFile(reductPath) |>
+  reductionDF <- get_file(reductPath) |>
     validateReductionFactors(reductPath, length(gagList))
   
   
@@ -1087,7 +1087,7 @@ getBasinConnectivity <- function () {
   
   # Read in the sub-basin file and apply the validation function too
   connDF <- basinPath |>
-    getFile() |>
+    get_file() |>
     validateBasins(basinPath)
   
   

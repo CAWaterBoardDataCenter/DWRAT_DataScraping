@@ -375,7 +375,7 @@ modelPartialPrecip <- function (prismPath, analysisYear = NULL) {
   
   
   # Parse the PRISM file as a data frame
-  prismDF <- getFile(prismPath)
+  prismDF <- get_file(prismPath)
   
   
   # Prepare a subset of 'prismDF' for analysis of the precipitation data

@@ -48,7 +48,7 @@ mainProcedure <- function () {
   # After that, import a lookup table that relates MesoWest Station IDs to RAWS IDs
   # (the watershed project control files use the former to identify RAWS stations)
   rawsLookup <- "W3_LSPC_Watershed/src/etl/fetch/gage/station_id_to_raws_id_mapping.csv" |>
-    getFile()
+    get_file()
   
   # To Do: Validate Mapping File
   

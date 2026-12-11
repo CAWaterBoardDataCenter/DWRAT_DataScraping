@@ -168,7 +168,7 @@ mainProcedure <- function (model = "PRMS") {
   
   
   # Read in 'meteorPath'
-  meteorDF <- getFile(meteorPath)
+  meteorDF <- get_file(meteorPath)
   
   
   # Import 'prismPath' as well
@@ -176,7 +176,7 @@ mainProcedure <- function (model = "PRMS") {
   
   
   # Finally, read in 'stationPath'
-  stationDF <- getFile(stationPath)
+  stationDF <- get_file(stationPath)
   
   
   # Before proceeding, validate the PRISM files
@@ -217,7 +217,7 @@ mainProcedure <- function (model = "PRMS") {
     getFromControl_RR()
   
   outlierDF <- outlierPath |> 
-    getFile()
+    get_file()
   
   
   # Validate the contents before proceeding with the removal procedure

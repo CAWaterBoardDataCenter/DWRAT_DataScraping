@@ -445,7 +445,7 @@ getBasinConnectivity <- function () {
   
   # Read in the sub-basin file and apply the validation function too
   connDF <- basinPath |>
-    getFile() |>
+    get_file() |>
     validateBasins(basinPath)
   
   

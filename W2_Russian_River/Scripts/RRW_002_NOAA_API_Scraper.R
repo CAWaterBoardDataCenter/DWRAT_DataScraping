@@ -61,7 +61,7 @@ mainProcedure <- function () {
   
   # Read in the list of stations 
   stationDF <- getFromControl_RR("NOAA_STATIONS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -188,7 +188,7 @@ split_request_noaa <- function (stationDF, startDate, endDate, finalPath, maxGap
     # At this point, 'iterRes' contains a path to the downloaded file
     # Redefine the variable and replace its path with the actual data
     iterRes <- iterRes |>
-      getFile()
+      get_file()
     
     
     # Combine 'iterRes' after each request

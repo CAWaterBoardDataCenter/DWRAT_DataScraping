@@ -183,7 +183,7 @@ add_dummy_air_entries <- function (filePath, dummyEnd) {
   
   # Start by reading in the file
   airVec <- filePath |>
-    getFile(fileType = "OTHER")
+    get_file(fileType = "OTHER")
   
   # To Do: Validate the air file
   
@@ -257,7 +257,7 @@ add_dummy_pre_entries <- function (filePath, dummyStart, dummyEnd) {
   
   # Start by reading in the file
   preVec <- filePath |>
-    getFile(fileType = "OTHER")
+    get_file(fileType = "OTHER")
   
   # To Do: Validate the pre file
   

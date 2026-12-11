@@ -75,7 +75,7 @@ for (i in 1:nrow(ctrlDF)) {
   
   
   # Read in "Watershed_Selection.R"
-  selLines <- getFile("W1_Watershed_Demand/Scripts/Watershed_Selection.R")
+  selLines <- get_file("W1_Watershed_Demand/Scripts/Watershed_Selection.R")
   
   # Update 'index'
   selLines <- selLines |>

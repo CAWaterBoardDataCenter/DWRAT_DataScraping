@@ -123,7 +123,7 @@ mainProcedure <- function (predictWY = TRUE) {
     getDelim(",")
   
   
-  primaryDAT <- getFile(filePaths$MAIN_DAT[1], delim = ",")
+  primaryDAT <- get_file(filePaths$MAIN_DAT[1], delim = ",")
   
   
   # Validate the primary DAT file next
@@ -297,7 +297,7 @@ updateControlFileSRP <- function (dirPath, srpPath, datName, endDate,
   
   
   srpControl <- controlPath |>
-    getFile(fileType = "OTHER")
+    get_file(fileType = "OTHER")
   
   
   # 'srpControl' is a vector of strings, with each element corresponding to a 

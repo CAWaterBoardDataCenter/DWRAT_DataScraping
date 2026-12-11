@@ -282,7 +282,7 @@ getFromControl_RR <- function (fieldName) {
 #' @examples
 #' # ...
 #' 
-getFile <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL,
+get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL,
                      select = NULL, trim_ws = FALSE, 
                      worksheet = NULL, range = NULL, col_names = TRUE,
                      col_types = NULL, skip = 0, n_max = Inf, 
@@ -308,7 +308,7 @@ getFile <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL,
   if (is.na(filePath)) {
     
     stop(paste0("No Filepath Specified\n\n",
-                "The function `getFile` was called without a proper filepath as ",
+                "The function `get_file` was called without a proper filepath as ",
                 " input\n\n", 
                 "Please investigate this issue and revise the script, ",
                 "if needed") |>
@@ -331,7 +331,7 @@ getFile <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL,
   if (!(fileType %in% c("XLSX", "CSV", "TSV", "DELIM", "OTHER"))) {
     
     stop(paste0("Unknown File Type\n\n",
-                "The file type specified in `getFile()` should only be one of ",
+                "The file type specified in `get_file()` should only be one of ",
                 "these strings: ",
                 "\"XLSX\", \"CSV\", \"TSV\", \"DELIM\", or \"OTHER\"") |>
            errWrap() |>
@@ -906,7 +906,7 @@ getPRISM <- function (prismPath) {
   # Then, use the proper CSV processing function to 
   
   
-  prismVec <- getFile(prismPath, fileType = "OTHER", 
+  prismVec <- get_file(prismPath, fileType = "OTHER", 
                       "n_max" = 50)
   
   
@@ -1016,7 +1016,7 @@ read_dat <- function (datPath, datType = NULL) {
   
   # First, read in a portion of the DAT file
   # This can help determine the type of DAT file (as well as the headers)
-  datPartial <- getFile(datPath, n_max = 50, fileType = "OTHER")
+  datPartial <- get_file(datPath, n_max = 50, fileType = "OTHER")
   
   
   # If 'datType' is NULL, try to guess the type of DAT file
@@ -1114,7 +1114,7 @@ read_dat <- function (datPath, datType = NULL) {
     #  must be read in for this check)
     if (headerRow == length(datPartial)) {
       
-      datPartial <- getFile(datPath, fileType = "OTHER", n_max = headerRow + 1)
+      datPartial <- get_file(datPath, fileType = "OTHER", n_max = headerRow + 1)
       
     }
     
@@ -1143,7 +1143,7 @@ read_dat <- function (datPath, datType = NULL) {
     
     # Next, read in the entirety of the DAT file
     # (Skip the lines up until the header row)
-    datDF <- getFile(datPath, fileType = "OTHER", skip = headerRow)
+    datDF <- get_file(datPath, fileType = "OTHER", skip = headerRow)
     
     
     # Split 'datDF' wherever spaces occur (and remove empty strings)
@@ -1280,7 +1280,7 @@ read_dat <- function (datPath, datType = NULL) {
     #  must be read in for this check)
     if (headerCutoff == length(datPartial)) {
       
-      datPartial <- getFile(datPath, fileType = "OTHER", 
+      datPartial <- get_file(datPath, fileType = "OTHER", 
                             n_max = headerCutoff + 1)
       
     }
@@ -1310,7 +1310,7 @@ read_dat <- function (datPath, datType = NULL) {
     
     # Next, read in the entirety of the DAT file
     # (Skip the lines through the header cutoff)
-    datDF <- getFile(datPath, fileType = "OTHER", skip = headerCutoff)
+    datDF <- get_file(datPath, fileType = "OTHER", skip = headerCutoff)
     
     
     # Split 'datDF' wherever tab spaces occur (and remove empty strings)
@@ -1384,7 +1384,7 @@ read_dat <- function (datPath, datType = NULL) {
     
     
     # Read in the full DAT file next
-    datDF <- getFile(datPath, fileType = "OTHER")
+    datDF <- get_file(datPath, fileType = "OTHER")
     
     
     # Split 'datDF' at the tab spaces
@@ -1496,7 +1496,7 @@ read_gag <- function (gagPath) {
   
   
   # Read in the lines of the file
-  gagVec <- getFile(gagPath, fileType = "OTHER")
+  gagVec <- get_file(gagPath, fileType = "OTHER")
   
   
   # GAG files start with metadata
@@ -2607,7 +2607,7 @@ functionStealer <- function (scriptPath, functionName) {
   
   
   # Read the lines of the script
-  rLines <- getFile(scriptPath)
+  rLines <- get_file(scriptPath)
   
   
   # Locate the function denoted by 'functionName'
@@ -3305,7 +3305,7 @@ updateMetadataCSV <- function (dirPath, newCols, filename = "metadata.csv") {
   
   
   # (The metadata file is likely a CSV file)
-  metaDF <- getFile(metaPath)
+  metaDF <- get_file(metaPath)
   
   
   # Add 'newCols to 'metaDF'

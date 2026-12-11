@@ -55,7 +55,7 @@ predict_current_WY <- function (mergedDAT, startDate, endDate, model,
     
     # Read in the file and validate it
     pastPrecip <- pastPrecipPath |>
-      getFile()
+      get_file()
     
     pastPrecip |>
       validateHistoricPrecipFile(pastPrecipPath,

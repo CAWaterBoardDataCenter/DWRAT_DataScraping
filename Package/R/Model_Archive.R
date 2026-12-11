@@ -149,7 +149,7 @@ get_archive_path <- function (startDate, endDate, dir, nameStr = "Archive_Locati
   
   
   # Read in the text file to get the path to the actual folder
-  dirPath <- getFile(folderFilePath, fileType = "OTHER")[1]
+  dirPath <- get_file(folderFilePath, fileType = "OTHER")[1]
   
   
   # Make sure the username matches (if "C:/Users/..." is detected)
@@ -288,7 +288,7 @@ get_column_from_metadata <- function (dirPath, colNames, filename = "metadata.cs
   # First, read in the metadata file
   metaDF <- paste0(dirPath, "/", filename) |>
     normalizePath(mustWork = FALSE) |>
-    getFile(delim = ",")
+    get_file(delim = ",")
   
   
   # Confirm that the desired columns are in 'metaDF'

@@ -78,7 +78,7 @@ mainProcedure <- function () {
   
   # Read in the list of stations 
   stationDF <- getFromControl_RR("PRISM_PRMS_STATIONS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -110,7 +110,7 @@ mainProcedure <- function () {
   
   # Read in a list of SRP stations
   stationDF <- getFromControl_RR("PRISM_SRP_STATIONS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -143,7 +143,7 @@ mainProcedure <- function () {
   
   # Read in a list of grid cells for the PRMS model domain
   stationDF <- getFromControl_RR("PRISM_PRMS_GRID_CELLS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -173,7 +173,7 @@ mainProcedure <- function () {
   
   # Read in a list of grid cells for the SRP model domain
   stationDF <- getFromControl_RR("PRISM_SRP_GRID_CELLS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -578,7 +578,7 @@ combineRawOutputs <- function (nameVec, writePath) {
   
   
   # The first downloaded CSV file will be the initial part of this combined file
-  mainFile <- getFile(nameVec[1], fileType = "OTHER")
+  mainFile <- get_file(nameVec[1], fileType = "OTHER")
   
   
   # Record the number of locations stated in 'mainFile'
@@ -592,7 +592,7 @@ combineRawOutputs <- function (nameVec, writePath) {
   for (i in 2:length(nameVec)) {
     
     # Read in that other file
-    tempFile <- getFile(nameVec[i], fileType = "OTHER")
+    tempFile <- get_file(nameVec[i], fileType = "OTHER")
     
     
     # Extract the number of locations in 'tempFile'
