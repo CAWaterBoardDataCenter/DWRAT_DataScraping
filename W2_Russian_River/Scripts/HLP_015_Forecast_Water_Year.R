@@ -93,7 +93,7 @@ predict_current_WY <- function (mergedDAT, startDate, endDate, model,
     
     
     # For both the SPI and Similar Water Year methods, archive 'pastPrecipPath'
-    copy_file_to_archive(pathPastPrecip, dirPath, model)
+    copy_file_to_archive(pastPrecipPath, dirPath, model)
     
   }
   
@@ -197,7 +197,8 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
   
   # Data Validation
   validate_parameter(mergedDAT, class = "data.frame", 
-                     col.names = c("DATE", "YEAR", "MONTH"), col.types = "numeric")
+                     col.names = c("DATE", "YEAR", "MONTH"), 
+                     col.types = c("date", "numeric", "numeric"))
   
   
   # The next step is to summarize 'pastPrecip' on a monthly timescale
@@ -343,7 +344,7 @@ generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds,
   # Start with data validation
   validate_parameter(mergedDAT, class = "data.frame", 
                      col.names = c("DATE", "YEAR", "MONTH", "DAY"), 
-                     col.types = "numeric")
+                     col.types = c("date", "numeric", "numeric", "numeric"))
   
   
   # Extract entries from 'mergedDAT' for this SPI dataset
@@ -404,8 +405,8 @@ adjust_for_leap_day <- function (datDF, wyEnd) {
   
   # Data Validation
   validate_parameter(datDF, class = "data.frame",
-                     col.names = c("YEAR", "MONTH", "DAY", "DATE"),
-                     col.types = "numeric")
+                     col.names = c("DATE", "YEAR", "MONTH", "DAY"),
+                     col.types = c("date", "numeric", "numeric", "numeric"))
   
   validate_parameter(wyEnd, class = "Date")
   

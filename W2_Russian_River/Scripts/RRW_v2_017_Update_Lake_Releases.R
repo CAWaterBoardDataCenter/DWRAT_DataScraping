@@ -1077,6 +1077,11 @@ append_streamflow_forecasting <- function (cdecDF, startDate, endDate, dirPath, 
   # then for the streamflow data in 'cdecDF', 
   # incorporate forecasting for the rest of the modeled water year
   
+  # Data validation
+  validate_parameter(cdecDF, class = "data.frame",
+                     col.names = "DATE", col.types = "date",
+                     datetime.is.date = FALSE)
+  
   
   # 'forecastDates' should contain date components related to forecasting a water year
   # If it's NULL, use the precipitation forecast as a baseline for constructing 
