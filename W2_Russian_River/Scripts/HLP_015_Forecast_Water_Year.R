@@ -215,7 +215,8 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
   pastPrecip <- pastPrecip |>
     mutate(YEAR = year(Date), MONTH = month(Date)) |>
     mutate(YEAR_MONTH = make_year_month_col(YEAR, MONTH)) |>
-    filter(YEAR_MONTH %in% make_year_month_col(mergedDAT$YEAR, mergedDAT$MONTH))
+    filter(YEAR_MONTH %in% make_year_month_col(mergedDAT$YEAR, mergedDAT$MONTH)) |>
+    filter(YEAR_MONTH %notin% get_incomplete_year_months(mergedDAT$DATE))
   
   
   # After that, summarize 'pastPrecip' into a monthly dataset
@@ -455,6 +456,89 @@ adjust_for_leap_day <- function (datDF, wyEnd) {
 
 
 
+get_incomplete_year_months <- function (dateVec) {
+  
+  # Given a vector of dates, construct a vector of year-month pairs
+  # that have an incomplete set of data in 'dateVec'
+  
+  
+  # Data Validation
+  validate_parameter(dateVec, class = "Date")
+  
+  
+  # First, construct a vector of expected dates
+  
+  # These are the required dates for a "complete" dataset, 
+  # where every month in the dataset has a complete set of entries
+  expectedDates <- seq(from = floor_date(min(dateVec), unit = "months"),
+                       to = ceiling_date(max(dateVec), unit = "months") - days(1),
+                       by = "days")
+  
+  # This vector should cover from the earliest date's floor to the latest
+  # date's ceiling (minus one day)
+  
+  # `floor_date` (with units of "months") get the first day of the month
+  #
+  # `min` applied to 'dateVec' gives the earliest date in the dataset
+  #
+  # Combined together, the "from" parameter is the first day of the earliest 
+  # month in 'dateVec'
+  
+  # `ceiling_date` (with units of "months") instead gives the first day of 
+  # the subsequent month
+  #
+  # `max` applied to 'dateVec' gives the latest date in the dataset
+  #
+  # Together, they provide the first day of the month that follows the latest
+  # date in 'dateVec'
+  #
+  # To get the last day of the month for the latest date in 'dateVec', 
+  # we have to subtract one day from that result
+  #
+  # Thus, the "to" parameter in `seq` uses `ceiling_date`, `max`, and `days`
+  
+  # Example:
+  
+  # The floor month for "2026-12-10" is "2026-12-01"
+  # (This is true for every day in December 2026)
+  
+  # The ceiling month for "2026-12-10" is "2027-01-01"
+  # (This is true for every day in December 2026)
+  # (Subtract one day from "2027-01-01", and you get "2026-12-31")
+  
+  # If the December 2026 portion of our hypothetical dataset is complete,
+  # it should have a value for every day from 2026-12-01 to 2026-12-31
+  
+  
+  # Check which dates in 'expectedDates' are NOT present in 'dateVec'
+  missingDates <- expectedDates[expectedDates %notin% dateVec]
+  
+  
+  # Get strings representing the year-month pairs of these missing dates
+  # (Any year-month pair in this vector is incomplete)
+  if (length(missingDates) > 0) {
+    
+    incompletePairs <- make_year_month_col(date = missingDates)
+    
+  } else {
+    
+    # If 'dateVec' has no incomplete year-month pairs, 
+    # 'missingDates' will be empty
+    
+    # In that case, make 'incompletePairs' an empty character vector
+    # So just `character(0)`
+    incompletePairs <- character(0)
+    
+  }
+  
+  
+  # Return all unique values in 'incompletePairs'
+  return(unique(incompletePairs))
+  
+}
+
+
+
 update_metadata_DAT <- function (dirPath, datStartDate, modelEndDate, 
                                  predictionMethod, pathMainDAT, 
                                  pathPastPrecip = NA_character_, 
@@ -588,7 +672,12 @@ predict_similar_wy <- function (mergedDAT, pastPrecip, endDate, model,
   # It should only contain data for dates present in 'mergedDAT'
   # (The analysis will fail if a year with no data in 'mergedDAT' is selected)
   pastPrecip <- pastPrecip |>
-    filter(Date >= min(mergedDAT$DATE) & Date <= max(mergedDAT$DATE))
+    filter(Date >= min(mergedDAT$DATE) & Date <= max(mergedDAT$DATE)) |>
+    mutate(YEAR_MONTH = make_year_month_col(date = Date)) |>
+    filter(YEAR_MONTH %notin% get_incomplete_year_months(mergedDAT$DATE))
+  
+  # (A "YEAR_MONTH" column is added to 'pastPrecip' too so that months in 
+  #  'mergedDAT' that lack values for every day are not considered either)
   
   
   # Use 'pastPrecip' and 'currentPrecip' in conjunction with the linear model
