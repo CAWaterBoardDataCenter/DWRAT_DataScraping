@@ -63,9 +63,14 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   # To do this, borrow the "validateGag" function from the Raw Flows script
   functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", "validateGag")
   
-  
+  # `validateGag` works for both .gag and .go files
   goDF <- goDF |>
     validateGag(goPath, dirPath, "RRIHM")
+  
+  
+  # As a final step, convert the data in 'goDF' from units of m^3/s to cfs
+  goDF <- goDF |>
+    mutate(Flow = convert_m3s_to_cfs(Flow))
   
   
   # Gather precipitation data next

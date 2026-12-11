@@ -63,11 +63,13 @@ mainProcedure <- function () {
   
   # Before proceeding, adjust 'goDF' to resemble PRMS .out2 files
   goDF <- goDF |> 
-    rename(`sim (cfs)` = Flow) |> 
+    mutate(`sim (cfs)` = convert_m3s_to_cfs(Flow)) |> 
     mutate(Year = year(DATE), mo = month(DATE), day = day(DATE))
   
   # "Flow" has units of m^3/s
-  # Rename "Flow" to "sim (cfs)" and add year, month, and day columns
+  # Convert it into "cfs" and use the name "sim (cfs)" 
+  
+  # Also add year, month, and day columns
   # (that are titled "Year", "mo", and "day")
   
   
