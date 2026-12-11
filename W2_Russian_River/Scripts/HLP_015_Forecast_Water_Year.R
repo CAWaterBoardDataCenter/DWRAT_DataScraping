@@ -9,7 +9,6 @@
 
 
 # Import shared functions 
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 

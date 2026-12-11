@@ -28,7 +28,6 @@ require(sf)
 require(mapview)
 require(polylabelr)
 
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 
 # Import relevant functions from the subbasin assignment script
 functionStealer("W1_Watershed_Demand/Scripts/Assign_Subbasin_via_Connectivity_Matrix.R", "checkOverlap")

@@ -12,11 +12,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Load shared scripts
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 # SNOWFLAKE STUFF----------------------------------------------------------------
 ## Log into Snowflake----
 source("W4_Calwatrs_Demand/Scripts/HLP_001_DB_Connect.R")
@@ -43,7 +38,7 @@ data_dictionary <-dbGetQuery(conn,
 
 ## Export the data_dictionary table to a spreadsheet with a date-stamp
 data_dictionary_excel_path <- paste0(
-  "W4_Calwatrs_Demand/OutputData/calwatrs_data_dictionary_",
+  "W4_Calwatrs_Demand/Output/calwatrs_data_dictionary_",
   format(Sys.Date(), "%Y-%m-%d"),
   ".xlsx"
 )

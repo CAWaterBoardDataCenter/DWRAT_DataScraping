@@ -28,10 +28,6 @@ source("Additional_Scripts/Project_Setup.R")
 source("Additional_Scripts/Load_Packages.R")
 
 
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Procedure ####
 
 # The end date for the model's data scraping procedure will be 

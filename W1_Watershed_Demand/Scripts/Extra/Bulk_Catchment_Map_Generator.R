@@ -12,7 +12,6 @@ base::remove(list = ls())
 
 
 # Shared functions and required packages
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 
 
 #### PROCEDURE ####
@@ -74,7 +73,6 @@ c("toggleAndRunScript", "toggleRemoveFunctions") |>
 # Loop through every watershed
 for (i in 1:nrow(ctrlDF)) {
   
-  source("Shared_Scripts/!Shared_Functions_Importer.R")
   
   # Read in "Watershed_Selection.R"
   selLines <- getFile("W1_Watershed_Demand/Scripts/Watershed_Selection.R")

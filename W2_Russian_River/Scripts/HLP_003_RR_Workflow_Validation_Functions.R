@@ -9,11 +9,6 @@
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 validateStationInputFile <- function (stationDF, sourceField, dataSource) {

@@ -18,8 +18,7 @@
 #' 
 #' These three parameters help construct the planned destination path for the 
 #' input file. Using [extract_filename()], the final piece is pulled from 
-#' `inputPath`. After that, `copyFile` (a function still contained within 
-#' the "Shared_Scripts" folder) is called to perform the file copy procedure.
+#' `inputPath`. After that, [copyFile()] is called to perform the file copy procedure.
 #' 
 #' Please note that the function is vectorized, so `inputPath` can contain one or
 #' more filepaths. The destination folder will be the same in all cases. 

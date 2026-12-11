@@ -26,11 +26,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 # Allow greater time to download data from PRISM
 # (This is only relevant for large data downloads)
 options(timeout = 5000) # 5000 seconds
