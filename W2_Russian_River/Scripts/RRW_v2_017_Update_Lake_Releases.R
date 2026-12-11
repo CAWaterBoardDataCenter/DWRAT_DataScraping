@@ -1368,7 +1368,7 @@ fix_incomplete_forecast <- function (forecastDF, cdecDF, startDate, endDate,
   
   # Read in the file and validate it
   pastPrecip <- pastPrecipPath |>
-    getFile()
+    get_file()
   
   pastPrecip |>
     validateHistoricPrecipFile(pastPrecipPath,

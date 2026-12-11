@@ -176,7 +176,7 @@ mainProcedure <- function () {
     
     # After that, read in the table of RAWS data for this station
     stationDF <- paste0(rawFolder, "/", fileSubset[1]) |>
-      getFile()
+      get_file()
     
     
     # To Do: Validate file using the Russian River function?

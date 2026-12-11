@@ -59,7 +59,7 @@ plannedStart <- paste0(priorWY - 1, "-10-01")
 controlPath <- "W2_Russian_River/Scripts/CTR_001_Set_Start_and_End_Dates.R"
 
 
-controlScript <- getFile(controlPath, fileType = "OTHER")
+controlScript <- get_file(controlPath, fileType = "OTHER")
 
 
 # Replace the value for 'startDate' with 'plannedStart'

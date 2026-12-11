@@ -123,7 +123,7 @@ mainProcedure <- function (predictWY = TRUE) {
     getDelim(",")
   
   
-  primaryDAT <- getFile(filePaths$MAIN_DAT[1], delim = ",")
+  primaryDAT <- get_file(filePaths$MAIN_DAT[1], delim = ",")
   
   
   # Validate the primary DAT file next

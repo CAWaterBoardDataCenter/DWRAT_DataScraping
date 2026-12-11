@@ -112,7 +112,7 @@ generate_temp_LSPC_script <- function () {
   
   # If the control file field contains a file path, read it in
   if (!is.na(nldasLogin)) {
-    nldasLogin <- getFile(nldasLogin)
+    nldasLogin <- get_file(nldasLogin)
   }
   
   

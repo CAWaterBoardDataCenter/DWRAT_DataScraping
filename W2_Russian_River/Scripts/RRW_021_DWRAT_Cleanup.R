@@ -279,7 +279,7 @@ update_metadata_compilation <- function (dirPath, fileLocation,
   # Otherwise, read in "metadata.csv"
   metaDF <- paste0(dirPath, "/metadata.csv") |>
     normalizePath(mustWork = TRUE) |>
-    getFile()
+    get_file()
   
   
   # Then, check if 'fileName' already exists in 'trackerDir'
@@ -292,7 +292,7 @@ update_metadata_compilation <- function (dirPath, fileLocation,
     
     # Read in 'compiledDF'
     compiledDF <- compiledPath |>
-      getFile()
+      get_file()
     
     
     # Bind 'metaDF' to 'compiledDF'

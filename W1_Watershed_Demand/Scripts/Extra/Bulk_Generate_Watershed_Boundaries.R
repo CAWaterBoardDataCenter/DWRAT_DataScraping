@@ -99,7 +99,7 @@ mainProcedure <- function () {
   
   # The final required input is the source metadata for these layers
   metaDF <- metaPath |>
-    getFile()
+    get_file()
   
   
   # In another function, generate watershed boundaries for each watershed

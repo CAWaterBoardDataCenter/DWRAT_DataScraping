@@ -101,7 +101,7 @@ mainProcedure <- function () {
     
     # Start by reading the inp file for this watershed
     inpLines <- inpPaths[i] |>
-      getFile(fileType = "OTHER")
+      get_file(fileType = "OTHER")
     
     # To Do: Validate inp files
     # Look for a text-based file with cards and comments that start with "c"

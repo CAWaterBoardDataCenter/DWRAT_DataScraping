@@ -98,7 +98,7 @@ head(annual_reports_subset_slim)
 # 
 # # Import the latest Russian River MDT----
 rr_mdt <- getFromControl_RR("MASTER_DEMAND_TABLE_CSV") |>
-  getFile()
+  get_file()
 
 
 ## Count the unique rights in RR MDT

@@ -41,7 +41,7 @@ mainProcedure <- function () {
   
   # Read in the list of stations 
   stationDF <- getFromControl_RR("RAWS_STATIONS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   

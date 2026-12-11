@@ -112,7 +112,7 @@ mainProcedure <- function (predictWY = TRUE) {
     checkForPreviousOutput() |> 
     getDelim(",")
   
-  primaryDAT <- getFile(filePaths$MAIN_DAT[1], delim = ",")
+  primaryDAT <- get_file(filePaths$MAIN_DAT[1], delim = ",")
   
   
   # Validate the primary DAT file next
@@ -229,7 +229,7 @@ validate_num_stations <- function (mergedDAT, modelPath, model) {
   
   # Read it in as 'paramVec'
   paramVec <- paramPath |>
-    getFile(fileType = "OTHER")
+    get_file(fileType = "OTHER")
   
   
   # Based on the model name, get the parameter names that specify 
@@ -479,7 +479,7 @@ updateControlFilePRMS <- function (dirPath, prmsPath, datName, endDate,
   
   
   prmsControl <- controlPath |>
-    getFile(fileType = "OTHER")
+    get_file(fileType = "OTHER")
   
   
   # 'prmsControl' is a vector of strings, with each element corresponding to a 

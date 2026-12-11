@@ -43,7 +43,7 @@ mainProcedure <- function () {
   
   # Read in the list of stations 
   stationDF <- getFromControl_RR("CDEC_PRECIPITATION_STATIONS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   

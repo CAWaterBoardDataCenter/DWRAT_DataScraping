@@ -64,7 +64,7 @@ mainProcedure <- function () {
   
   # Read in the list of stations 
   stationDF <- getFromControl_RR("CIMIS_STATIONS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -131,7 +131,7 @@ requestCIMIS <- function (stationVec, startDate, endDate, isSplit = FALSE,
   # First, obtain the user's API key
   # It should be specified in a file linked via the RR Supply Control File
   apiKey <- getFromControl_RR("CIMIS_API_KEY") |>
-    getFile()
+    get_file()
   
   
   # Validate the input
@@ -759,7 +759,7 @@ considerSelenium <- function (issueStr, stationVec, startDate, endDate,
   # Read in the user's credentials for their CIMIS account
   # Validate that input as well
   userLogin <- getFromControl_RR("CIMIS_LOGIN_CREDENTIALS") |>
-    getFile() |>
+    get_file() |>
     validateLogin("CIMIS_LOGIN_CREDENTIALS")
   
   
@@ -1451,7 +1451,7 @@ scrapeCIMIS <- function (stationVec, startDate, endDate,
     
     # Next, try to read in "daily_report.csv"
     cimisDF <- catch_warnings_and_errors(
-      getFile(outFile)
+      get_file(outFile)
     )
     
     

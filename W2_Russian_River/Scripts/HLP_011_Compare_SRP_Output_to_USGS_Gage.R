@@ -204,7 +204,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
     
     # Read in that file 
     compiledDF <- compiledPath |>
-      getFile()
+      get_file()
     
     
     # Validate 'compiledDF'
@@ -232,7 +232,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   
   # Read in both files
   historicDF <- historicPath |>
-    getFile()
+    get_file()
   
   
   # 'currentPath' may not exist if the procedure did not use the "Similar WY"
@@ -474,7 +474,7 @@ checkForValidKey <- function () {
   # Otherwise, try to read in the file
   apiKey <- apiPath |>
     sharepointPathCheck(isFolder = FALSE) |>
-    getFile()
+    get_file()
   
   
   # Borrow the API key validation function from the CIMIS script

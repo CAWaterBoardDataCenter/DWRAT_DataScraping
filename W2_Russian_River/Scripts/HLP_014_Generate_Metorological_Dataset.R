@@ -288,7 +288,7 @@ read_not_null_files <- function (path, delim = NULL) {
   # If that is the case, return NULL
   
   # In addition, if 'delim' is specified in this function, 
-  # use `getDelim` instead of `getFile` to read in the file
+  # use `getDelim` instead of `get_file` to read in the file
   
   
   # First check if 'path' is actually NULL
@@ -300,8 +300,8 @@ read_not_null_files <- function (path, delim = NULL) {
   # Next, check if 'delim' is NULL
   if (is.null(delim)) {
     
-    # If 'delim' is NULL, use `getFile`
-    return(getFile(path))
+    # If 'delim' is NULL, use `get_file`
+    return(get_file(path))
     
     # Otherwise, use `getDelim`
   } else {
@@ -1872,7 +1872,7 @@ archive_climate_files <- function (startDate, endDate, model,
   
   # Finally, update the folder's metadata CSV with 
   # information about the meteorological file
-  list(meteorPath |> getFile() |> get_model_revision(model),
+  list(meteorPath |> get_file() |> get_model_revision(model),
        file.info(meteorPath)[["ctime"]]) |>
     set_names(c(paste0(model, "_MODEL_REVISION"),
                 paste0(model, "_METEOROLOGICAL_FILE_CREATED"))) |>
@@ -1884,7 +1884,7 @@ archive_climate_files <- function (startDate, endDate, model,
   #         the ordering of the values matches the ordering of the name assignments
   
   # Note 2: If 'meteorDF' was included as a function argument, 'meteorPath' and 
-  #         `getFile` would not be needed to run `get_model_revision`
+  #         `get_file` would not be needed to run `get_model_revision`
   #         However, doing it this way also serves as a test to ensure that the 
   #         file was written correctly without any issues
   

@@ -124,7 +124,7 @@ mainProcedure <- function (model = "PRMS") {
   
   
   # Read in 'meteorPath'
-  meteorDF <- getFile(meteorPath)
+  meteorDF <- get_file(meteorPath)
   
   
   cat("\tDone!\n\n")

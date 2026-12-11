@@ -64,7 +64,7 @@ mainProcedure <- function () {
   # Confirm that the "Raw_Flows" CSV was generated previously as well
   # Its filename is written in the metadata CSV
   metaDF <- paste0(dirPath, "/metadata.csv") |>
-    getFile()
+    get_file()
   
   
   if (!("RAW_FLOWS_CSV" %in% names(metaDF))) {
@@ -112,16 +112,16 @@ mainProcedure <- function () {
   
   # Next, read in the five input files
   # Validate their data as well
-  mdtDF <- getFile(inputDF$MDT) |>
+  mdtDF <- get_file(inputDF$MDT) |>
     validateMDT(inputDF$MDT)
   
-  etDF <- getFile(inputDF$ET) |>
+  etDF <- get_file(inputDF$ET) |>
     validateET(inputDF$ET)
   
-  basinDF <- getFile(inputDF$BASIN) |>
+  basinDF <- get_file(inputDF$BASIN) |>
     validateBasins(inputDF$BASIN)
   
-  pvpHistoric <- getFile(inputDF$PVP_HISTORIC) |>
+  pvpHistoric <- get_file(inputDF$PVP_HISTORIC) |>
     validateHistoricPVP(inputDF$PVP_HISTORIC)
   
   pvpForecast <- getXLSX(inputDF$PVP_FORECAST,
@@ -1261,7 +1261,7 @@ updateScripts <- function (dirPath, rawFlowsPath, inputDF, newPathDF) {
   #   (*) Update "name" in the combined output function to point to the same 
   #       DWRAT Output folder in 'dirPath' as well
   
-  pyScript <- getFile(scriptPaths$RR_CONNECTED[1], fileType = "OTHER")
+  pyScript <- get_file(scriptPaths$RR_CONNECTED[1], fileType = "OTHER")
   
   
   # First update 'supply_file' with 'rawFlowsPath'
@@ -1406,7 +1406,7 @@ updateScripts <- function (dirPath, rawFlowsPath, inputDF, newPathDF) {
   
   #   (*) Update "ET_xlsx_location" to reference the ET spreadsheet filepath
   
-  pyScript <- getFile(scriptPaths$PVP_PROCESSOR[1], fileType = "OTHER")
+  pyScript <- get_file(scriptPaths$PVP_PROCESSOR[1], fileType = "OTHER")
   
   
   # First update 'writePath' with a path in 'dirPath'
