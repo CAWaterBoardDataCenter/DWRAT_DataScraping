@@ -120,7 +120,7 @@ mainProcedure <- function () {
   
   
   # Then, write 'markDF' to the archive folder ('dirPath')
-  archivePath <- paste0(dirPath, "/RRIHM/Input", 
+  archivePath <- paste0(dirPath, "/RRIHM/Input/", 
                         markPath |> extract_filename())
   
   
