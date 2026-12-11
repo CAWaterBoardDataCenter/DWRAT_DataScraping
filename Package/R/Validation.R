@@ -296,7 +296,7 @@ validate_parameter <- function (input,
   
   
   # Confirm that 'input' has the right class(es)
-  error_if(!all(is.na(class)) && class %case_notin% base::class(input),
+  error_if(!all(is.na(class)) && any(class %case_notin% base::class(input)),
            paste0("The class(es) of the parameter \"", varName, "\" is/are: ", 
                   base::class(input) |> vec2QuotedStr(), "\n\n",
                   "It lacks at least one of the following: ",
