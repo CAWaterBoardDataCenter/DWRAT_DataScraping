@@ -238,7 +238,7 @@ caught_issue <- function (tryCatchRes) {
 #' of [stringr::str_remove()] will be the remnants of the string after that slash; 
 #' this should be just the filename. 
 #' 
-#' @usage extract_file(path) 
+#' @usage extract_filename(path) 
 #' 
 #' @param path A [character] vector containing one or more file paths.
 #' 
@@ -266,6 +266,49 @@ extract_filename <- function (path) {
   # This regular expression removes everything from the beginning of the string
   # to a forward slash or backslash 
   # (since the search is greedy by default, it will stop at the final slash)
+  
+  
+  # Should this approach be replaced with `basename`?
+  
+}
+
+
+
+#' @title Extract a Folder Path from a File Path 
+#' 
+#' @description
+#' This function relies on [basename()] to extract the path to a file's parent
+#' folder
+#' 
+#' @details
+#' 
+#' In general, this function is simply a wrapper for [basename] with a
+#' name that is slightly clearer about the intended outcome. 
+#' 
+#' @usage extract_folder_path(path) 
+#' 
+#' @param path A [character] vector containing one or more file paths.
+#' 
+#' @returns A [character] [vector] with the same size as `path`.
+#' 
+#' @export
+#' 
+#' @examples
+#' # Given a vector of paths, extract the folder path
+#' # (This is essentially everything except for the filename portion)
+#' paths <- c("test.txt", "example/test.txt", "example_2\\test.txt")
+#' 
+#' # The function works with either a single string or multiple elements
+#' extract_folder_path(paths[1])
+#' 
+#' extract_folder_path(paths)
+extract_folder_path <- function (path) {
+  
+  # Extract a folder path from a file path
+  
+  # (e.g., getting "C:/Users/.../" from "C:/Users/.../example.txt")
+  
+  return(dirname(path))
   
 }
 
