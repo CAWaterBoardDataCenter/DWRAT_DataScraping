@@ -1687,7 +1687,7 @@ list_model_outputs <- function (model, modelPath, includeScriptGeneratedOutput =
       
       outFiles <- c(outFiles, 
                     paste0(list_model_components(model)[["OUT_LOC"]], 
-                           "/PRMS_Console_Output.txt"))
+                           "/", model, "_Console_Output.txt"))
       
     }
     
@@ -1739,7 +1739,7 @@ list_model_outputs <- function (model, modelPath, includeScriptGeneratedOutput =
       
       outFiles <- c(outFiles, 
                     paste0(list_model_components(model)[["OUT_LOC"]], 
-                           "/PRMS_Console_Output.txt"))
+                           "/", model, "_Console_Output.txt"))
       
     }
     

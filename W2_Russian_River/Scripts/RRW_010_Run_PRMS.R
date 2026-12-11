@@ -63,7 +63,9 @@ mainProcedure <- function () {
   
   # Save the model output to a file
   modelOutput |>
-    writeOutput(paste0(prmsPath, "/PRMS/output/PRMS_Console_Output.txt"),
+    writeOutput(paste0(prmsPath, "/", 
+                       list_model_components("PRMS")[["OUT_LOC"]], "/", 
+                       "PRMS_Console_Output.txt"),
                 quietly = TRUE)
   
   
