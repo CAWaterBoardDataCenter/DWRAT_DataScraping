@@ -1211,7 +1211,11 @@ validateHistoricPrecipFile <- function (precipDF, sourcePath, wyStart) {
   
   
   # First, confirm that both expected columns are present
-  expectedCols <- c("Date", "ppt (mm)")
+  expectedCols <- c("Date" = "Date", "numeric" = "ppt (mm)")
+  
+  # (This is a named vector where the actual character elements are 
+  #  the expected column names and the name assignments are the expected class 
+  #  types of the columns)
   
   
   if (!all(expectedCols %in% names(precipDF))) {
@@ -1250,6 +1254,12 @@ validateHistoricPrecipFile <- function (precipDF, sourcePath, wyStart) {
       stop()
     
   }
+  
+  
+  # Confirm the typing of the columns in 'precipDF'
+  validate_parameter(precipDF, class = "data.frame",
+                     col.names = expectedCols, col.types = names(expectedCols),
+                     datetime.is.date = FALSE)
   
   
   # After that, check for missing dates in 'precipDF'
