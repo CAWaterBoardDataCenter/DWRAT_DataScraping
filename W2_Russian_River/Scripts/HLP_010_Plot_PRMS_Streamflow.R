@@ -117,7 +117,8 @@ mainProcedure <- function () {
 
 
 
-plotModelResults <- function (dirPath, outDF, prismDF, datDF) {
+plotModelResults <- function (dirPath, outDF, prismDF, datDF, 
+                              outName = "Out2", model = "PRMS") {
   
   # Create plots to inspect the streamflow data in 'outDF'
   
@@ -130,6 +131,12 @@ plotModelResults <- function (dirPath, outDF, prismDF, datDF) {
   
   # Include precipitation data in these plots
   # For precipitation sources, there are two options ('prismDF' and 'datDF')
+  
+  
+  # Data Validation
+  validate_parameter(outDF, class = "data.frame", 
+                     col.names = c("sim (cfs)", "Year", "mo", "day"),
+                     col.types = "numeric")
   
   
   # 'outDF' has daily streamflow (in mean cfs per day)
@@ -152,7 +159,7 @@ plotModelResults <- function (dirPath, outDF, prismDF, datDF) {
   
   # By default, the folder name will be "Streamflow_QAQC"
   newDir <- prepNewDirectory(dirPath,
-                             paste0(dirPath, "/PRMS/output/Streamflow_QAQC"))
+                             paste0(dirPath, "/", model, "/output/Streamflow_QAQC"))
   
   
   # Once 'newDir' has been established, 
@@ -197,7 +204,7 @@ plotModelResults <- function (dirPath, outDF, prismDF, datDF) {
   
   # Save 'outDF' to 'newDir' as well
   outDF |>
-    writeOutput(paste0(newDir, "/PRMS_Reformatted_Out2.csv"),
+    writeOutput(paste0(newDir, "/", model, "_Reformatted_", outName, ".csv"),
                 quietly = TRUE)
   
   
