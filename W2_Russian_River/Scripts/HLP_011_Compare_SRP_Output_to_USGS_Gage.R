@@ -627,46 +627,10 @@ validateUSGS <- function (usgsDF) {
                          TYPE = c("Date", "numeric", "character"))
   
   
-  # Check for the exact column names too
-  if (!all(requiredCols$NAME %in% names(usgsDF))) {
-    
-    missingColumns <- which(!(requiredCols$NAME %in% names(usgsDF)))
-    
-    paste0("Missing Column",
-           if_else(length(missingColumns) > 1, "s", ""),
-           " in USGS Gage Data\n\n",
-           "The dataset containing streamflow data from a USGS gage should ",
-           "have several specific columns (", vec2QuotedStr(requiredCols$NAME), 
-           "). However, this is not the case (missing ", 
-           vec2QuotedStr(requiredCols$NAME[missingColumns]), 
-           "). Please investigate.") |>
-      errWrap() |>
-      stop()
-    
-  }
-  
-  
-  # Confirm the column types next
-  
-  
-  # Iterate through 'requiredCols'
-  for (i in 1:nrow(requiredCols)) {
-    
-    # Check if each variable has the proper assigned class
-    if (is.null(class(usgsDF[[requiredCols$NAME[i]]])) || 
-        class(usgsDF[[requiredCols$NAME[i]]]) != requiredCols$TYPE[i]) {
-      
-      paste0("\"", requiredCols$NAME[i], "\" Variable Type Issue\n\n",
-             "The \"", requiredCols$NAME[i], "\" variable in the USGS gage ",
-             "dataset could not be parsed as a \"", requiredCols$TYPE[i],
-             "\" type variable. This suggests that there is a problem with ",
-             "the data. Please investigate.") |>
-        errWrap() |>
-        stop()
-      
-    }
-    
-  }
+  # Make sure the column type requirements are met too
+  validate_parameter(usgsDF, class = "data.frame", 
+                     col.names = requiredCols$NAME, col.types = requiredCols$TYPE,
+                     datetime.is.date = FALSE)
   
   
   # Make sure the "unit_of_measure" column only contains "ft^3/s"
@@ -731,7 +695,7 @@ validateUSGS <- function (usgsDF) {
   # its month has a complete set of data
   # (Months that are *incomplete* will appear in 'missingDF')
   usgsDF <- usgsDF |>
-    mutate(YEAR_MONTH = make_year_month_col(date = time)) |>
+    mutate(YEAR_MONTH = make_year_month_col(date = time, as.date = TRUE)) |>
     mutate(IS_COMPLETE_MONTH = YEAR_MONTH %notin% missingDF$YEAR_MONTH)
   
   
@@ -1349,7 +1313,7 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
   
   
   # The selected 'xCol' column in 'streamDF' should be a "Date" type variable
-  if (is.null(class(streamDF[[xCol]])) || class(streamDF[[xCol]]) != "Date") {
+  if (is.null(class(streamDF[[xCol]])) || "Date" %notin% class(streamDF[[xCol]])) {
     
     paste0("Streamflow Dataset Column Type Issue\n\n",
            "To plot ", if_else(isDaily, "daily", "monthly"), " streamflow, ",
