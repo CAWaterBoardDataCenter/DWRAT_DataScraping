@@ -448,7 +448,7 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, prmsPath,
   
   
   # Update the PRMS batch file
-  updateBatchFilePRMS(prmsPath, model)
+  update_batch_file(prmsPath, model)
   
   
   # Finally, add metadata containing 'datName'
@@ -565,7 +565,7 @@ updateControlFilePRMS <- function (dirPath, prmsPath, datName, endDate,
 
 
 
-updateBatchFilePRMS <- function (prmsPath, model = "PRMS") {
+update_batch_file <- function (prmsPath, model = "PRMS") {
   
   # Update the "run.bat" file that initiates PRMS (or a similar model)
   
@@ -577,21 +577,54 @@ updateBatchFilePRMS <- function (prmsPath, model = "PRMS") {
   
   # Get the planned directory location for the batch file
   batchDir <- list_model_components(model)[["BATCH"]] |>
-    str_remove("[/\\\\].+?$") |>
-    make_abs_model_path(prmsPath)
+    extract_folder_path() |>
+    make_abs_model_path(prmsPath, useQuotes = FALSE)
+  
+  # The above code first extracts the relative path to the folder that 
+  # contains the batch file
+  # Then, `make_abs_model_path` combines it with 'prmsPath' to create an absolute
+  # path for the batch file's parent folder
   
   
   # After that, prepare a path for the model executable file (like gsflow.exe)
   exePath <- list_model_components(model)[["EXE"]] |>
-    make_abs_model_path(prmsPath)
+    make_abs_model_path(prmsPath, useQuotes = FALSE) |>
+    path_rel(start = batchDir) |>
+    use_backslash()
+  
+  # At first, `make_abs_model_path` establishes an absolute path to the model
+  # executable file, but `path_rel` converts it into a path that is relative
+  # to 'batchDir'
   
   
-  # Get an absolute path to the model control file too (like prms_rr.control)
+  # Get a relative path to the model control file too (like prms_rr.control)
   controlPath <- list_model_components(model)[["CONTROL"]] |>
-    make_abs_model_path(prmsPath, useQuotes = TRUE)
+    make_abs_model_path(prmsPath, useQuotes = FALSE) |>
+    path_rel(start = batchDir) |>
+    use_backslash()
   
   
-  batchCommands <- c(paste0("cd ", batchDir),
+  # NOTE: 'exePath' and 'controlPath' are not allowed to have spaces or use 
+  #       quotation marks in their paths for RRIHM
+  if (model %in% c("RRIHM")) {
+    
+    # Output an error message if that's the case
+    error_if(grepl(" ", exePath) || grepl(" ", controlPath),
+             paste0("Whitespace Detected in Path\n\n",
+                    "A requirement of the executable file for ", model, " is ",
+                    "that \"", exePath, "\" and \"", controlPath, "\" cannot ",
+                    "contain spaces in their paths. Please correct them."))
+    
+    # This is why using relative paths for 'exePath' and 'controlPath' is 
+    # advantageous; the model files should already not use spaces in their 
+    # folder names, so even if the path to this GitHub repository has spaces,  
+    # the model should be fine
+    
+  }
+  
+  
+  # Combine these paths together into a set of two commands for the batch file
+  batchCommands <- c(paste0("cd ", shQuote(batchDir)),
                      paste0(exePath, " ", controlPath))
   
   # The first command changes the working directory to the location of the 
@@ -602,13 +635,9 @@ updateBatchFilePRMS <- function (prmsPath, model = "PRMS") {
   
   # Write these commands to a batch file
   batchCommands |>
-    writeOutput(paste0(batchDir |> str_remove_all("\""), "/", 
-                       list_model_components(model)[["BATCH"]] |> extract_filename()) |> 
-                  normalizePath(mustWork = FALSE),
+    writeOutput(list_model_components(model)[["BATCH"]] |>
+                  make_abs_model_path(prmsPath, useQuotes = FALSE),
                 quietly = TRUE)
-  
-  # Note: 'batchDir' is encased within quotation marks for use in the Windows OS commands
-  #       When using this string for making a path, those quotation marks must be removed
   
   
   # Return nothing

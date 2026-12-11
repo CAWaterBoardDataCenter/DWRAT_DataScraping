@@ -81,8 +81,8 @@ mainProcedure <- function (predictWY = TRUE) {
   
   
   # Import functions from the v1 PRMS and SRP scripts
-  functionStealer("W2_Russian_River/Scripts/RRW_009_Finalize_PRMS_Input.R",
-                  "validate_num_stations")
+  c("validate_num_stations", "update_batch_file") |>
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_009_Finalize_PRMS_Input.R", .))
   
   functionStealer("W2_Russian_River/Scripts/RRW_014_Finalize_SRP_Input.R",
                   "finalizeDAT")
@@ -267,7 +267,7 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath,
   
   
   # Update the SRP batch file
-  updateBatchFileSRP(srpPath)
+  update_batch_file(srpPath, "SRPHM")
   
   
   # Finally, add metadata containing 'datName'
@@ -355,44 +355,6 @@ updateControlFileSRP <- function (dirPath, srpPath, datName, endDate,
                            srpControl[grep("start_time", srpControl) + 3:5] |>
                            paste0(collapse = "-") |>
                            as.Date(format = "%Y-%m-%d")))
-  
-  
-  # Return nothing
-  return(invisible(NULL))
-  
-}
-
-
-
-updateBatchFileSRP <- function (srpPath) {
-  
-  # Update the "run_SRPHM_spinup.bat" file that initiates SRP
-  
-  
-  # This file contains two commands:
-  # cd [SRP FULL MODEL PATH]
-  # [PATH TO GSFLOW.EXE] [PATH TO CONTROL FILE]
-  
-  
-  batDir <- srpPath |>
-    normalizePath(mustWork = TRUE)
-  
-  
-  batchCommands <- c(paste0("cd ", shQuote(batDir)),
-                     "bin\\gsflow.exe SRPHM_spinup.control")
-  
-  # The first command changes the working directory to the location of 
-  # the SRP bat file (the root model directory in "SRPHM")
-  # The second command then executes gsflow.exe using "SRPHM_spinup.control" 
-  # (the latter is also located in the same directory as the bat file)
-  
-  
-  # Write these commands to "run_SRPHM_spinup.bat"
-  batchCommands |>
-    writeOutput(paste0(srpPath, 
-                       "/run_SRPHM_spinup.bat") |> 
-                  normalizePath(mustWork = FALSE),
-                quietly = TRUE)
   
   
   # Return nothing

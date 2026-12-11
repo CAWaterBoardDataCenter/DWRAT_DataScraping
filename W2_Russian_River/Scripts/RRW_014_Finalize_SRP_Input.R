@@ -76,9 +76,9 @@ mainProcedure <- function (predictWY = TRUE) {
   source("W2_Russian_River/Scripts/HLP_002_Validate_and_Import_Data_Scraping_Bounds.R")
   
   
-  # Import a function from the PRMS counterpart script
-  functionStealer("W2_Russian_River/Scripts/RRW_009_Finalize_PRMS_Input.R",
-                  "validate_num_stations")
+  # Import functions from the PRMS counterpart script
+  c("validate_num_stations", "update_batch_file") |>
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_009_Finalize_PRMS_Input.R", .))
   
   
   # Confirm that a proper directory exists for model input and output files
@@ -259,7 +259,7 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath,
   
   
   # Update the SRP batch file
-  updateBatchFileSRP(srpPath)
+  update_batch_file(srpPath, "SRP")
   
   
   # Finally, add metadata containing 'datName'
@@ -444,39 +444,6 @@ updateControlFileSRP <- function (dirPath, srpPath, datName, endDate,
                            srpControl[grep("start_time", srpControl) + 3:5] |>
                            paste0(collapse = "-") |>
                            as.Date(format = "%Y-%m-%d")))
-  
-  
-  # Return nothing
-  return(invisible(NULL))
-  
-}
-
-
-
-updateBatchFileSRP <- function (srpPath) {
-  
-  # Update the "Run_updated_Model.bat" file that initiates SRP
-  
-  
-  # This file contains two commands:
-  # cd [SRP ROOT PATH]
-  # call [PATH TO GSFLOW_AG.EXE] [PATH TO CONTROL FILE]
-  
-  
-  batchCommands <- c(paste0("cd ", srpPath),
-                     "call gsflow_ag.exe SRPHM_update.control")
-  
-  # The first command changes the working directory to the location of 
-  # the SRP model files (the root directory of "SRPHM_update_ag")
-  # The second command then executes gsflow_ag.exe using "SRPHM_update.control" 
-  # (which is also located in the same directory)
-  
-  
-  # Write these commands to "Run_updated_Model.bat"
-  batchCommands |>
-    writeOutput(paste0(srpPath, "/Run_updated_Model.bat") |> 
-                  normalizePath(mustWork = FALSE),
-                quietly = TRUE)
   
   
   # Return nothing
