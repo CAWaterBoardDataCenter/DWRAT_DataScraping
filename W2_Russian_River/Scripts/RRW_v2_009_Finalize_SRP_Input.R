@@ -83,8 +83,9 @@ mainProcedure <- function (predictWY = TRUE) {
   c("validate_num_stations", "update_batch_file") |>
     map(~ functionStealer("W2_Russian_River/Scripts/RRW_009_Finalize_PRMS_Input.R", .))
   
-  functionStealer("W2_Russian_River/Scripts/RRW_014_Finalize_SRP_Input.R",
-                  "finalizeDAT")
+  c("finalizeDAT", "outputDAT") |>
+    lapply(functionStealer, 
+           scriptPath = "W2_Russian_River/Scripts/RRW_014_Finalize_SRP_Input.R")
   
   
   # Confirm that a proper directory exists for model input and output files
@@ -199,7 +200,7 @@ mainProcedure <- function (predictWY = TRUE) {
   # It will be stored in both the "SRPHM" folder and the model run 
   # hydrology folder 
   mergedDAT |>
-    outputDAT(startDate, endDate, dirPath, srpPath, predictWY)
+    outputDAT(startDate, endDate, dirPath, srpPath, predictWY, "SRPHM")
   
   
   # Archive the historic DAT file too
@@ -211,67 +212,6 @@ mainProcedure <- function (predictWY = TRUE) {
   
   # Output a completion message
   cat(col_green("\n'RRW_v2_009_Finalize_SRP_Input.R' is complete!\n\n"))
-  
-  
-  # Return nothing
-  return(invisible(NULL))
-  
-}
-
-
-
-outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath, 
-                       predictWY, quietly = FALSE) {
-  
-  # Write 'mergedDAT' to two folders:
-  #  (1) In the hydrology directory, store the file under "SRP > Input"
-  #  (2) In the copied SRP model files, store it under the "external_files" 
-  #      folder within "SRPHM" 
-  
-  
-  # The final filename of 'mergedDAT' will contain 'startDate' and 'endDate'
-  datName <- paste0("DAT_SRPHM_", startDate, "_", endDate, ".dat")
-  
-  
-  # 'datName' will appear in the hydrology folder only
-  # In "SRPHM_update_ag", a generic name will be used instead
-  genericName <- "RR_SRP_Input.dat"
-  
-  
-  # Create a finalized version of 'mergedDAT'
-  # This will be a vector of lines that will be written directly into a file
-  finalDAT <- mergedDAT |>
-    finalizeDAT()
-  
-  
-  # Write 'finalDAT' to the hydrology folder first
-  finalDAT |>
-    writeOutput(paste0(dirPath, "/SRPHM/Input/", datName) |> 
-                  normalizePath(mustWork = FALSE),
-                writeFunction = "write_lines", quietly = quietly)
-  
-  
-  # Write 'finalDAT' to the SRPHM model folder next
-  # The name will be fixed as "RR_SRP_Input.dat" for ease of modeling automation
-  finalDAT |>
-    writeOutput(paste0(srpPath, "/external_files/", genericName) |> 
-                  normalizePath(mustWork = FALSE),
-                writeFunction = "write_lines", quietly = quietly)
-  
-  
-  # Update the SRP control file next
-  # (Its presence was already confirmed at the beginning of the script in 
-  #  `validate_model_copy`)
-  updateControlFileSRP(dirPath, srpPath, genericName, endDate, predictWY)
-  
-  
-  # Update the SRP batch file
-  update_batch_file(srpPath, "SRPHM")
-  
-  
-  # Finally, add metadata containing 'datName'
-  updateMetadataCSV(dirPath,
-                    list("SRP_FINAL_DAT_FILE_NAME" = datName))
   
   
   # Return nothing
@@ -350,7 +290,7 @@ updateControlFileSRP <- function (dirPath, srpPath, datName, endDate,
   
   # Finally, save metadata about the model start date
   updateMetadataCSV(dirPath,
-                    list("SRP_MODEL_START_DATE" = 
+                    list("SRPHM_MODEL_START_DATE" = 
                            srpControl[grep("start_time", srpControl) + 3:5] |>
                            paste0(collapse = "-") |>
                            as.Date(format = "%Y-%m-%d")))

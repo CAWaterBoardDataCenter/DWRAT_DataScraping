@@ -196,7 +196,7 @@ mainProcedure <- function (predictWY = TRUE) {
   
   
   # Archive the historic DAT file too
-  copy_file_to_archive(filePaths$MAIN_DAT, dirPath, "PRMS")
+  copy_file_to_archive(filePaths$MAIN_DAT, dirPath, "SRP")
   
   
   cat("\tDone!\n\n")
@@ -214,15 +214,18 @@ mainProcedure <- function (predictWY = TRUE) {
 
 
 outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath, 
-                       predictWY, quietly = FALSE) {
+                       predictWY, model = "SRP", quietly = FALSE) {
   
   # Write 'mergedDAT' to two folders:
   #  (1) In the hydrology directory, store the file under "SRP > Input"
   #  (2) In the copied SRP model files, under "SRPHM_update_ag" 
   
+  # For similar models, instead of "SRP" and "SRPHM_update_ag", 
+  # the equivalent locations are used
+  
   
   # The final filename of 'mergedDAT' will contain 'startDate' and 'endDate'
-  datName <- paste0("DAT_SRP_", startDate, "_", endDate, ".dat")
+  datName <- paste0("DAT_", model, "_", startDate, "_", endDate, ".dat")
   
   
   # 'datName' will appear in the hydrology folder only
@@ -238,7 +241,7 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath,
   
   # Write 'finalDAT' to the hydrology folder first
   finalDAT |>
-    writeOutput(paste0(dirPath, "/SRP/Input/", datName) |> 
+    writeOutput(paste0(dirPath, "/", model, "/Input/", datName) |> 
                   normalizePath(mustWork = FALSE),
                 writeFunction = "write_lines", quietly = quietly)
   
@@ -246,7 +249,9 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath,
   # Write 'finalDAT' to the SRP model folder next
   # The name will be fixed as "RR_SRP_Input.dat" for ease of modeling automation
   finalDAT |>
-    writeOutput(paste0(srpPath, "/", genericName) |> 
+    writeOutput(paste0(srpPath, "/", 
+                       list_model_components(model)[["DAT_LOC"]], "/", 
+                       genericName) |> 
                   normalizePath(mustWork = FALSE),
                 writeFunction = "write_lines", quietly = quietly)
   
@@ -257,13 +262,14 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath,
   updateControlFileSRP(dirPath, srpPath, genericName, endDate, predictWY)
   
   
-  # Update the SRP batch file
-  update_batch_file(srpPath, "SRP")
+  # Update the SRP batch file after that
+  update_batch_file(srpPath, model)
   
   
   # Finally, add metadata containing 'datName'
   updateMetadataCSV(dirPath,
-                    list("SRP_FINAL_DAT_FILE_NAME" = datName))
+                    list(datName) |> 
+                      set_names(paste0(model, "_FINAL_DAT_FILE_NAME")))
   
   
   # Return nothing
