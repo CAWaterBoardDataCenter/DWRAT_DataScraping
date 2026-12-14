@@ -70,7 +70,7 @@ mainProcedure <- function (gageID = "11466800") {
   
   
   gagDF <- gagDF |>
-    validateGag(gagPath, dirPath)
+    validateGag(gagPath, dirPath, "SRPHM")
   
   # NOTE: `validateGag` will also add a "DATE" column to the file
   
