@@ -872,6 +872,11 @@ reformat_climate_data <- function (climateDF, climateInput, dataSource,
     climateDF <- climateDF |>
       mutate(TMIN = NA_real_, TMAX = NA_real_)
     
+    
+    fieldNameVec <- c(fieldNameVec,
+                      "TMAX" = "TMAX",
+                      "TMIN" = "TMIN")
+    
   }
   
   
