@@ -588,9 +588,8 @@ processInqCSV <- function (inqDF) {
   
   # After that, sum up the AF/day values by year and month
   inqDF <- inqDF |>
-    mutate(YEAR = year(Date),
-           MONTH = month(Date)) |>
-    group_by(YEAR, MONTH) |>
+    mutate(YEAR_MONTH = make_year_month_col(date = Date, as.date = TRUE)) |>
+    group_by(YEAR_MONTH) |>
     summarize(across(matches("[0-9]"), sum), .groups = "drop")
   
   
@@ -657,6 +656,11 @@ processGag <- function (gagList, reductionDF) {
     rename(MONTH = Month)
   
   
+  # Add a "YEAR_MONTH" column to 'gagDF' that identifies unique groups of dates
+  gagDF <- gagDF |>
+    mutate(YEAR_MONTH = make_year_month_col(YEAR, MONTH, as.date = TRUE))
+  
+  
   # Convert the units from ft^3/day to AF/day next
   # (There are 43,559.9 cubic feet in 1 acre-foot)
   gagDF <- gagDF |>
@@ -675,7 +679,7 @@ processGag <- function (gagList, reductionDF) {
   
   # Finally, summarize the data by YEAR and MONTH (giving units of AF/month)
   gagDF <- gagDF |>
-    group_by(YEAR, MONTH) |>
+    group_by(YEAR_MONTH) |>
     summarize(across(matches("^[0-9]"), sum), .groups = "drop")
   
   
@@ -686,7 +690,8 @@ processGag <- function (gagList, reductionDF) {
 
 
 
-mergeAndValidateFlows <- function (inqDF, gagDF, numBasins = 28) {
+mergeAndValidateFlows <- function (inqDF, gagDF, numBasins = 28,
+                                   model_1 = "PRMS", model_2 = "SRP") {
   
   # Combine 'inqDF' and 'gagDF' into a sub-basin flows tibble
   
@@ -696,9 +701,10 @@ mergeAndValidateFlows <- function (inqDF, gagDF, numBasins = 28) {
   # Before combining the two variables, confirm that there are no missing values
   if (anyNA(inqDF)) {
     
-    paste0("PRMS sub_inq - Missing Data Issue\n\n",
-           "Processing the PRMS 'sub_inq' file led to it gaining \"NA\" ",
-           "values. The source file was checked earlier, and it was not ",
+    paste0(model_1, " ", if_else(model_1 == "PRMS", "sub_inq", "Sub-Basin"), 
+           " Flows - Missing Data Issue\n\n",
+           "Processing the \"", model_1, "\" outputs led to the data gaining \"NA\" ",
+           "values. The source files were checked earlier, and they were not ",
            "missing any values. Please investigate the script.") |>
       errWrap() |>
       stop()
@@ -708,8 +714,9 @@ mergeAndValidateFlows <- function (inqDF, gagDF, numBasins = 28) {
   
   if (anyNA(gagDF)) {
     
-    paste0("SRP GAG Files - Missing Data Issue\n\n",
-           "Processing the SRP 'sub_inq' files led to 'gagDF' gaining \"NA\" ",
+    paste0(model_2, " ", if_else(model_2 %in% c("SRP", "SRPHM"), "GAG", "Sub-Basin"), 
+           " Flows - Missing Data Issue\n\n",
+           "Processing the \"", model_2, "\" outputs led to 'gagDF' gaining \"NA\" ",
            "values. The source files were checked earlier, and they were not ",
            "missing any values. Please investigate the script.") |>
       errWrap() |>
@@ -718,33 +725,28 @@ mergeAndValidateFlows <- function (inqDF, gagDF, numBasins = 28) {
   }
   
   
-  # Also, check that both variables contain "YEAR" and "MONTH"
-  if (!all(c("YEAR", "MONTH") %in% names(inqDF)) ||
-      !all(c("YEAR", "MONTH") %in% names(gagDF))) {
-    
-    paste0("'inqDF' and 'gagDF' - Missing Column Issue\n\n",
-           "This procedure expects 'inqDF' and 'gagDF' to contain both a ",
-           "\"YEAR\" and a \"MONTH\" column. However, that is not the case. ",
-           "Please investigate the script, and update it accordingly.") |>
-      errWrap() |>
-      stop()
-    
-  }
+  # Also, check that both variables contain "YEAR_MONTH"
+  validate_parameter(inqDF, class = "data.frame",
+                     col.names = "YEAR_MONTH", col.types = "Date")
+  
+  validate_parameter(gagDF, class = "data.frame",
+                     col.names = "YEAR_MONTH", col.types = "Date")
   
   
-  # Create a "Date" column in both 'inqDF' and 'gagDF'
-  # Use "YEAR" and "MONTH", and set the day to be "1"
+  # Create a "Date" column in both 'inqDF' and 'gagDF' next
+  
+  # These dates needs the year and month that appear in "YEAR_MONTH", 
+  # with the day set to "1"
+  
+  # Fortunately, since `make_year_month_col` was used to make "YEAR_MONTH" 
+  # as a Date column, this is already the case
+  
+  # Thus, the only change necessary is renaming "YEAR_MONTH" to "Date"
   inqDF <- inqDF |>
-    mutate(Date = paste0(YEAR, "-", MONTH, "-01") |>
-             as.Date(format = "%Y-%m-%d")) |>
-    select(-c(YEAR, MONTH))
-  
+    rename(Date = YEAR_MONTH)
   
   gagDF <- gagDF |>
-    mutate(Date = paste0(YEAR, "-", MONTH, "-01") |>
-             as.Date(format = "%Y-%m-%d")) |>
-    select(-c(YEAR, MONTH))
-  
+    rename(Date = YEAR_MONTH)
   
   
   # Merge 'inqDF' and 'gagDF' using the "Date" column
@@ -757,9 +759,9 @@ mergeAndValidateFlows <- function (inqDF, gagDF, numBasins = 28) {
   if (!all(1:numBasins %in% names(flowDF))) {
     
     paste0("Missing Sub-Basin Column(s)\n\n",
-           "The combination of the PRMS \"sub_inq\" file and the SRP GAG ",
-           "files should result in a data frame that contains data for ",
-           numBasins, " sub-basins. Each sub-basin should have its own ",
+           "The combination of the ", model_1, " sub-basin data and the ", 
+           model_2, " ", "files should result in a data frame that contains data ",
+           "for ", numBasins, " sub-basins. Each sub-basin should have its own ",
            "column (named \"1\" through \"", numBasins, "\"). However, ",
            "that is not the case. Please investigate.") |>
       errWrap() |>
@@ -782,8 +784,8 @@ mergeAndValidateFlows <- function (inqDF, gagDF, numBasins = 28) {
   if (anyNA(flowDF)) {
     
     paste0("Missing Data in Sub-Basin Flows\n\n",
-           "The combination of the PRMS \"sub_inq\" file and the SRP GAG ",
-           "files should result in a data frame that contains monthly flow ",
+           "The combination of the ", model_1, " and ", model_2, " output files ",
+           "should result in a data frame that contains monthly flow ",
            "data for ", numBasins, " sub-basins from ", 
            min(flowDF$Date) |> format("%B %Y"), " to ", 
            max(flowDF$Date) |> format("%B %Y"), ". However, one or more ",
@@ -806,8 +808,8 @@ mergeAndValidateFlows <- function (inqDF, gagDF, numBasins = 28) {
   if (length(missingMonths)) {
     
     paste0("Missing Data in Sub-Basin Flows\n\n",
-           "The combination of the PRMS \"sub_inq\" file and the SRP GAG ",
-           "files should result in a data frame that contains monthly flow ",
+           "The combination of the ", model_1, " and ", model_2, " output files ",
+           "should result in a data frame that contains monthly flow ",
            "data for ", numBasins, " sub-basins from ", 
            min(flowDF$Date) |> format("%B %Y"), " to ", 
            max(flowDF$Date) |> format("%B %Y"), ". However, ", 
