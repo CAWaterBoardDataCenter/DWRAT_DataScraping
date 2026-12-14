@@ -230,14 +230,29 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
   # If any year in the dataset is missing a month's data, a dummy entry will 
   # be appended to it (and removed later)
   
-  # First get a vector of all expected year-month pairs (based on the years
-  # present in 'monthDF')
-  expectedPairs <- monthDF$YEAR |> 
-    unique() |>
-    map(~ paste0(., "-", 1:12)) |> 
-    unlist()
+  # First get a vector of all expected year-month pairs 
   
-  # (There should be one entry per month for each year)
+  # Start with the years that are present in 'monthDF'
+  # There should be one entry per month for each year
+  expectedPairs <- monthDF$YEAR |> 
+    unique() |> sort() |> 
+    expand.grid(1:12) |>
+    mutate(YEAR_MONTH = make_year_month_col(Var1, Var2)) |>
+    pull(YEAR_MONTH)
+  
+  # In the above code, every unique year that appears in 'monthDF' is extracted
+  #
+  # Then, `expand.grid` creates a data frame of combinations between each of 
+  # those years and the numbers 1 through 12 (corresponding to each month)
+  #
+  # Thus, the data frame has one row for each month in each of the years in 'monthDF'
+  # (The years are stored in a column called "Var1", while the months are in "Var2")
+  #
+  # Those two columns are then combined into a "YEAR_MONTH" column using the 
+  # function `make_year_month_col`
+  #
+  # Finally, with `pull`, the "YEAR_MONTH" column is extracted from the data frame
+  # as a vector (and that is the final result assigned to 'expectedPairs')
   
   
   # Find which pairs are not present in 'monthDF'
