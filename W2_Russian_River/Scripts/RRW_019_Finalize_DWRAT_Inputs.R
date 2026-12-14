@@ -63,25 +63,12 @@ mainProcedure <- function () {
   
   # Confirm that the "Raw_Flows" CSV was generated previously as well
   # Its filename is written in the metadata CSV
-  metaDF <- paste0(dirPath, "/metadata.csv") |>
-    get_file()
+  rawFlowsMetadata <- dirPath |>
+    get_column_from_metadata("RAW_FLOWS_CSV")
   
   
-  if (!("RAW_FLOWS_CSV" %in% names(metaDF))) {
-    
-    paste0("Missing Field in Metadata\n\n", 
-           "\"RAW_FLOWS_CSV\" is a column added to the metadata CSV file ",
-           "at the end of a prior script. However, it was not detected. ",
-           "Please make sure to run all prior scripts to completion ",
-           "before trying to run this one.") |>
-      errWrap() |>
-      stop()
-    
-  }
-  
-  
-  # Use 'metaDF' to get the path to the Raw Flows CSV
-  rawFlowsPath <- paste0(dirPath, "/DWRAT/Input/", metaDF$RAW_FLOWS_CSV[1]) |>
+  # Use that metadata to get the path to the Raw Flows CSV
+  rawFlowsPath <- paste0(dirPath, "/DWRAT/Input/", rawFlowsMetadata) |>
     checkForPreviousOutput()
   
   
@@ -198,8 +185,7 @@ mainProcedure <- function () {
   newPathDF <- inputDF |>
     select(-PVP_VARIANCE, -PVP_WY_TYPE) |>
     mutate(across(everything(),
-                  ~ paste0(dirPath, "/DWRAT/Input/",
-                           . |> str_remove("^.+[/\\\\]")) |>
+                  ~ paste0(dirPath, "/DWRAT/Input/", extract_filename(.)) |>
                     normalizePath(mustWork = FALSE)))
   
   
