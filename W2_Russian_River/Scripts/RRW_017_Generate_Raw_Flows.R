@@ -185,8 +185,7 @@ mainProcedure <- function () {
   # Update the metadata CSV file to contain the names of the "Raw_Flows" and
   # original "Reduction_Factors" CSV files
   updateMetadataCSV(dirPath,
-                    list("RAW_FLOWS_CSV" = flowName |>
-                           str_remove("^.+[/\\\\]"),
+                    list("RAW_FLOWS_CSV" = flowName |> extract_filename(),
                          "SRP_GAG_REDUCTION_FACTORS" = reductPath,
                          "DWRAT_START_MONTH" = min(adjustedDF$Date),
                          "DWRAT_END_MONTH" = max(adjustedDF$Date)))

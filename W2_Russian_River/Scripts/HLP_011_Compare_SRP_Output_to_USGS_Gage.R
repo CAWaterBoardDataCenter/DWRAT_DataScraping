@@ -340,7 +340,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   # Archive 'extraDF' and 'compiledDF' in the hydrology folder
   copyFile(extraPath,
            paste0(dirPath, "/", model, "/Input/",
-                  extraPath |> str_remove("^.+[/\\\\]")), 
+                  extraPath |> extract_filename()), 
            quietly = TRUE)
   
   
@@ -850,7 +850,7 @@ compareGageAndModel <- function (usgsDF, gagDF, dirPath, gageID, gagPath,
   
   gagDF |>
     writeOutput(paste0(newDir, "/", 
-                       gagPath |> str_remove("^.+[/\\\\]") |> 
+                       gagPath |> extract_filename() |> 
                          str_replace("\\.gag$", "_Processed.csv")),
                 quietly = TRUE)
   
