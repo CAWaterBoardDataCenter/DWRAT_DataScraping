@@ -1631,7 +1631,7 @@ list_model_components <- function (model) {
     modelList$BATCH <- "run_SRPHM_spinup.bat"
     modelList$EXE <- "bin/gsflow.exe"
     modelList$NAM <- "SRPHM_spinup.nam"
-    modelList$DAT_LOC <- ""
+    modelList$DAT_LOC <- "external_files"
     modelList$OUT_LOC <- "output"
     modelList$OUT_LOC_2 <- ""
     
