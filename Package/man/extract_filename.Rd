@@ -4,7 +4,7 @@
 \alias{extract_filename}
 \title{Extract a File Name from a File Path}
 \usage{
-extract_file(path)
+extract_filename(path)
 }
 \arguments{
 \item{path}{A \link{character} vector containing one or more file paths.}

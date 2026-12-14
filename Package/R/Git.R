@@ -60,7 +60,7 @@ get_git_hash <- function () {
   
   # The commit hash will be located on a line by itself 
   # immediately after the "rev-parse" call
-  hashLoc <- find_matches("rev-parse", hashRes)[1] + 1
+  hashLoc <- find_matches(hashRes, "rev-parse")[1] + 1
   
   
   # If no issues occurred, extract the hash string from 'hashRes'

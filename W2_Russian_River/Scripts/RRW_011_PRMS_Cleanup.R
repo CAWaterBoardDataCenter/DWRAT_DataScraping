@@ -15,7 +15,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -124,7 +123,7 @@ copy_model_outputs <- function (model, modelPath, dirPath, startDate, endDate,
   # Prepare the output filenames next
   # In most cases, the names will be the exact same as 'copyFiles'
   # However, some adjustments may be applied for different models
-  if (model %in% c("PRMS")) {
+  if (model %in% c("PRMS", "RRIHM")) {
     
     # For the "sub_cfs" and "sub_inq" files, include the model scraping bounds 
     # in their archive filenames
@@ -133,7 +132,7 @@ copy_model_outputs <- function (model, modelPath, dirPath, startDate, endDate,
                   paste0("RR_", model, "_Output_", startDate, "_", endDate))
     
     # The regular expression checks for "RR_PRMS_Output" in the file paths,
-    # with a lookahead regex specifically matching "sub_cfs.csv" and "sub_inq.csv" 
+    # with a lookahead regex specifically matching "_sub_cfs.csv" and "_sub_inq.csv" 
     
     # (This is needed in case "RR_PRMS_Output_" would match with a portion of the
     #  path rather than the actual filename)

@@ -38,7 +38,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -64,25 +63,12 @@ mainProcedure <- function () {
   
   # Confirm that the "Raw_Flows" CSV was generated previously as well
   # Its filename is written in the metadata CSV
-  metaDF <- paste0(dirPath, "/metadata.csv") |>
-    getFile()
+  rawFlowsMetadata <- dirPath |>
+    get_column_from_metadata("RAW_FLOWS_CSV")
   
   
-  if (!("RAW_FLOWS_CSV" %in% names(metaDF))) {
-    
-    paste0("Missing Field in Metadata\n\n", 
-           "\"RAW_FLOWS_CSV\" is a column added to the metadata CSV file ",
-           "at the end of a prior script. However, it was not detected. ",
-           "Please make sure to run all prior scripts to completion ",
-           "before trying to run this one.") |>
-      errWrap() |>
-      stop()
-    
-  }
-  
-  
-  # Use 'metaDF' to get the path to the Raw Flows CSV
-  rawFlowsPath <- paste0(dirPath, "/DWRAT/Input/", metaDF$RAW_FLOWS_CSV[1]) |>
+  # Use that metadata to get the path to the Raw Flows CSV
+  rawFlowsPath <- paste0(dirPath, "/DWRAT/Input/", rawFlowsMetadata) |>
     checkForPreviousOutput()
   
   
@@ -113,16 +99,16 @@ mainProcedure <- function () {
   
   # Next, read in the five input files
   # Validate their data as well
-  mdtDF <- getFile(inputDF$MDT) |>
+  mdtDF <- get_file(inputDF$MDT) |>
     validateMDT(inputDF$MDT)
   
-  etDF <- getFile(inputDF$ET) |>
+  etDF <- get_file(inputDF$ET) |>
     validateET(inputDF$ET)
   
-  basinDF <- getFile(inputDF$BASIN) |>
+  basinDF <- get_file(inputDF$BASIN) |>
     validateBasins(inputDF$BASIN)
   
-  pvpHistoric <- getFile(inputDF$PVP_HISTORIC) |>
+  pvpHistoric <- get_file(inputDF$PVP_HISTORIC) |>
     validateHistoricPVP(inputDF$PVP_HISTORIC)
   
   pvpForecast <- getXLSX(inputDF$PVP_FORECAST,
@@ -199,8 +185,7 @@ mainProcedure <- function () {
   newPathDF <- inputDF |>
     select(-PVP_VARIANCE, -PVP_WY_TYPE) |>
     mutate(across(everything(),
-                  ~ paste0(dirPath, "/DWRAT/Input/",
-                           . |> str_remove("^.+[/\\\\]")) |>
+                  ~ paste0(dirPath, "/DWRAT/Input/", extract_filename(.)) |>
                     normalizePath(mustWork = FALSE)))
   
   
@@ -1262,7 +1247,7 @@ updateScripts <- function (dirPath, rawFlowsPath, inputDF, newPathDF) {
   #   (*) Update "name" in the combined output function to point to the same 
   #       DWRAT Output folder in 'dirPath' as well
   
-  pyScript <- getFile(scriptPaths$RR_CONNECTED[1], fileType = "OTHER")
+  pyScript <- get_file(scriptPaths$RR_CONNECTED[1], fileType = "OTHER")
   
   
   # First update 'supply_file' with 'rawFlowsPath'
@@ -1407,7 +1392,7 @@ updateScripts <- function (dirPath, rawFlowsPath, inputDF, newPathDF) {
   
   #   (*) Update "ET_xlsx_location" to reference the ET spreadsheet filepath
   
-  pyScript <- getFile(scriptPaths$PVP_PROCESSOR[1], fileType = "OTHER")
+  pyScript <- get_file(scriptPaths$PVP_PROCESSOR[1], fileType = "OTHER")
   
   
   # First update 'writePath' with a path in 'dirPath'

@@ -58,7 +58,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
@@ -113,7 +112,7 @@ mainProcedure <- function (predictWY = TRUE) {
     checkForPreviousOutput() |> 
     getDelim(",")
   
-  primaryDAT <- getFile(filePaths$MAIN_DAT[1], delim = ",")
+  primaryDAT <- get_file(filePaths$MAIN_DAT[1], delim = ",")
   
   
   # Validate the primary DAT file next
@@ -230,7 +229,7 @@ validate_num_stations <- function (mergedDAT, modelPath, model) {
   
   # Read it in as 'paramVec'
   paramVec <- paramPath |>
-    getFile(fileType = "OTHER")
+    get_file(fileType = "OTHER")
   
   
   # Based on the model name, get the parameter names that specify 
@@ -389,7 +388,7 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, prmsPath,
   
   # 'datName' will appear in the hydrology folder only
   # In "RR_PRMS", a generic name will be used instead
-  genericName <- "RR_PRMS_Input.dat"
+  genericName <- paste0("RR_", model, "_Input.dat")
   
   
   # Create a finalized version of 'mergedDAT':
@@ -448,12 +447,13 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, prmsPath,
   
   
   # Update the PRMS batch file
-  updateBatchFilePRMS(prmsPath, model)
+  update_batch_file(prmsPath, model)
   
   
   # Finally, add metadata containing 'datName'
   updateMetadataCSV(dirPath,
-                    list("PRMS_FINAL_DAT_FILE_NAME" = datName))
+                    list(datName) |>
+                      set_names(paste0(model, "_FINAL_DAT_FILE_NAME")))
   
   
   # Return nothing
@@ -479,7 +479,7 @@ updateControlFilePRMS <- function (dirPath, prmsPath, datName, endDate,
   
   
   prmsControl <- controlPath |>
-    getFile(fileType = "OTHER")
+    get_file(fileType = "OTHER")
   
   
   # 'prmsControl' is a vector of strings, with each element corresponding to a 
@@ -542,7 +542,7 @@ updateControlFilePRMS <- function (dirPath, prmsPath, datName, endDate,
   # "RR_PRMS_Output_"
   prmsControl[targetLoc + 3] <- list_model_components(model)[["OUT_LOC"]] |>
     make_abs_model_path(prmsPath, useQuotes = FALSE) |> 
-    paste0("/RR_PRMS_Output_") |> 
+    paste0("/RR_", model, "_Output_") |> 
     normalizePath(mustWork = FALSE)
   
   
@@ -552,10 +552,10 @@ updateControlFilePRMS <- function (dirPath, prmsPath, datName, endDate,
   
   # Finally, save metadata about the model start date
   updateMetadataCSV(dirPath,
-                    list("PRMS_MODEL_START_DATE" = 
-                           prmsControl[grep("start_time", prmsControl) + 3:5] |>
+                    list(prmsControl[grep("start_time", prmsControl) + 3:5] |>
                            paste0(collapse = "-") |>
-                           as.Date(format = "%Y-%m-%d")))
+                           as.Date(format = "%Y-%m-%d")) |>
+                      set_names(paste0(model, "_MODEL_START_DATE")))
   
   
   # Return nothing
@@ -565,7 +565,7 @@ updateControlFilePRMS <- function (dirPath, prmsPath, datName, endDate,
 
 
 
-updateBatchFilePRMS <- function (prmsPath, model = "PRMS") {
+update_batch_file <- function (prmsPath, model = "PRMS") {
   
   # Update the "run.bat" file that initiates PRMS (or a similar model)
   
@@ -577,21 +577,54 @@ updateBatchFilePRMS <- function (prmsPath, model = "PRMS") {
   
   # Get the planned directory location for the batch file
   batchDir <- list_model_components(model)[["BATCH"]] |>
-    str_remove("[/\\\\].+?$") |>
-    make_abs_model_path(prmsPath)
+    extract_folder_path() |>
+    make_abs_model_path(prmsPath, useQuotes = FALSE)
+  
+  # The above code first extracts the relative path to the folder that 
+  # contains the batch file
+  # Then, `make_abs_model_path` combines it with 'prmsPath' to create an absolute
+  # path for the batch file's parent folder
   
   
   # After that, prepare a path for the model executable file (like gsflow.exe)
   exePath <- list_model_components(model)[["EXE"]] |>
-    make_abs_model_path(prmsPath)
+    make_abs_model_path(prmsPath, useQuotes = FALSE) |>
+    path_rel(start = batchDir) |>
+    use_backslash()
+  
+  # At first, `make_abs_model_path` establishes an absolute path to the model
+  # executable file, but `path_rel` converts it into a path that is relative
+  # to 'batchDir'
   
   
-  # Get an absolute path to the model control file too (like prms_rr.control)
+  # Get a relative path to the model control file too (like prms_rr.control)
   controlPath <- list_model_components(model)[["CONTROL"]] |>
-    make_abs_model_path(prmsPath, useQuotes = TRUE)
+    make_abs_model_path(prmsPath, useQuotes = FALSE) |>
+    path_rel(start = batchDir) |>
+    use_backslash()
   
   
-  batchCommands <- c(paste0("cd ", batchDir),
+  # NOTE: 'exePath' and 'controlPath' are not allowed to have spaces or use 
+  #       quotation marks in their paths for RRIHM
+  if (model %in% c("RRIHM")) {
+    
+    # Output an error message if that's the case
+    error_if(grepl(" ", exePath) || grepl(" ", controlPath),
+             paste0("Whitespace Detected in Path\n\n",
+                    "A requirement of the executable file for ", model, " is ",
+                    "that \"", exePath, "\" and \"", controlPath, "\" cannot ",
+                    "contain spaces in their paths. Please correct them."))
+    
+    # This is why using relative paths for 'exePath' and 'controlPath' is 
+    # advantageous; the model files should already not use spaces in their 
+    # folder names, so even if the path to this GitHub repository has spaces,  
+    # the model should be fine
+    
+  }
+  
+  
+  # Combine these paths together into a set of two commands for the batch file
+  batchCommands <- c(paste0("cd ", shQuote(batchDir)),
                      paste0(exePath, " ", controlPath))
   
   # The first command changes the working directory to the location of the 
@@ -602,13 +635,9 @@ updateBatchFilePRMS <- function (prmsPath, model = "PRMS") {
   
   # Write these commands to a batch file
   batchCommands |>
-    writeOutput(paste0(batchDir |> str_remove_all("\""), "/", 
-                       list_model_components(model)[["BATCH"]] |> extract_filename()) |> 
-                  normalizePath(mustWork = FALSE),
+    writeOutput(list_model_components(model)[["BATCH"]] |>
+                  make_abs_model_path(prmsPath, useQuotes = FALSE),
                 quietly = TRUE)
-  
-  # Note: 'batchDir' is encased within quotation marks for use in the Windows OS commands
-  #       When using this string for making a path, those quotation marks must be removed
   
   
   # Return nothing

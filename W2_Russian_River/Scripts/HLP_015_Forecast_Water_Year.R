@@ -9,7 +9,6 @@
 
 
 # Import shared functions 
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -56,7 +55,7 @@ predict_current_WY <- function (mergedDAT, startDate, endDate, model,
     
     # Read in the file and validate it
     pastPrecip <- pastPrecipPath |>
-      getFile()
+      get_file()
     
     pastPrecip |>
       validateHistoricPrecipFile(pastPrecipPath,
@@ -93,7 +92,7 @@ predict_current_WY <- function (mergedDAT, startDate, endDate, model,
     
     
     # For both the SPI and Similar Water Year methods, archive 'pastPrecipPath'
-    copy_file_to_archive(pathPastPrecip, dirPath, model)
+    copy_file_to_archive(pastPrecipPath, dirPath, model)
     
   }
   
@@ -197,7 +196,8 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
   
   # Data Validation
   validate_parameter(mergedDAT, class = "data.frame", 
-                     col.names = c("DATE", "YEAR", "MONTH"), col.types = "numeric")
+                     col.names = c("DATE", "YEAR", "MONTH"), 
+                     col.types = c("date", "numeric", "numeric"))
   
   
   # The next step is to summarize 'pastPrecip' on a monthly timescale
@@ -214,7 +214,8 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
   pastPrecip <- pastPrecip |>
     mutate(YEAR = year(Date), MONTH = month(Date)) |>
     mutate(YEAR_MONTH = make_year_month_col(YEAR, MONTH)) |>
-    filter(YEAR_MONTH %in% make_year_month_col(mergedDAT$YEAR, mergedDAT$MONTH))
+    filter(YEAR_MONTH %in% make_year_month_col(mergedDAT$YEAR, mergedDAT$MONTH)) |>
+    filter(YEAR_MONTH %notin% get_incomplete_year_months(mergedDAT$DATE))
   
   
   # After that, summarize 'pastPrecip' into a monthly dataset
@@ -229,14 +230,29 @@ calc_SPI <- function (mergedDAT, wyBounds, pastPrecip) {
   # If any year in the dataset is missing a month's data, a dummy entry will 
   # be appended to it (and removed later)
   
-  # First get a vector of all expected year-month pairs (based on the years
-  # present in 'monthDF')
-  expectedPairs <- monthDF$YEAR |> 
-    unique() |>
-    map(~ paste0(., "-", 1:12)) |> 
-    unlist()
+  # First get a vector of all expected year-month pairs 
   
-  # (There should be one entry per month for each year)
+  # Start with the years that are present in 'monthDF'
+  # There should be one entry per month for each year
+  expectedPairs <- monthDF$YEAR |> 
+    unique() |> sort() |> 
+    expand.grid(1:12) |>
+    mutate(YEAR_MONTH = make_year_month_col(Var1, Var2)) |>
+    pull(YEAR_MONTH)
+  
+  # In the above code, every unique year that appears in 'monthDF' is extracted
+  #
+  # Then, `expand.grid` creates a data frame of combinations between each of 
+  # those years and the numbers 1 through 12 (corresponding to each month)
+  #
+  # Thus, the data frame has one row for each month in each of the years in 'monthDF'
+  # (The years are stored in a column called "Var1", while the months are in "Var2")
+  #
+  # Those two columns are then combined into a "YEAR_MONTH" column using the 
+  # function `make_year_month_col`
+  #
+  # Finally, with `pull`, the "YEAR_MONTH" column is extracted from the data frame
+  # as a vector (and that is the final result assigned to 'expectedPairs')
   
   
   # Find which pairs are not present in 'monthDF'
@@ -343,7 +359,7 @@ generate_SPI_DAT <- function (mergedDAT, monthDF, wyBounds,
   # Start with data validation
   validate_parameter(mergedDAT, class = "data.frame", 
                      col.names = c("DATE", "YEAR", "MONTH", "DAY"), 
-                     col.types = "numeric")
+                     col.types = c("date", "numeric", "numeric", "numeric"))
   
   
   # Extract entries from 'mergedDAT' for this SPI dataset
@@ -404,8 +420,8 @@ adjust_for_leap_day <- function (datDF, wyEnd) {
   
   # Data Validation
   validate_parameter(datDF, class = "data.frame",
-                     col.names = c("YEAR", "MONTH", "DAY", "DATE"),
-                     col.types = "numeric")
+                     col.names = c("DATE", "YEAR", "MONTH", "DAY"),
+                     col.types = c("date", "numeric", "numeric", "numeric"))
   
   validate_parameter(wyEnd, class = "Date")
   
@@ -449,6 +465,89 @@ adjust_for_leap_day <- function (datDF, wyEnd) {
            arrange(YEAR, MONTH, DAY) |>
            mutate(DATE = paste0(YEAR, "-", MONTH, "-", DAY) |>
                     as.Date(format = "%Y-%m-%d")))
+  
+}
+
+
+
+get_incomplete_year_months <- function (dateVec) {
+  
+  # Given a vector of dates, construct a vector of year-month pairs
+  # that have an incomplete set of data in 'dateVec'
+  
+  
+  # Data Validation
+  validate_parameter(dateVec, class = "Date")
+  
+  
+  # First, construct a vector of expected dates
+  
+  # These are the required dates for a "complete" dataset, 
+  # where every month in the dataset has a complete set of entries
+  expectedDates <- seq(from = floor_date(min(dateVec), unit = "months"),
+                       to = ceiling_date(max(dateVec), unit = "months") - days(1),
+                       by = "days")
+  
+  # This vector should cover from the earliest date's floor to the latest
+  # date's ceiling (minus one day)
+  
+  # `floor_date` (with units of "months") get the first day of the month
+  #
+  # `min` applied to 'dateVec' gives the earliest date in the dataset
+  #
+  # Combined together, the "from" parameter is the first day of the earliest 
+  # month in 'dateVec'
+  
+  # `ceiling_date` (with units of "months") instead gives the first day of 
+  # the subsequent month
+  #
+  # `max` applied to 'dateVec' gives the latest date in the dataset
+  #
+  # Together, they provide the first day of the month that follows the latest
+  # date in 'dateVec'
+  #
+  # To get the last day of the month for the latest date in 'dateVec', 
+  # we have to subtract one day from that result
+  #
+  # Thus, the "to" parameter in `seq` uses `ceiling_date`, `max`, and `days`
+  
+  # Example:
+  
+  # The floor month for "2026-12-10" is "2026-12-01"
+  # (This is true for every day in December 2026)
+  
+  # The ceiling month for "2026-12-10" is "2027-01-01"
+  # (This is true for every day in December 2026)
+  # (Subtract one day from "2027-01-01", and you get "2026-12-31")
+  
+  # If the December 2026 portion of our hypothetical dataset is complete,
+  # it should have a value for every day from 2026-12-01 to 2026-12-31
+  
+  
+  # Check which dates in 'expectedDates' are NOT present in 'dateVec'
+  missingDates <- expectedDates[expectedDates %notin% dateVec]
+  
+  
+  # Get strings representing the year-month pairs of these missing dates
+  # (Any year-month pair in this vector is incomplete)
+  if (length(missingDates) > 0) {
+    
+    incompletePairs <- make_year_month_col(date = missingDates)
+    
+  } else {
+    
+    # If 'dateVec' has no incomplete year-month pairs, 
+    # 'missingDates' will be empty
+    
+    # In that case, make 'incompletePairs' an empty character vector
+    # So just `character(0)`
+    incompletePairs <- character(0)
+    
+  }
+  
+  
+  # Return all unique values in 'incompletePairs'
+  return(unique(incompletePairs))
   
 }
 
@@ -587,7 +686,12 @@ predict_similar_wy <- function (mergedDAT, pastPrecip, endDate, model,
   # It should only contain data for dates present in 'mergedDAT'
   # (The analysis will fail if a year with no data in 'mergedDAT' is selected)
   pastPrecip <- pastPrecip |>
-    filter(Date >= min(mergedDAT$DATE) & Date <= max(mergedDAT$DATE))
+    filter(Date >= min(mergedDAT$DATE) & Date <= max(mergedDAT$DATE)) |>
+    mutate(YEAR_MONTH = make_year_month_col(date = Date)) |>
+    filter(YEAR_MONTH %notin% get_incomplete_year_months(mergedDAT$DATE))
+  
+  # (A "YEAR_MONTH" column is added to 'pastPrecip' too so that months in 
+  #  'mergedDAT' that lack values for every day are not considered either)
   
   
   # Use 'pastPrecip' and 'currentPrecip' in conjunction with the linear model

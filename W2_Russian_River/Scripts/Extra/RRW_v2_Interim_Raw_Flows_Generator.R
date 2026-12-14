@@ -48,7 +48,6 @@ require(jsonlite)
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -446,7 +445,7 @@ getBasinConnectivity <- function () {
   
   # Read in the sub-basin file and apply the validation function too
   connDF <- basinPath |>
-    getFile() |>
+    get_file() |>
     validateBasins(basinPath)
   
   

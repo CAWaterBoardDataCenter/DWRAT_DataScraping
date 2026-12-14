@@ -63,7 +63,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
@@ -81,7 +80,7 @@ mainProcedure <- function (predictWY = TRUE) {
   
   
   # Import a function from the v1 PRMS script
-  c("validate_num_stations", "outputDAT", "updateControlFilePRMS", "updateBatchFilePRMS") |>
+  c("validate_num_stations", "outputDAT", "updateControlFilePRMS", "update_batch_file") |>
     map(~ functionStealer("W2_Russian_River/Scripts/RRW_009_Finalize_PRMS_Input.R", .))
   
   functionStealer("W2_Russian_River/Scripts/RRW_009_Finalize_PRMS_Input.R",
@@ -124,7 +123,7 @@ mainProcedure <- function (predictWY = TRUE) {
     getDelim(",")
   
   
-  primaryDAT <- getFile(filePaths$MAIN_DAT[1], delim = ",")
+  primaryDAT <- get_file(filePaths$MAIN_DAT[1], delim = ",")
   
   
   # Validate the primary DAT file next

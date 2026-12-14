@@ -10,11 +10,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -121,7 +116,7 @@ mainProcedure <- function () {
     
     # First read in the file
     basinsDF <- inputPaths[[i]][["BASINS"]] |>
-      getFile()
+      get_file()
     
     
     # Then, get the outlet subwatersheds in 'basinsDF'
@@ -333,7 +328,7 @@ edit_script <- function (scriptPath, outletVal, supplyVal, demandVal, basinsVal,
   # After that, begin editing the file 
   
   # Read in the lines of code from this script
-  dwratScript <- getFile(scriptPath)
+  dwratScript <- get_file(scriptPath)
   
   
   # Modify the paths in 'dwratScript'
@@ -522,7 +517,7 @@ combine_dwrat_outputs <- function (writePath, numFlowPaths) {
     for (j in 1:length(componentFiles)) {
       
       # Read in one of the individual DWRAT runs' version of this file
-      tempRead <- componentFiles[j] |> getFile()
+      tempRead <- componentFiles[j] |> get_file()
       
       
       # Start binding these results together into one variable ('combinedDF')

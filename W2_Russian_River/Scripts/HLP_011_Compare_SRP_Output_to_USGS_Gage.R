@@ -24,7 +24,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -205,7 +204,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
     
     # Read in that file 
     compiledDF <- compiledPath |>
-      getFile()
+      get_file()
     
     
     # Validate 'compiledDF'
@@ -233,7 +232,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   
   # Read in both files
   historicDF <- historicPath |>
-    getFile()
+    get_file()
   
   
   # 'currentPath' may not exist if the procedure did not use the "Similar WY"
@@ -341,7 +340,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   # Archive 'extraDF' and 'compiledDF' in the hydrology folder
   copyFile(extraPath,
            paste0(dirPath, "/", model, "/Input/",
-                  extraPath |> str_remove("^.+[/\\\\]")), 
+                  extraPath |> extract_filename()), 
            quietly = TRUE)
   
   
@@ -475,7 +474,7 @@ checkForValidKey <- function () {
   # Otherwise, try to read in the file
   apiKey <- apiPath |>
     sharepointPathCheck(isFolder = FALSE) |>
-    getFile()
+    get_file()
   
   
   # Borrow the API key validation function from the CIMIS script
@@ -524,7 +523,7 @@ requestUSGS <- function (stationID, startDate, endDate,
   # Prepare the request URL first
   # (The "api_key" parameter will only be included if the user provided 
   #  a valid API key)
-  requestURL <- paste0("https://api.waterdata.usgs.gov/ogcapi/v0/",
+  requestURL <- paste0("https://api.waterdata.usgs.gov/ogcapi/v1/",
                        "collections/daily/items?",
                        "f=csv&lang=en-US",
                        if_else(is.na(apiKey), "", paste0("&api_key=", apiKey)),
@@ -533,7 +532,7 @@ requestUSGS <- function (stationID, startDate, endDate,
                        "&offset=", offset,  
                        "&datetime=", format(startDate, "%Y-%m-%d"), "T00:00:00Z",
                        URLencode("/", reserved = TRUE), 
-                       format(endDate, "%Y-%m-%d"), "T12%3A31%3A12Z",
+                       format(endDate, "%Y-%m-%d"), "T12:31:12Z",
                        "&monitoring_location_id=USGS-", stationID,
                        "&parameter_code=00060&statistic_id=00003")
   
@@ -627,46 +626,10 @@ validateUSGS <- function (usgsDF) {
                          TYPE = c("Date", "numeric", "character"))
   
   
-  # Check for the exact column names too
-  if (!all(requiredCols$NAME %in% names(usgsDF))) {
-    
-    missingColumns <- which(!(requiredCols$NAME %in% names(usgsDF)))
-    
-    paste0("Missing Column",
-           if_else(length(missingColumns) > 1, "s", ""),
-           " in USGS Gage Data\n\n",
-           "The dataset containing streamflow data from a USGS gage should ",
-           "have several specific columns (", vec2QuotedStr(requiredCols$NAME), 
-           "). However, this is not the case (missing ", 
-           vec2QuotedStr(requiredCols$NAME[missingColumns]), 
-           "). Please investigate.") |>
-      errWrap() |>
-      stop()
-    
-  }
-  
-  
-  # Confirm the column types next
-  
-  
-  # Iterate through 'requiredCols'
-  for (i in 1:nrow(requiredCols)) {
-    
-    # Check if each variable has the proper assigned class
-    if (is.null(class(usgsDF[[requiredCols$NAME[i]]])) || 
-        class(usgsDF[[requiredCols$NAME[i]]]) != requiredCols$TYPE[i]) {
-      
-      paste0("\"", requiredCols$NAME[i], "\" Variable Type Issue\n\n",
-             "The \"", requiredCols$NAME[i], "\" variable in the USGS gage ",
-             "dataset could not be parsed as a \"", requiredCols$TYPE[i],
-             "\" type variable. This suggests that there is a problem with ",
-             "the data. Please investigate.") |>
-        errWrap() |>
-        stop()
-      
-    }
-    
-  }
+  # Make sure the column type requirements are met too
+  validate_parameter(usgsDF, class = "data.frame", 
+                     col.names = requiredCols$NAME, col.types = requiredCols$TYPE,
+                     datetime.is.date = FALSE)
   
   
   # Make sure the "unit_of_measure" column only contains "ft^3/s"
@@ -731,7 +694,7 @@ validateUSGS <- function (usgsDF) {
   # its month has a complete set of data
   # (Months that are *incomplete* will appear in 'missingDF')
   usgsDF <- usgsDF |>
-    mutate(YEAR_MONTH = make_year_month_col(date = time)) |>
+    mutate(YEAR_MONTH = make_year_month_col(date = time, as.date = TRUE)) |>
     mutate(IS_COMPLETE_MONTH = YEAR_MONTH %notin% missingDF$YEAR_MONTH)
   
   
@@ -887,7 +850,7 @@ compareGageAndModel <- function (usgsDF, gagDF, dirPath, gageID, gagPath,
   
   gagDF |>
     writeOutput(paste0(newDir, "/", 
-                       gagPath |> str_remove("^.+[/\\\\]") |> 
+                       gagPath |> extract_filename() |> 
                          str_replace("\\.gag$", "_Processed.csv")),
                 quietly = TRUE)
   
@@ -1349,7 +1312,7 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
   
   
   # The selected 'xCol' column in 'streamDF' should be a "Date" type variable
-  if (is.null(class(streamDF[[xCol]])) || class(streamDF[[xCol]]) != "Date") {
+  if (is.null(class(streamDF[[xCol]])) || "Date" %notin% class(streamDF[[xCol]])) {
     
     paste0("Streamflow Dataset Column Type Issue\n\n",
            "To plot ", if_else(isDaily, "daily", "monthly"), " streamflow, ",

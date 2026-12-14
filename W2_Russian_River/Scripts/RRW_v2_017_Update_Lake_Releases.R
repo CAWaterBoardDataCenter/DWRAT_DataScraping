@@ -18,7 +18,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 source("W2_Russian_River/Scripts/HLP_014_Generate_Metorological_Dataset.R")
 source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
@@ -1077,6 +1076,11 @@ append_streamflow_forecasting <- function (cdecDF, startDate, endDate, dirPath, 
   # then for the streamflow data in 'cdecDF', 
   # incorporate forecasting for the rest of the modeled water year
   
+  # Data validation
+  validate_parameter(cdecDF, class = "data.frame",
+                     col.names = "DATE", col.types = "date",
+                     datetime.is.date = FALSE)
+  
   
   # 'forecastDates' should contain date components related to forecasting a water year
   # If it's NULL, use the precipitation forecast as a baseline for constructing 
@@ -1364,7 +1368,7 @@ fix_incomplete_forecast <- function (forecastDF, cdecDF, startDate, endDate,
   
   # Read in the file and validate it
   pastPrecip <- pastPrecipPath |>
-    getFile()
+    get_file()
   
   pastPrecip |>
     validateHistoricPrecipFile(pastPrecipPath,

@@ -24,7 +24,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W1_Watershed_Demand/Scripts/Shared_Functions_Demand.R")
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 
 
 #### Functions ####
@@ -161,7 +160,7 @@ mainProcedure <- function () {
     
     
     # Read in the streamflow output file from LSPC too
-    stream <- streamPaths[i] |> getFile()
+    stream <- streamPaths[i] |> get_file()
     
     
     # Get the path to the storage location for the DWRAT input files too
@@ -333,7 +332,7 @@ get_master_demand_table <- function (ws) {
   # read in a Master Demand Table (i.e., the final product of the demand workflow)
   
   return(ws[["MASTER_DEMAND_TABLE_CSV_PATH"]] |>
-           getFile())
+           get_file())
   
   # To Do: Validate MDT file
   
@@ -386,7 +385,7 @@ get_lspc_connectivity <- function (ws) {
   
   # Read in the matrix
   connMat <- ws[["CONNECTIVITY_MATRIX_SPREADSHEET_PATH"]] |> 
-    getFile(worksheet = ws[["CONNECTIVITY_MATRIX_WORKSHEET_NAME"]])
+    get_file(worksheet = ws[["CONNECTIVITY_MATRIX_WORKSHEET_NAME"]])
     
   
   # To Do: Validate connectivity matrix
