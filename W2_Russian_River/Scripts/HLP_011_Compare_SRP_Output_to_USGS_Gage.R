@@ -523,7 +523,7 @@ requestUSGS <- function (stationID, startDate, endDate,
   # Prepare the request URL first
   # (The "api_key" parameter will only be included if the user provided 
   #  a valid API key)
-  requestURL <- paste0("https://api.waterdata.usgs.gov/ogcapi/v0/",
+  requestURL <- paste0("https://api.waterdata.usgs.gov/ogcapi/v1/",
                        "collections/daily/items?",
                        "f=csv&lang=en-US",
                        if_else(is.na(apiKey), "", paste0("&api_key=", apiKey)),
@@ -532,7 +532,7 @@ requestUSGS <- function (stationID, startDate, endDate,
                        "&offset=", offset,  
                        "&datetime=", format(startDate, "%Y-%m-%d"), "T00:00:00Z",
                        URLencode("/", reserved = TRUE), 
-                       format(endDate, "%Y-%m-%d"), "T12%3A31%3A12Z",
+                       format(endDate, "%Y-%m-%d"), "T12:31:12Z",
                        "&monitoring_location_id=USGS-", stationID,
                        "&parameter_code=00060&statistic_id=00003")
   
