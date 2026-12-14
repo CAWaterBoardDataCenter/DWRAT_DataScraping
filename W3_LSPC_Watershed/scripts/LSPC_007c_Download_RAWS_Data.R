@@ -30,7 +30,8 @@ mainProcedure <- function () {
                   "read_all_lspc_project_control")
   
   
-  c("requestRAWS", "adjustScrapingBounds", "getDatasetBounds", "splitRequest") |>
+  c("requestRAWS", "adjustScrapingBounds", "getDatasetBounds", "splitRequest",
+    "extract_station_bounds_from_daily_summary", "extract_station_bounds_from_homepage") |>
     map(~ functionStealer("W2_Russian_River/Scripts/RRW_003_RAWS_HTTP_Scraper.R", .))
   
   

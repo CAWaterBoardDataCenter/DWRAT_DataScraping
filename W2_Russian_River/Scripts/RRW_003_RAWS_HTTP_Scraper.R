@@ -123,7 +123,7 @@ requestRAWS <- function (stationID, startDate, endDate, counter = 1, maxTries = 
   
   # The next step is to submit a POST request to the WRCC server
   req <- catch_warnings_and_errors(
-    POST(url = "https://wrcc-archive.dri.edu/cgi-bin/wea_dysimts2.pl",
+    POST(url = "https://wrcc-archive.dri.edu/wea/wea_dysimts2",
          body = list("stn" = stationID,
                      # Set the Start Date
                      "smon" = twoDigitText(month(adjDates[1])),
@@ -363,24 +363,41 @@ adjustScrapingBounds <- function (stationID, startDate, endDate) {
 
 
 
-getDatasetBounds <- function (stationID, counter = 1, maxRetries = 10) {
+getDatasetBounds <- function (stationID, counter = 1, maxRetries = 10,
+                              try.home.page = FALSE) {
   
   # For the RAWS station denoted by 'stationID', extract its start date 
   # and end date
   
-  # This is noted on the "Daily Time Series" webpage
+  # This is noted on the "Daily Summary" webpage
   
   # Towards the beginning of the page, 
   # there is a line that says "Earliest available data: [MONTH] [YEAR]"
   
-  # Use that to determine the start date
+  # Use that to determine the start date and end date
+  
+  # Alternatively, if 'try.home.page' is TRUE,
+  # try to use the default station page to obtain this information
   
   
-  # Start by scraping the contents of the page
-  pageURL <- paste0("https://wrcc.dri.edu/cgi-bin/wea_dysimts.pl?ca", 
-                    stationID)
+  # Start by scraping the contents of the RAWS page
+  
+  # If 'try.home.page' is FALSE, use the Daily Summary page
+  if (try.home.page == FALSE) {
+    
+    pageURL <- paste0("https://wrcc-archive.dri.edu/wea/wea_daysum?ca", 
+                      stationID)
+    
+  } else {
+    
+    # Otherwise, check the station homepage
+    pageURL <- paste0("https://wrcc-archive.dri.edu/wea/rawNAME?ca", 
+                      stationID)
+    
+  }
   
   
+  # Read in the HTML text as a vector of strings
   pageContent <- catch_warnings_and_errors(
     read_lines(pageURL)
   )
@@ -415,7 +432,8 @@ getDatasetBounds <- function (stationID, counter = 1, maxRetries = 10) {
       
       
       # Call this function again with 'counter' incremented by one
-      return(getDatasetBounds(stationID, counter = counter + 1))
+      return(getDatasetBounds(stationID, counter = counter + 1, 
+                              try.home.page = try.home.page))
       
     } else {
       
@@ -428,6 +446,67 @@ getDatasetBounds <- function (stationID, counter = 1, maxRetries = 10) {
     }
     
   }
+  
+  
+  # If the webpage was accessible, try to extract the station's 
+  # start and end dates from it
+  
+  # Depending on whether it was the Daily Summary page or the station home page,
+  # use a different function
+  if (try.home.page == FALSE) {
+    
+    stationBounds <- catch_warnings_and_errors({
+      pageContent |>
+        extract_station_bounds_from_daily_summary(stationID, pageURL)
+    })
+    
+  } else {
+    
+    stationBounds <- pageContent |>
+      extract_station_bounds_from_homepage(stationID, pageURL)
+    
+  }
+  
+  
+  # If an issue was encountered while checking the Daily Summary page,
+  # retry using the main station home page
+  if (caught_issue(stationBounds) && try.home.page == FALSE) {
+    
+    # Wait a bit
+    Sys.sleep(0.6)
+    
+    
+    # Notify the user
+    cat("\n\n")
+    cat("Couldn't get station metadata! Retrying with the station homepage instead!")
+    cat("\n\n")
+    
+    
+    # After that, call this function again with `try.home.page` set to TRUE
+    return(getDatasetBounds(stationID, counter, try.home.page = TRUE))
+    
+  }
+  
+  
+  # Otherwise, return 'stationBounds'
+  return(stationBounds)
+  
+  # (This should be a vector containing the start and end dates for the station's
+  #  available data)
+  
+}
+
+
+
+extract_station_bounds_from_daily_summary <- function (pageContent, stationID, pageURL) {
+  
+  # Given the HTML from the "Daily Summary" page for a RAWS station,
+  # extract the start and end dates for data collection at that station
+  
+  # Return a vector containing the start and end dates (as Date values)
+  
+  # Note: This metadata only contains a year and month, so the two Date values
+  #       will arbitrarily have a "day" value set to 1
   
   
   # Find the text that says "Earliest available data"
@@ -530,6 +609,202 @@ getDatasetBounds <- function (stationID, counter = 1, maxRetries = 10) {
   
   # Return a vector containing 'startDateString' and 'endDateString'
   return(c(startDateString, endDateString))
+  
+}
+
+
+
+extract_station_bounds_from_homepage <- function (pageContent, stationID, pageURL) {
+  
+  # Given the HTML from the main station page for a RAWS station,
+  # extract the start and end dates for data collection at that station
+  
+  # Return a vector containing the start and end dates (as Date values)
+  
+  # Note: This metadata only contains a year and month, so the two Date values
+  #       will arbitrarily have a "day" value set to 1
+  
+  
+  # The home page contains a table of years, with separate columns for each month
+  
+  # If the month appears in bold and red in this table, data is available 
+  # at this station
+  
+  # This function will identify which months have custom styling applied to them
+  # (making them red and bold)
+  
+  # That can be used to extract the minimum and maximum dates
+  
+  
+  # Before proceeding, make sure that "red" is still used to identify available data
+  pageContent |>
+    find_matches("Red(</.+>)? indicates some data available")
+  
+  # If the line with `find_matches` runs without errors, there is still a string
+  # in the HTML page that says "Red indicates some data available"
+  # 
+  # The portion of the regular expression string enclosed in parentheses is 
+  # the closing of an HTML tag
+  # 
+  # Styling is applied to the word "Red" to make it look similar to 
+  # month names that have available data
+  
+  
+  # Next, split out all HTML elements in 'pageContent'
+  # Split the text wherever the closing portion of an HTML tag is detected ("</")
+  # Then, do another split using the starting portion of a <td> tag
+  pageContent <- pageContent |>
+    str_split("</") |> unlist()
+  
+  # Note 1: `unlist` is needed after each `str_split` call to convert the resultant
+  #         list back into a character vector again
+  
+  
+  # This code separates the HTML page text into lines of individual HTML elements 
+  # (multiple elements can appear on the same line of text in an HTML document)
+  
+  
+  # After that, focus on a subset of 'pageContent'
+  
+  # Consider only <td> HTML elements that meet one of two criteria:
+  # The element should either (1) contain four digits (corresponding to a year)
+  # or (2) contain the color code for red
+  
+  # First get the indices in 'pageContent' where <td> elements are located
+  tdMatches <- pageContent |>
+    find_matches("<td>", ignore.case = TRUE, maxMatches = Inf)
+  
+  # (Ignore case when searching for matches)
+  
+  
+  # Then, get the indices of elements that contain years
+  yearMatches <- pageContent |>
+    find_matches(" [0-9]{4}", ignore.case = TRUE, maxMatches = Inf)
+  
+  # This regular expression looks for a space, and then a four-digit number
+  # Otherwise, the color codes like #ff0000 contain four digits in a row too,
+  # and they would appear in 'yearMatches' as well
+  
+  
+  # After that, get the indices of elements that contain #ff0000
+  redMatches <- pageContent |>
+    find_matches("#ff0000", ignore.case = TRUE, maxMatches = Inf)
+  
+  
+  # All three vectors contain the numeric indices that meet some of the criteria
+  # stated above
+  
+  # We want only <td> elements, AND they can be either years OR colored red
+  
+  # However, 'yearMatches' and 'redMatches' can reference HTML elements 
+  # that are not table data <td> elements
+  
+  # The solution for this is `intersect`
+  # This function gets the overlap between two vectors (i.e., the shared values)
+  
+  # We can use 'tdMatches' to restrict both 'yearMatches' and 'redMatches'
+  # to <td> elements only
+  
+  
+  # Thus, update 'yearMatches' and 'redMatches' to contain indices for 
+  # table elements only
+  yearMatches <- base::intersect(yearMatches, tdMatches)
+  
+  redMatches <- base::intersect(redMatches, tdMatches)
+  
+  
+  # Now, we have the information we need to get the start and end months
+  # for this station
+  
+  
+  # Initialize a tibble to contain month and year information for every 
+  # <td> element in 'redMatches'
+  redDF <- tibble(MONTH = pageContent[redMatches] |>
+                    str_remove("^.+>") |> trimws()) |>
+    mutate(YEAR = NA_real_, DATE = NA_Date_)
+  
+  # Each of the <td> elements identified by 'redMatches' was extracted from 'pageContent'
+  # Then, `str_remove` was applied to remove leftover HTML tag information from
+  # these strings
+  # After that, `trimws` was used to remove whitespace
+  # The final result was a vector of month abbreviations (like "Jan"), which 
+  # were then assigned to the "MONTH" column of this new tibble
+  
+  # These are all months that were colored red on the station's homepage
+  
+  
+  # The only missing component now is the years, and 'redMatches' and 'yearMatches'
+  # must be utilized together to get that information
+  
+  
+  # Iterate through each element in 'redMatches'
+  # Find the corresponding year using 'yearMatches' and record that in 'redDF' too
+  for (i in 1:length(redMatches)) {
+    
+    # Get the latest index in 'yearMatches' for years that appear BEFORE
+    # this current iteration's value for 'redMatches'
+    yearIndex <- yearMatches[yearMatches < redMatches[i]] |>
+      max()
+    
+    
+    # In the table on the station metadata page, a year appears before its list
+    # of months
+    
+    # Thus, for a given red-colored month, we consider only year values that 
+    # appear before it
+    
+    # But, the year that applies to this specific month is the one that is closest
+    # to it
+    
+    # `max` gets the largest index among these options, and that corresponding
+    # year is the one closest to this red-colored month
+    
+    
+    # Extract the year from the <td> element that corresponds to 'yearIndex'
+    # Save it in 'redDF'
+    redDF$YEAR[i] <- pageContent[yearIndex] |>
+      str_remove("^.+>") |>
+      trimws() |>
+      as.numeric()
+    
+    # This cleanup code is similar to what was used for "MONTH" in 'redDF'
+    
+    # Leftover text from HTML tags are removed and excess whitespace is trimmed
+    
+    # But, since these values are four-digit numbers, `as.numeric` is applied too
+    # in order to convert the years from character values to numbers
+    
+  }
+  
+  
+  # After the loop completes, 'redDF' contains all red-colored months and their
+  # corresponding years
+  
+  # The penultimate step is to combine these two columns into actual Date values
+  redDF <- redDF |>
+    mutate(DATE = paste0(MONTH, " 01 ", YEAR) |> as.Date(format = "%b %d %Y"))
+  
+  # "MONTH" and "YEAR" are concatenated, with "01" added as an arbitrary day 
+  # component, and the resultant string is converted into a Date value
+  
+  
+  # Make sure 'redDF' contains no NA values
+  # That would mean there was a problem with the procedure
+  error_if(anyNA(redDF),
+           paste0("Failed to Extract Month-Year Pairs from Station Home Page\n\n",
+                  "The script attempted to obtain data availability information ",
+                  "for Station \"", stationID, "\" from its main page. The webpage ",
+                  "\"", pageURL, "\" was expected to contain a table of months ",
+                  "and years, with bold, red-colored months indicating available ",
+                  "data. However, that procedure failed. Please investigate."))
+  
+  
+  # Return the minimum and maximum dates that appear in the "DATE" column
+  # These are the earliest and latest months with data available from this station
+  return(range(redDF$DATE))
+  
+  # (`range` will output a vector containing the smallest and largest date values
+  #  among the options in the "DATE" column of 'redDF')
   
 }
 
