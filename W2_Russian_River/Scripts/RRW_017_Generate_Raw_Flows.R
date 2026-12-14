@@ -583,7 +583,7 @@ processInqCSV <- function (inqDF) {
   
   # ft^3/s * 60 s/min * 60 min/hr * 24 hr/day * 1/43559.9 AF/ft^3
   inqDF <- inqDF |>
-    mutate(across(matches("[0-9]"), ~ . * 60 * 60 * 24 / 43559.9))
+    mutate(across(matches("[0-9]"), ~ convert_cfs_to_af(.) * 60 * 60 * 24))
   
   
   # After that, sum up the AF/day values by year and month
@@ -664,7 +664,7 @@ processGag <- function (gagList, reductionDF) {
   # Convert the units from ft^3/day to AF/day next
   # (There are 43,559.9 cubic feet in 1 acre-foot)
   gagDF <- gagDF |>
-    mutate(across(starts_with("GAG_"), ~ . / 43559.9))
+    mutate(across(starts_with("GAG_"), convert_cfs_to_af))
   
   
   # After that, define the sub-basin flow values using the GAG data

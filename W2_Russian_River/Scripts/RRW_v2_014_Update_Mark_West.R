@@ -168,7 +168,7 @@ integrate_streamflow <- function (datDF, flowDF) {
   # There are 35.3147 cubic feet in one cubic meter
   # ft^3 / s  *  1 m^3 / 35.3147 ft^3  =  m^3 / s
   flowDF <- flowDF |>
-    mutate(Flow = Flow / 35.3147)
+    mutate(Flow = convert_cfs_to_m3s(Flow)
   
   
   # Before proceeding, 

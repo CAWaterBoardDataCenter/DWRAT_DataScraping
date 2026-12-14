@@ -1024,7 +1024,7 @@ convert_climate_units <- function (climateDF, fieldNameVec,
       # Multiply by 25.4 mm/in
       
       climateDF <- climateDF |>
-        mutate(!! colName := get(colName) * 25.4)
+        mutate(!! colName := get(colName) |> convert_in_to_mm())
       
     } else {
       
@@ -1032,7 +1032,7 @@ convert_climate_units <- function (climateDF, fieldNameVec,
       # Multiply by 1 in / 25.4 mm
       
       climateDF <- climateDF |>
-        mutate(!! colName := get(colName) / 25.4)
+        mutate(!! colName := get(colName) |> convert_mm_to_in())
       
     }
     
@@ -1051,7 +1051,7 @@ convert_climate_units <- function (climateDF, fieldNameVec,
       # deg-C = 5/9 * (deg-F - 32)
       
       climateDF <- climateDF |>
-        mutate(!! colName := 5/9 * (get(colName) - 32))
+        mutate(!! colName := get(colName) |> convert_degF_to_degC())
       
     } else {
       
@@ -1059,7 +1059,7 @@ convert_climate_units <- function (climateDF, fieldNameVec,
       # deg-F = 9/5 * deg-C + 32
       
       climateDF <- climateDF |>
-        mutate(!! colName := 9/5 * get(colName) + 32)
+        mutate(!! colName := get(colName) |> convert_degC_to_degF())
       
     }
     

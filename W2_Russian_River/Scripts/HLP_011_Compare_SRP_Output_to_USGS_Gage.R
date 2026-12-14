@@ -783,8 +783,8 @@ compareGageAndModel <- function (usgsDF, gagDF, dirPath, gageID, gagPath,
   # After that, convert both "GAGE" and "MODEL" flows into acre-feet per day (AFD)
   # cfd * 1/43559.9 AF/ft^3 = AF/d
   dailyDF <- dailyDF |>
-    mutate(GAGE = GAGE / 43559.9,
-           MODEL = MODEL / 43559.9)
+    mutate(GAGE = convert_cfs_to_af(GAGE),
+           MODEL = convert_cfs_to_af(MODEL))
   
   
   # Prepare to generate plots and tables

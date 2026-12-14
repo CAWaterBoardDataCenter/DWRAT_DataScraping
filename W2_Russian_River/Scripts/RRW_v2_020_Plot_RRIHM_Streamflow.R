@@ -104,11 +104,11 @@ mainProcedure <- function () {
   # Also, their units should be inches, not millimeters
   # (1 in = 25.4 mm)
   prismDF <- prismDF |>
-    mutate(PRECIP = `ppt (mm)` / 25.4)
+    mutate(PRECIP = convert_mm_to_in(`ppt (mm)`))
   
   
   datDF <- datDF |>
-    mutate(PRECIP = PRECIP / 25.4)
+    mutate(PRECIP = convert_mm_to_in(PRECIP))
   
   
   cat("\tDone!\n\n")

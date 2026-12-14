@@ -84,11 +84,11 @@ mainProcedure <- function () {
   # Also, their units should be inches, not millimeters
   # (1 in = 25.4 mm)
   prismDF <- prismDF |>
-    mutate(PRECIP = `ppt (mm)` / 25.4)
+    mutate(PRECIP = convert_mm_to_in(`ppt (mm)`))
   
   
   datDF <- datDF |>
-    mutate(PRECIP = PRECIP / 25.4)
+    mutate(PRECIP = convert_mm_to_in(PRECIP))
   
   
   cat("\tDone!\n\n")
@@ -144,7 +144,7 @@ plotModelResults <- function (dirPath, outDF, prismDF, datDF,
   
   # ft^3/s * 60 s/min * 60 min/hr * 24 hr/day * 1/43559.9 AF/ft^3
   dailyDF <- outDF |>
-    mutate(FLOW = `sim (cfs)` * 60 * 60 * 24 / 43559.9,
+    mutate(FLOW = convert_cfs_to_af(`sim (cfs)`) * 60 * 60 * 24,
            DATE = paste0(Year, "-", mo, "-", day) |>
              as.Date(format = "%Y-%m-%d")) |>
     select(DATE, FLOW)

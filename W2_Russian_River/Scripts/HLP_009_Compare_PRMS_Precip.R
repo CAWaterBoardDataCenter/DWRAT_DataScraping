@@ -86,12 +86,12 @@ mainProcedure <- function () {
   # Also, their units should be inches, not millimeters
   # (1 in = 25.4 mm)
   pastPrecip <- pastPrecip |>
-    mutate(PRECIP = `ppt (mm)` / 25.4) |>
+    mutate(PRECIP = convert_mm_to_in(`ppt (mm)`)) |>
     rename(DATE = Date)
   
   
   datDF <- datDF |>
-    mutate(PRECIP = PRECIP / 25.4) |>
+    mutate(PRECIP = convert_mm_to_in(PRECIP)) |>
     rename(DATE = Date)
   
   
