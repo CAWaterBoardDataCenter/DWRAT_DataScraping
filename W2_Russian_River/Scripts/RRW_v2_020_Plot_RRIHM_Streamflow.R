@@ -53,12 +53,10 @@ mainProcedure <- function () {
   
   
   # Validate the contents of 'goDF'
-  # To do this, borrow the "validateGag" function from the Raw Flows script
-  functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", "validateGag")
-  
-  
   goDF <- goDF |>
-    validateGag(goPath, dirPath, "RRIHM")
+    validate_gag_or_go(goPath, dirPath, "RRIHM")
+  
+  # (This function will also add a "DATE" column to 'goDF')
   
   
   # Before proceeding, adjust 'goDF' to resemble PRMS .out2 files

@@ -105,7 +105,9 @@ mainProcedure <- function () {
   for (i in 1:length(gagList)) {
     
     gagList[[i]] <- read_gag(gagPaths[i]) |>
-      validateGag(gagPaths[i], dirPath)
+      validate_gag_or_go(gagPaths[i], dirPath, "SRP")
+    
+    # `validate_gag_or_go` will add a "DATE" column to the resultant data frame
     
   }
   
@@ -328,126 +330,6 @@ validateSubCSV <- function (subDF, subPath, dirPath, type = "inq", nsub = 22) {
   
   # Return 'subDF' after that
   return(subDF)
-  
-}
-
-
-
-validateGag <- function (gagDF, gagPath, dirPath, model = "SRP") {
-  
-  # Check the GAG / GO output file of SRP or similar models
-  
-  # It should contain simulated hydrological flows
-  
-  
-  # First, confirm that 'gagDF' contains "Time" and "Flow" columns
-  requiredCols <- c("Time", "Flow")
-  
-  
-  # Check for the exact column names too
-  if (!all(requiredCols %in% names(gagDF))) {
-    
-    missingColumns <- which(!(requiredCols %in% names(gagDF)))
-    
-    paste0("Missing Columns in ", model, " GAG/GO File\n\n",
-           "The ", model, " output file (\"", gagPath, "\") should have several ",
-           "specific columns (", vec2QuotedStr(requiredCols), "). However, ",
-           "this is not the case (missing ", 
-           vec2QuotedStr(requiredCols[missingColumns]), 
-           "). Please investigate the file and `read_gag`.") |>
-      errWrap() |>
-      stop()
-    
-  }
-  
-  
-  # Confirm that the "Time" and "Flow" columns are numeric
-  if (!all(map_lgl(gagDF[requiredCols], is.numeric))) {
-    
-    # Identify the non-numeric columns
-    nonNumCols <- which(!map_lgl(gagDF[requiredCols], is.numeric))
-    
-    
-    # Use 'nonNumCols' in the error message
-    paste0(model, " GAG/GO File - Column Type Issue\n\n",
-           "The ", model, " output file (\"", gagPath, "\") should have several ",
-           "specific columns (", vec2QuotedStr(requiredCols), "). These ",
-           "columns should all have numeric values. However, that is not the ",
-           "case for all columns (", 
-           vec2QuotedStr(requiredCols[nonNumCols]), 
-           "). Please investigate the file and `read_gag`.") |>
-      errWrap() |>
-      stop()
-    
-  }
-  
-  
-  # Confirm that 'gagDF' contains data from the start of the SRP run to the end 
-  # of the modeled water year
-  
-  # "metadata.csv" contains this information
-  reqCols <- c("MODEL_START" = paste0(model, "_MODEL_START_DATE"),
-               "MODEL_END" = paste0(model, "_MODEL_END_DATE"))
-  
-  # Read in the required columns (while making sure that the fields are dates)
-  metaDF <- dirPath |>
-    get_column_from_metadata(reqCols) |>
-    mutate(MODEL_START = as.Date(MODEL_START, format = "%m/%d/%Y"),
-           MODEL_END = as.Date(MODEL_END, format = "%m/%d/%Y"))
-  
-  # Note: By giving names to the elements in 'reqCols', 
-  #       `get_column_from_metadata` automatically renamed those fields
-  #       to ""MODEL_START" and "MODEL_END" before returning them
-  
-  
-  # Confirm that every date between "MODEL_START" and "MODEL_END" 
-  # is present in 'gagDF'
-  dateSeq <- seq(from = metaDF$MODEL_START[1],
-                 to = metaDF$MODEL_END[1],
-                 by = "days")
-  
-  
-  # The main issue is that 'gagDF' does not have a date column
-  # "Time" is just a count from the start date
-  
-  # Verify then that the length of 'dateSeq' equals the number of
-  # rows in 'gagDF'
-  if (length(dateSeq) != nrow(gagDF)) {
-    
-    paste0(model, " GAG/GO File - Missing Data Issue\n\n",
-           "The ", model, " GAG/GO files should contain daily flow values (in cfs). ",
-           "However, this file contains ", nrow(gagDF), " records when ",
-           length(dateSeq), " are expected. Please investigate the file (",
-           vec2QuotedStr(gagPath), ").") |>
-      errWrap() |>
-      stop()
-    
-  }
-  
-  
-  # If there are no missing dates, add 'dateSeq' to 'gagDF'
-  # (This will be easier to work with than "Time")
-  gagDF <- gagDF |>
-    arrange(Time) |>
-    mutate(DATE = dateSeq)
-  
-  
-  # As a final check, ensure no values are "NA" in 'gagDF'
-  if (anyNA(gagDF)) {
-    
-    paste0(model, " GAG/GO File - Missing Data Issue\n\n",
-           "The ", model, " GAG/GO files should contain daily flow values (in cfs). ",
-           "However, this file contains missing elements where values are ",
-           "expected. Please investigate the file (",
-           vec2QuotedStr(gagPath), ") and `read_gag`.") |>
-      errWrap() |>
-      stop()
-    
-  }
-  
-  
-  # Return 'gagDF' after that
-  return(gagDF)
   
 }
 

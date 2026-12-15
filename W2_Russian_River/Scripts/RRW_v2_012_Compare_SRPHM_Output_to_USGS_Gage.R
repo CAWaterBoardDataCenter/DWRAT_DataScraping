@@ -65,14 +65,10 @@ mainProcedure <- function (gageID = "11466800") {
   
   
   # Validate the contents of 'gagDF'
-  # To do this, borrow the "validateGag" function from the Raw Flows script
-  functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", "validateGag")
-  
-  
   gagDF <- gagDF |>
-    validateGag(gagPath, dirPath, "SRPHM")
+    validate_gag_or_go(gagPath, dirPath, "SRPHM")
   
-  # NOTE: `validateGag` will also add a "DATE" column to the file
+  # NOTE: `validate_gag_or_go` will also add a "DATE" column to the file
   
   
   # Gather precipitation data next
