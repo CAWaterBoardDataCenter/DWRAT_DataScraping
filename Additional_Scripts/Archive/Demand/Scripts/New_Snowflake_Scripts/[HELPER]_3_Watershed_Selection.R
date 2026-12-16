@@ -70,7 +70,7 @@ if (grepl("GIS_Manual_Review_Assistant", getwd())) {
 
 
 # Read in "Snowflake_Watershed_Demand_Dataset_Paths.xlsx" 
-"Program Watersheds/4. Demand Data Tracking/Snowflake_Watershed_Demand_Dataset_Paths.xlsx" %>%
+"Snowflake_Watershed_Demand_Dataset_Paths.xlsx" %>%
   makeSharePointPath() %>%
   fileRead("read_xlsx") -> wsSpreadsheet
 

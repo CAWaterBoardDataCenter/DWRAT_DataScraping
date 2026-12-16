@@ -27,7 +27,7 @@ source("../Demand/Scripts/Shared_Functions_Demand.R")
 # Import the SRP Dat file used for the 3/14/2024 model run from SDA SharePoint folder 
   # Documents\DWRAT\SDU_Runs\Hydrology\2024-03-14
 
-Dat_SRP_Path = makeSharePointPath(filePathFragment = "DWRAT\\SDU_Runs\\Hydrology\\2024-03-14\\Dat_SRP_Final_Forecast_2024-03-19.dat")
+Dat_SRP_Path = makeSharePointPath(filePathFragment = "Dat_SRP_Final_Forecast_2024-03-19.dat")
 
 # Manipulate the Dat SRP File----
 # Read the data as a single column
@@ -44,7 +44,7 @@ Dat_SRP_Body <- as.data.frame(do.call(rbind, Dat_SRP_Body))
 Dat_SRP_Body$V13 = NULL #Drop the 13th column
 
 #Import Dat SRP Field Names
-Dat_SRP_Fields_Path = makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT SRP Blueprints\\Dat_SRP_FieldNames.csv")
+Dat_SRP_Fields_Path = makeSharePointPath("Dat_SRP_FieldNames.csv")
 Dat_SRP_Fields = read.csv(file = Dat_SRP_Fields_Path, header = F) %>% unlist()
 
 #Set the column names of Dat_SRP_Body to the values in Dat_SRP_Fields
@@ -69,12 +69,12 @@ colnames(Dat_SRP_Body) = Dat_SRP_Fields
 ## Create the DAT SRP SPI Forecast file----
 SPI_WY_2023_2024 = Dat_SRP_Body %>% filter(Date >= "2024-04-01" & Date <= "2024-09-30")
 
-write.csv(x = SPI_WY_2023_2024, file = paste0(makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT SRP Blueprints\\"), 
+write.csv(x = SPI_WY_2023_2024, file = paste0(makeSharePointPath("DAT SRP Blueprints\\"), 
                                               "SPI_SRP_WY_2023_2024.csv"), row.names = FALSE)
 
 ## Create the Pre-2023 WY DAT SRP file----
 DAT_SRP_1947_to_WY2023 = Dat_SRP_Body %>% filter(Date >= "1947-10-01" & Date <= "2023-09-30")
 
-write.csv(x = DAT_SRP_1947_to_WY2023, file = paste0(makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT SRP Blueprints\\"), 
+write.csv(x = DAT_SRP_1947_to_WY2023, file = paste0(makeSharePointPath("DAT SRP Blueprints\\"), 
                                                     "DAT_SRP_1947_to_WY2023.csv"), row.names = F)
 

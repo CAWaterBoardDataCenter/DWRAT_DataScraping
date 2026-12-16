@@ -131,7 +131,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -376,7 +375,7 @@ modelPartialPrecip <- function (prismPath, analysisYear = NULL) {
   
   
   # Parse the PRISM file as a data frame
-  prismDF <- getFile(prismPath)
+  prismDF <- get_file(prismPath)
   
   
   # Prepare a subset of 'prismDF' for analysis of the precipitation data
@@ -651,7 +650,7 @@ linAnalysis <- function (summaryDF, analysisYear, partialColumns, prismPath) {
        SOURCE_FILE = data.frame("SOURCE" = prismPath),
        RANDOM_SEED = data.frame("RANDOM_SEED" = seedVal)) |>
     writeOutput(paste0("W2_Russian_River/Output/",
-                       prismPath |> str_remove("^.+[/\\\\]") |>
+                       prismPath |> extract_filename() |>
                          str_remove("_Domain.+$"),
                        "_Precip_Lin_Regression.xlsx"))
   
@@ -749,7 +748,7 @@ modelAndTest <- function (caliDF, valiDF, xVarName, summaryDF, prismPath) {
   
   # Define its filename
   fileName <- paste0("W2_Russian_River/Output/",
-                     prismPath |> str_remove("^.+[/\\\\]") |>
+                     prismPath |> extract_filename() |>
                        str_remove("_Domain.+$"),
                      "_Total_Precip_vs_",
                      xVarName |> str_remove("_MM"), 
@@ -795,7 +794,7 @@ modelAndTest <- function (caliDF, valiDF, xVarName, summaryDF, prismPath) {
   # Save it to a file as well
   # First set the filename
   fileName <- paste0("W2_Russian_River/Output/",
-                     prismPath |> str_remove("^.+[/\\\\]") |>
+                     prismPath |> extract_filename() |>
                        str_remove("_Domain.+$"),
                      "_Total_Precip_(Actual_vs_Predicted)_",
                      xVarName |> str_remove("PARTIAL_PRECIP_MM"), 

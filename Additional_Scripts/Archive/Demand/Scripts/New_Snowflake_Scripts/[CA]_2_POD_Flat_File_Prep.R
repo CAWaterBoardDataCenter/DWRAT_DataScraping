@@ -23,7 +23,7 @@ print("Starting '[CA]_2_POD_Flat_File_Prep.R'...")
 
 
 # Read in the POD flat file
-Flat_File_PODs <- makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/eWRIMS Flat File POD/") %>%
+Flat_File_PODs <- makeSharePointPath("eWRIMS Flat File POD/") %>%
   list.files(full.names = TRUE) %>%
   sort() %>% tail(1) %>%
   fileRead("read.csv")
@@ -182,8 +182,8 @@ Flat_File_eWRIMS <- Flat_File_eWRIMS %>%
 #######################################USE THIS FILE FOR THE GIS STEP##########################################################################################################################################################################
 ####Check your output file
 write_csv(Flat_File_eWRIMS, 
-          makeSharePointPath(paste0("Program Watersheds/7. Snowflake Demand Data Downloads/eWRIMS Flat File POD Subset/",
-                                    makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/eWRIMS Flat File POD/") %>% 
+          makeSharePointPath(paste0("eWRIMS Flat File POD Subset/",
+                                    makeSharePointPath("eWRIMS Flat File POD/") %>% 
                                       list.files() %>% sort() %>% tail(1) %>% 
                                       str_replace("ewrims_flat_file_pod", "Flat_File_eWRIMS"))))
 

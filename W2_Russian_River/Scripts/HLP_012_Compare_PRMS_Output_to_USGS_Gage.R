@@ -21,7 +21,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -57,7 +56,7 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   
   
   # Read in the CSV file
-  subDF <- getFile(subPath, trim_ws = TRUE)
+  subDF <- get_file(subPath, trim_ws = TRUE)
   
   
   # Validate the contents of 'subDF'
@@ -142,7 +141,7 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
     # Notify the user
     cat("\n\n")
     paste0("No streamflow data is available at Station ", gageID, " between ",
-           min(gagDF$DATE), " and ", max(gagDF$DATE)) |>
+           min(subDF$DATE), " and ", max(subDF$DATE)) |>
       col_red() |>
       cat()
     cat("\n\n")

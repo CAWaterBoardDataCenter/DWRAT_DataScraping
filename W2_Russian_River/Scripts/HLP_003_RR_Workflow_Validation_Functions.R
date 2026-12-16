@@ -9,11 +9,6 @@
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 validateStationInputFile <- function (stationDF, sourceField, dataSource) {
@@ -916,14 +911,13 @@ validateInputDAT <- function (datFile, sourcePath, model, modelCols,
   
   # Next, get the start and end dates of the DAT file
   datRange <- datFile |>
-    select(DATE) |>
-    filter(DATE == min(DATE) | DATE == max(DATE)) |>
-    arrange(DATE)
+    pull(DATE) |>
+    range()
   
   
   # Make sure there are no missing dates in 'datFile'
-  expectedDates <- seq(from = datRange$DATE[1],
-                       to = datRange$DATE[2],
+  expectedDates <- seq(from = datRange[1],
+                       to = datRange[2],
                        by = "days")
   
   
@@ -1109,8 +1103,7 @@ validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
            vec2QuotedStr(expectedCols[!(expectedCols %in% names(datDF))]), 
            "). Please investigate this file.\n\n", 
            "(This error occurred for \"", datPath, "\")") |>
-      errWrap() |>
-      stop()
+      stop_script()
     
   }
   
@@ -1130,8 +1123,7 @@ validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
            "\"NA\" values. Please check the entries noted above and investigate ",
            "the file.\n\n", 
            "(This error occurred for \"", datPath, "\")") |>
-      errWrap() |>
-      stop()
+      stop_script()
     
   }
   
@@ -1147,6 +1139,7 @@ validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
   
   # The "Time" column should contain integers that increment from 0 onwards
   # The final number should be one less than the total number of rows in 'datDF'
+  # (e.g., if 'datDF' contains 100 rows, the "Time" column should go from 0 to 99)
   if (!all(0:(nrow(datDF) - 1) == datDF[["Time"]]) ||
       !is.numeric(datDF[["Time"]])) {
     
@@ -1156,8 +1149,7 @@ validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
            "be numeric too. However, this was not the case. Please investigate ",
            "the file.\n\n", 
            "(This error occurred for \"", datPath, "\")") |>
-      errWrap() |>
-      stop()
+      stop_script()
     
   }
   
@@ -1170,10 +1162,24 @@ validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
            "non-negative flow volumes (in m^3/s). However, this was not the ",
            "case. Please investigate.\n\n", 
            "(This error occurred for \"", datPath, "\")") |>
-      errWrap() |>
-      stop()
+      stop_script()
     
   }
+  
+  
+  # The "DATE" column should go from 1990-01-01 to 2099-12-31
+  if (min(datDF[["DATE"]]) != "1990-01-01" ||
+      max(datDF[["DATE"]]) != "2099-12-31") {
+    
+    paste0("DAT File - Date Column Issue\n\n",
+           "The dates in the ", datName, " DAT file should extend from January 1, ",
+           "1990 to December 31, 2099 (1990-01-01 to 2099-12-31). However, that ",
+           "was not the case. Please investigate.\n\n", 
+           "(This error occurred for \"", datPath, "\")") |>
+      stop_script()
+    
+  }
+  
   
   
   # If there are no issues, return 'datDF'
@@ -1200,7 +1206,11 @@ validateHistoricPrecipFile <- function (precipDF, sourcePath, wyStart) {
   
   
   # First, confirm that both expected columns are present
-  expectedCols <- c("Date", "ppt (mm)")
+  expectedCols <- c("Date" = "Date", "numeric" = "ppt (mm)")
+  
+  # (This is a named vector where the actual character elements are 
+  #  the expected column names and the name assignments are the expected class 
+  #  types of the columns)
   
   
   if (!all(expectedCols %in% names(precipDF))) {
@@ -1239,6 +1249,12 @@ validateHistoricPrecipFile <- function (precipDF, sourcePath, wyStart) {
       stop()
     
   }
+  
+  
+  # Confirm the typing of the columns in 'precipDF'
+  validate_parameter(precipDF, class = "data.frame",
+                     col.names = expectedCols, col.types = names(expectedCols),
+                     datetime.is.date = FALSE)
   
   
   # After that, check for missing dates in 'precipDF'
@@ -1574,7 +1590,8 @@ list_model_components <- function (model) {
                     EXE = NULL,
                     NAM = NULL,
                     DAT_LOC = NULL,
-                    OUT_LOC = NULL)
+                    OUT_LOC = NULL,
+                    OUT_LOC_2 = NULL)
   
   
   # Based on the value of 'model', return a different set of relative file paths
@@ -1605,6 +1622,7 @@ list_model_components <- function (model) {
     modelList$NAM <- "windows/rr_tr.nam"
     modelList$DAT_LOC <- "prms/input"
     modelList$OUT_LOC <- "prms/output"
+    modelList$OUT_LOC_2 <- "modflow/output"
     
   } else if (model == "SRPHM") {
     
@@ -1613,8 +1631,9 @@ list_model_components <- function (model) {
     modelList$BATCH <- "run_SRPHM_spinup.bat"
     modelList$EXE <- "bin/gsflow.exe"
     modelList$NAM <- "SRPHM_spinup.nam"
-    modelList$DAT_LOC <- ""
+    modelList$DAT_LOC <- "external_files"
     modelList$OUT_LOC <- "output"
+    modelList$OUT_LOC_2 <- ""
     
   } else {
     
@@ -1663,7 +1682,7 @@ list_model_outputs <- function (model, modelPath, includeScriptGeneratedOutput =
       
       outFiles <- c(outFiles, 
                     paste0(list_model_components(model)[["OUT_LOC"]], 
-                           "/PRMS_Console_Output.txt"))
+                           "/", model, "_Console_Output.txt"))
       
     }
     
@@ -1690,7 +1709,41 @@ list_model_outputs <- function (model, modelPath, includeScriptGeneratedOutput =
     
   } else if (model == "RRIHM") {
     
-    stop("Unfinished")
+    # RRIHM has two different output folders
+    # (under "modflow" and "prms")
+    
+    
+    outFiles <- c("gsflow.csv",
+                  "rr_budget.out2",
+                  "RR_gsflow.out",
+                  "RR_RRIHM_Output_sub_cfs.csv",
+                  "RR_RRIHM_Output_sub_inq.csv") |>
+      paste0(list_model_components(model)[["OUT_LOC"]], "/", ... = _)
+    
+    
+    outFiles <- c(outFiles,
+                  c(paste0("subbasin_", 1:22, ".go"),
+                    "sonoma_lake_bdg.lak.out",
+                    "mendo_lake_bdg.lak.out",
+                    "lake_1_outflow_seg_446.out",
+                    "lake_1_outflow_seg_447.out",
+                    "lake_2_outflow_seg_448.out",
+                    "lake_2_outflow_seg_449.out",
+                    paste0("lake_", c(3:7, 9:10), "_inflow.out"),
+                    "mendo_inflow_seg64_rch3.out",
+                    "mendo_inflow_seg70_rch9.out")  |>
+                    paste0(list_model_components(model)[["OUT_LOC_2"]], "/", ... = _))
+    
+    
+    # If 'includeScriptGeneratedOutput' is TRUE, include the console output 
+    # text file generated by a script in this workflow
+    if (includeScriptGeneratedOutput) {
+      
+      outFiles <- c(outFiles, 
+                    paste0(list_model_components(model)[["OUT_LOC"]], 
+                           "/", model, "_Console_Output.txt"))
+      
+    }
     
   } else if (model == "SRPHM") {
     
@@ -1719,7 +1772,9 @@ list_model_outputs <- function (model, modelPath, includeScriptGeneratedOutput =
     
     
     # "gsflow.log" is an important file too, but it is in the root directory
-    outFiles <- c(outFiles, "gsflow.log")
+    outFiles <- c(outFiles, 
+                  c("gsflow.log") |>
+                    paste0(list_model_components(model)[["OUT_LOC_2"]], "/", ... = _))
     
   } else {
     

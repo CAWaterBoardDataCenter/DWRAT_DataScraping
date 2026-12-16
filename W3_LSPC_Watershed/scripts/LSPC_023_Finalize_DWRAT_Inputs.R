@@ -24,7 +24,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W1_Watershed_Demand/Scripts/Shared_Functions_Demand.R")
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 
 
 #### Functions ####
@@ -77,16 +76,16 @@ mainProcedure <- function () {
   # Using 'demandPaths', 
   # obtain the master demand tables, catchment layers, and connectivity matrices 
   # for each watershed
-  demandPaths |>
-    apply(1, get_master_demand_table)
-  
-  
-  demandPaths |>
-    apply(1, get_lspc_catchments)
-  
-  
-  demandPaths |>
-    apply(1, get_lspc_connectivity)
+  for (i in 1:nrow(controlDF)) {
+    
+    # Read and validate, but do not store the result
+    demandPaths[i, ] |> get_master_demand_table()
+    
+    demandPaths[i, ] |> get_lspc_catchments()
+    
+    demandPaths[i, ] |> get_lspc_connectivity()
+    
+  }
   
   # For each project watershed, the required files are read in and validated
   
@@ -161,7 +160,7 @@ mainProcedure <- function () {
     
     
     # Read in the streamflow output file from LSPC too
-    stream <- streamPaths[i] |> getFile()
+    stream <- streamPaths[i] |> get_file()
     
     
     # Get the path to the storage location for the DWRAT input files too
@@ -333,7 +332,7 @@ get_master_demand_table <- function (ws) {
   # read in a Master Demand Table (i.e., the final product of the demand workflow)
   
   return(ws[["MASTER_DEMAND_TABLE_CSV_PATH"]] |>
-           getFile())
+           get_file())
   
   # To Do: Validate MDT file
   
@@ -386,7 +385,7 @@ get_lspc_connectivity <- function (ws) {
   
   # Read in the matrix
   connMat <- ws[["CONNECTIVITY_MATRIX_SPREADSHEET_PATH"]] |> 
-    getFile(worksheet = ws[["CONNECTIVITY_MATRIX_WORKSHEET_NAME"]])
+    get_file(worksheet = ws[["CONNECTIVITY_MATRIX_WORKSHEET_NAME"]])
     
   
   # To Do: Validate connectivity matrix
@@ -581,7 +580,7 @@ prep_dwrat_files_huc12 <- function (stream, mdt, catchments, connMat, writePath,
   
   # Use these variables to generate the required input files for DWRAT
   generate_dwrat_inputs(stream, mdt, catchments, connMat, writePath, huc12,
-                        lastCatch, dwratConn)
+                        catchLink, lastCatch, dwratConn)
   
   
   # Return nothing
@@ -1427,6 +1426,14 @@ generate_dwrat_inputs <- function (stream, mdt, catchments, connMat, writePath,
     writeOutput(paste0(writePath, "/generated_basins.csv"))
   
   
+  # For debugging purposes, include 'catchLink' and 'lastCatch' as supplemental CSV files
+  catchLink |>
+    writeOutput(paste0(writePath, "/DWRAT_Subwatershed_Catchment_Link.csv"))
+  
+  lastCatch |>
+    writeOutput(paste0(writePath, "/DWRAT_Subwatershed_Last_Catchment.csv"))
+    
+  
   # Return nothing
   return(invisible(NULL))
   
@@ -1699,7 +1706,7 @@ get_basins_in_path <- function (endBasin, basinsDF) {
 
 
 create_dummy_row <- function (mdt, subwatershed, flows_to, 
-                              isRiparian = TRUE, demandVal = 1E-10) {
+                              isRiparian = TRUE, demandVal = 1E-7) {
   
   # Create a fake appropriative or riparian record that will be appended in 'mdt'
   

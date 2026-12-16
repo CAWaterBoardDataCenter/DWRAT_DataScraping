@@ -17,6 +17,9 @@
 }
 \details{
 ...
+
+If 'colNames' is a named vector, the columns extracted from the metadata file
+will be renamed to match those names
 }
 \examples{
 \dontrun{

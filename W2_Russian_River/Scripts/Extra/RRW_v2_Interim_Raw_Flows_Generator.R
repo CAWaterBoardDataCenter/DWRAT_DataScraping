@@ -10,9 +10,9 @@ base::remove(list = ls())
 
 # Please specify the folders where the RRIHM and SRPHM output files are stored
 
-prmsOutDir <- "C:/Users/aprashar/Water Boards/Supply and Demand Assessment - Documents/SOPs + Documentation/4. Hydro Models/RRIHM Model_Testing/Model_Outputs/FCorella/060826_rrihm_final_run/modflow/subbasin outputs"
+prmsOutDir <- "subbasin outputs"
 
-srpOutDir <- "C:/Users/aprashar/Water Boards/Supply and Demand Assessment - Documents/SOPs + Documentation/4. Hydro Models/SRPHM Model_Testing/Outputs/FCorella/FCorella_model_start_10-01-20_060326/modflow"
+srpOutDir <- "modflow"
 
 
 # Make sure the starting date of the files is specified correctly too
@@ -48,7 +48,6 @@ require(jsonlite)
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -446,7 +445,7 @@ getBasinConnectivity <- function () {
   
   # Read in the sub-basin file and apply the validation function too
   connDF <- basinPath |>
-    getFile() |>
+    get_file() |>
     validateBasins(basinPath)
   
   

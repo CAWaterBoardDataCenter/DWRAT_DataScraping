@@ -18,8 +18,7 @@
 #' 
 #' These three parameters help construct the planned destination path for the 
 #' input file. Using [extract_filename()], the final piece is pulled from 
-#' `inputPath`. After that, `copyFile` (a function still contained within 
-#' the "Shared_Scripts" folder) is called to perform the file copy procedure.
+#' `inputPath`. After that, [copyFile()] is called to perform the file copy procedure.
 #' 
 #' Please note that the function is vectorized, so `inputPath` can contain one or
 #' more filepaths. The destination folder will be the same in all cases. 
@@ -150,7 +149,7 @@ get_archive_path <- function (startDate, endDate, dir, nameStr = "Archive_Locati
   
   
   # Read in the text file to get the path to the actual folder
-  dirPath <- getFile(folderFilePath, fileType = "OTHER")[1]
+  dirPath <- get_file(folderFilePath, fileType = "OTHER")[1]
   
   
   # Make sure the username matches (if "C:/Users/..." is detected)
@@ -259,6 +258,10 @@ get_archive_path <- function (startDate, endDate, dir, nameStr = "Archive_Locati
 #' @details
 #' ...
 #' 
+#' If 'colNames' is a named vector, the columns extracted from the metadata file
+#' will be renamed to match those names
+#' 
+#' 
 #' @usage ...
 #' 
 #' @param ... ...
@@ -285,7 +288,7 @@ get_column_from_metadata <- function (dirPath, colNames, filename = "metadata.cs
   # First, read in the metadata file
   metaDF <- paste0(dirPath, "/", filename) |>
     normalizePath(mustWork = FALSE) |>
-    getFile(delim = ",")
+    get_file(delim = ",")
   
   
   # Confirm that the desired columns are in 'metaDF'

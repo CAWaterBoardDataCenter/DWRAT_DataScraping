@@ -59,8 +59,8 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
+source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
 
 #### Functions ####
@@ -76,9 +76,7 @@ mainProcedure <- function (predictWY = TRUE) {
   
   
   # Import functions from the PRMS counterpart script
-  c("predictCurrentWY", "spiPrediction", "similarWYPrediction", "importLinModels",
-    "similarWY_findWY", "similarWY_appendDAT", "validate_num_stations",
-    "updateMetadata_DAT") |>
+  c("validate_num_stations", "update_batch_file") |>
     map(~ functionStealer("W2_Russian_River/Scripts/RRW_009_Finalize_PRMS_Input.R", .))
   
   
@@ -118,7 +116,7 @@ mainProcedure <- function (predictWY = TRUE) {
     getDelim(",")
   
   
-  primaryDAT <- getFile(filePaths$MAIN_DAT[1], delim = ",")
+  primaryDAT <- get_file(filePaths$MAIN_DAT[1], delim = ",")
   
   
   # Validate the primary DAT file next
@@ -159,10 +157,10 @@ mainProcedure <- function (predictWY = TRUE) {
                "the current water year...\n"))
     
     
-    mergedDAT <- predictCurrentWY(mergedDAT,
-                                  startDate, endDate, "SRP", 
-                                  names(meteorDF)[names(meteorDF) != "DATE"],
-                                  dirPath, filePaths$MAIN_DAT[1])
+    mergedDAT <- predict_current_WY(mergedDAT,
+                                    startDate, endDate, "SRP", 
+                                    names(meteorDF)[names(meteorDF) != "DATE"],
+                                    dirPath, filePaths$MAIN_DAT[1])
     
     
     cat("\tDone!\n\n")
@@ -172,10 +170,10 @@ mainProcedure <- function (predictWY = TRUE) {
     # update metadata in the hydrology folder
   } else {
     
-    updateMetadata_DAT(dirPath, datStartDate = min(mergedDAT$DATE),
-                       modelEndDate = endDate, 
-                       predictionMethod = NA_character_, filePaths$MAIN_DAT[1],
-                       model = "SRP")
+    update_metadata_DAT(dirPath, datStartDate = min(mergedDAT$DATE),
+                        modelEndDate = endDate, 
+                        predictionMethod = NA_character_, filePaths$MAIN_DAT[1],
+                        model = "SRP")
     
   }
   
@@ -198,7 +196,7 @@ mainProcedure <- function (predictWY = TRUE) {
   
   
   # Archive the historic DAT file too
-  copy_file_to_archive(filePaths$MAIN_DAT, dirPath, "PRMS")
+  copy_file_to_archive(filePaths$MAIN_DAT, dirPath, "SRP")
   
   
   cat("\tDone!\n\n")
@@ -216,15 +214,18 @@ mainProcedure <- function (predictWY = TRUE) {
 
 
 outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath, 
-                       predictWY, quietly = FALSE) {
+                       predictWY, model = "SRP", quietly = FALSE) {
   
   # Write 'mergedDAT' to two folders:
   #  (1) In the hydrology directory, store the file under "SRP > Input"
   #  (2) In the copied SRP model files, under "SRPHM_update_ag" 
   
+  # For similar models, instead of "SRP" and "SRPHM_update_ag", 
+  # the equivalent locations are used
+  
   
   # The final filename of 'mergedDAT' will contain 'startDate' and 'endDate'
-  datName <- paste0("DAT_SRP_", startDate, "_", endDate, ".dat")
+  datName <- paste0("DAT_", model, "_", startDate, "_", endDate, ".dat")
   
   
   # 'datName' will appear in the hydrology folder only
@@ -240,7 +241,7 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath,
   
   # Write 'finalDAT' to the hydrology folder first
   finalDAT |>
-    writeOutput(paste0(dirPath, "/SRP/Input/", datName) |> 
+    writeOutput(paste0(dirPath, "/", model, "/Input/", datName) |> 
                   normalizePath(mustWork = FALSE),
                 writeFunction = "write_lines", quietly = quietly)
   
@@ -248,7 +249,9 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath,
   # Write 'finalDAT' to the SRP model folder next
   # The name will be fixed as "RR_SRP_Input.dat" for ease of modeling automation
   finalDAT |>
-    writeOutput(paste0(srpPath, "/", genericName) |> 
+    writeOutput(paste0(srpPath, "/", 
+                       list_model_components(model)[["DAT_LOC"]], "/", 
+                       genericName) |> 
                   normalizePath(mustWork = FALSE),
                 writeFunction = "write_lines", quietly = quietly)
   
@@ -259,13 +262,14 @@ outputDAT <- function (mergedDAT, startDate, endDate, dirPath, srpPath,
   updateControlFileSRP(dirPath, srpPath, genericName, endDate, predictWY)
   
   
-  # Update the SRP batch file
-  updateBatchFileSRP(srpPath)
+  # Update the SRP batch file after that
+  update_batch_file(srpPath, model)
   
   
   # Finally, add metadata containing 'datName'
   updateMetadataCSV(dirPath,
-                    list("SRP_FINAL_DAT_FILE_NAME" = datName))
+                    list(datName) |> 
+                      set_names(paste0(model, "_FINAL_DAT_FILE_NAME")))
   
   
   # Return nothing
@@ -388,7 +392,7 @@ updateControlFileSRP <- function (dirPath, srpPath, datName, endDate,
   
   
   srpControl <- controlPath |>
-    getFile(fileType = "OTHER")
+    get_file(fileType = "OTHER")
   
   
   # 'srpControl' is a vector of strings, with each element corresponding to a 
@@ -445,39 +449,6 @@ updateControlFileSRP <- function (dirPath, srpPath, datName, endDate,
                            srpControl[grep("start_time", srpControl) + 3:5] |>
                            paste0(collapse = "-") |>
                            as.Date(format = "%Y-%m-%d")))
-  
-  
-  # Return nothing
-  return(invisible(NULL))
-  
-}
-
-
-
-updateBatchFileSRP <- function (srpPath) {
-  
-  # Update the "Run_updated_Model.bat" file that initiates SRP
-  
-  
-  # This file contains two commands:
-  # cd [SRP ROOT PATH]
-  # call [PATH TO GSFLOW_AG.EXE] [PATH TO CONTROL FILE]
-  
-  
-  batchCommands <- c(paste0("cd ", srpPath),
-                     "call gsflow_ag.exe SRPHM_update.control")
-  
-  # The first command changes the working directory to the location of 
-  # the SRP model files (the root directory of "SRPHM_update_ag")
-  # The second command then executes gsflow_ag.exe using "SRPHM_update.control" 
-  # (which is also located in the same directory)
-  
-  
-  # Write these commands to "Run_updated_Model.bat"
-  batchCommands |>
-    writeOutput(paste0(srpPath, "/Run_updated_Model.bat") |> 
-                  normalizePath(mustWork = FALSE),
-                quietly = TRUE)
   
   
   # Return nothing

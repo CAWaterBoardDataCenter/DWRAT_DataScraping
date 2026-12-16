@@ -16,7 +16,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -356,11 +355,10 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, precipType) {
   # With data in inches per day, summing the data by month will 
   # result in units of inches per month
   monthlyDF <- dailyDF |>
-    mutate(YEAR_MONTH = paste0(year(DATE), "-", month(DATE))) |>
+    mutate(YEAR_MONTH = make_year_month_col(date = DATE, as.date = TRUE)) |>
     group_by(YEAR_MONTH) |>
     summarize(PRMS_PRECIP = sum(PRMS_PRECIP),
-              PRECIP = sum(PRECIP)) |>
-    mutate(YEAR_MONTH = as_date(YEAR_MONTH, format = "%Y-%m"))
+              PRECIP = sum(PRECIP))
   
   
   # After that, move on to the charts and statistics 

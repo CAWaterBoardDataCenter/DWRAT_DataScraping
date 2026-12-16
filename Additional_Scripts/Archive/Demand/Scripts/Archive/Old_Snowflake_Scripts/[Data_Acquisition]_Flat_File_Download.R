@@ -56,23 +56,23 @@ cat("Starting '[Data_Acquisition]_Flat_File_Download.R'...")
 # Connect to Snowflake
 sf_con <- DBI::dbConnect(drv = odbc::odbc(), 
                          dsn = "snowflake", 
-                         server = "gb51005.west-us-2.azure.snowflakecomputing.com", 
+                         server = "", 
                          Trusted_Connection = "True", 
                          authenticator = "externalbrowser",
-                         database = "DWR_DEV",
-                         schema = "DEMAND_DATA_FLAGS",
-                         role = "DWR_DEV_DEMAND_DATA_FLAGS_RWC_ACROLE",
-                         warehouse = "COMPUTE_WH") 
+                         database = "",
+                         schema = "",
+                         role = "",
+                         warehouse = "") 
 
 
 
 # First send the query to Snowflake
 # Select all unique rows for the water use extended report table
 query <- dbSendQuery(sf_con, "SELECT DISTINCT * 
-                     FROM DWR_DEV.DEMAND_DATA_FLAGS.VW_WATER_USE_REPORT_EXTENDED")
+                     FROM VW_WATER_USE_REPORT_EXTENDED")
 # Returns 6.96 million records on 7/10/2024 in both Snowflake and ReportManager, run by Payman
 
-# query <- dbSendQuery(sf_con, "SELECT DISTINCT * FROM DWR_DEV.DEMAND_DATA_FLAGS.EWRIMS_FLAT_FILE_WATER_USE_REPORT_EXTENDED")
+# query <- dbSendQuery(sf_con, "SELECT DISTINCT * FROM EWRIMS_FLAT_FILE_WATER_USE_REPORT_EXTENDED")
 # Returns 12.73 million records on 7/10/2024, 177 columns, don't run, takes a long time and unneeded
 
 # Load the results into R next
@@ -91,7 +91,7 @@ dbClearResult(query)
 
 
 # Next, perform similar operations for the POD flat file
-query <- dbSendQuery(sf_con, "SELECT DISTINCT * FROM DWR_DEV.DEMAND_DATA_FLAGS.EWRIMS_FLAT_FILE_POD")
+query <- dbSendQuery(sf_con, "SELECT DISTINCT * FROM EWRIMS_FLAT_FILE_POD")
 
 
 

@@ -65,8 +65,6 @@ source("W2_Russian_River/Scripts/RRW_004_CIMIS_API_Scraper.R")
 
 source("W2_Russian_River/Scripts/RRW_005_CDEC_API_Scraper.R")
 
-source("W2_Russian_River/Scripts/RRW_v2_005_CDEC_API_Scraper.R")
-
 
 ##### Archive Directory Setup #####
 
@@ -118,4 +116,53 @@ source("W2_Russian_River/Scripts/RRW_v2_015_Process_RRIHM_Weather_Data.R")
 # (But this is not the final adjustment made to the RRIHM inputs)
 source("W2_Russian_River/Scripts/RRW_v2_016_Finalize_RRIHM_Weather_Input.R")
 
+
+# The final DAT files that must be adjusted are related to lake releases
+# (CDEC streamflow data will be integrated into these files)
+source("W2_Russian_River/Scripts/RRW_v2_017_Update_Lake_Releases.R")
+
+
+source("W2_Russian_River/Scripts/RRW_v2_019_RRIHM_Cleanup.R")
+
+
+source("W2_Russian_River/Scripts/RRW_v2_020_Plot_RRIHM_Streamflow.R")
+
+
+source("W2_Russian_River/Scripts/RRW_v2_021_Compare_RRIHM_Output_to_USGS_Gage.R")
+
+
+##### Raw Flows #####
+
+
+source("W2_Russian_River/Scripts/RRW_v2_022_Generate_Raw_Flows.R")
+
+
+
+##### DWRAT #####
+
+
+# Ensure that Anaconda and a "paradigm-dwrat" environment are present
+source("W2_Russian_River/Scripts/RRW_018_DWRAT_Precheck.R")
+
+
+# Prepare the input files for DWRAT and setup the Paradigm DWRAT script
+source("W2_Russian_River/Scripts/RRW_019_Finalize_DWRAT_Inputs.R")
+
+
+# Run DWRAT
+source("W2_Russian_River/Scripts/RRW_020_Run_DWRAT.R")
+
+
+# Perform final post-processing steps
+source("W2_Russian_River/Scripts/RRW_021_DWRAT_Cleanup.R")
+
+
+
+
+
+#### Extra Scripts ####
+
+# Generate a batch file for ease of future use
+#source("W2_Russian_River/Scripts/HLP_006_Generate_RR_Workflow_Bat.R")
+# (Make this a SDA function that each workflow master calls)
 

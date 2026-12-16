@@ -734,8 +734,8 @@ calcMinDistance <- function (refPoint, distPoints) {
   
   
   # The units should be meters
-  stopifnot(attr(minDist, "units")$numerator == "m")
-  stopifnot(length(attr(minDist, "units")$denominator) == 0)
+  stopifnot(attr(minDist, "units", exact = TRUE)$numerator == "m")
+  stopifnot(length(attr(minDist, "units", exact = TRUE)$denominator) == 0)
   
   
   

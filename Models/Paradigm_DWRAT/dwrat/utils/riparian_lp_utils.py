@@ -47,7 +47,49 @@ def initializeRiparianDownstreamPenalty(basin_connectivity: pd.DataFrame, basins
         raise ValueError('The provided basins do not match the basins in the connectivity matrix')
 
     # Calculate the downstream penalty
-    return basin_connectivity.T.sum(axis=1).divide(np.count_nonzero(basins))
+
+    # The purpose of this penalty is to apply an inherent "priority" for upstream sub-basins in a flow path
+    # This helps prevent the optimization routine from satisfying downstream demands first 
+    
+    # However, if there is only one sub-basin in a flow path, this penalty formulation zeroes out the optimization equation
+    # Therefore, it is unnecessary in that situation
+
+
+    # Check the length of 'basins'
+    # If it has multiple basins, calculate penalties based on the number of upstream sub-basins
+    if np.count_nonzero(basins) > 1:
+        return basin_connectivity.T.sum(axis=1).divide(np.count_nonzero(basins))
+
+        # With this formulation, having more upstream sub-basins results in a larger penalty for a sub-basin
+
+        # The transpose of 'basin_connectivity' is an upstream connectivity matrix,
+        # where a '1' indicates that the column sub-basin is upstream of the row sub-basin
+
+        # Summing across the columns of this upstream matrix gives the total number 
+        # of upstream sub-basins for each sub-basin (inclusive of itself)
+
+        # Then, dividing by the total number of sub-basins gives a value between 0 and 1
+        # (and having more upstream sub-basins increases the numerator)
+
+    else:
+        return basin_connectivity.T.sum(axis=1).multiply(0)
+
+        # If there is only one sub-basin in a flow path, the normal penalty formulation results in 
+        # the expression "1 / 1", giving a penalty of 1
+        
+        # In the riparian objective function, "sum(user_allocations) - sum(penalties)", this causes
+        # the allocations expression to equal the penalties expression exactly, changing the objective
+        # function into "MAXIMIZE 0"
+
+        # The result is that no riparian allocations occur
+
+
+        # NOTE
+        # We could just write `return 0` for this conditional block, but there would be some problems later on
+
+        # The expression above returns a penalty of 0, but it maintains the same formatting as the regular formulation
+        # (e.g., the index is preserved)
+
 
 def getRiparianAllocations(riparian: dp.UserGroup, basin_proportions_list: npt.ArrayLike,
         basins: list, day: str) -> tuple[Dict[str, pulp.LpVariable], Dict[str, pulp.LpVariable]]:

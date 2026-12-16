@@ -23,11 +23,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -37,7 +32,7 @@ mainProcedure <- function () {
   
   
   # Import functions from another script
-  c("generate_temp_LSPC_script", "run_temp_bat") |>
+  c("generate_temp_LSPC_script") |>
     map(~ functionStealer("W3_LSPC_Watershed/scripts/LSPC_004a_Download_Shared_Climate_Data.R", .))
   
   

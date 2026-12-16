@@ -3,21 +3,17 @@ import requests
 import pandas as pd
 from datetime import date, timedelta
 from io import StringIO
+from urllib.parse import quote
 
 def downloadUSGSFlow(site, start_date, end_date):
     print("NEW downloadUSGSFlow is running")
 
-    url = "https://waterservices.usgs.gov/nwis/dv/"
-    params = {
-        "format": "rdb",
-        "sites": str(site),
-        "parameterCd": "00060",
-        "startDT": start_date,
-        "endDT": end_date,
-        "siteStatus": "all",
-    }
+    url = ('https://api.waterdata.usgs.gov/ogcapi/v1/collections/daily/items?' + 
+           'f=csv&lang=en-US&limit=50000&skipGeometry=false&offset=0&datetime=' + 
+           start_date + 'T00:00:00Z' + quote('/', safe = "") + 
+           end_date + 'T12:31:12Z&monitoring_location_id=USGS-' + str(site) + '&parameter_code=00060&statistic_id=00003')
 
-    r = requests.get(url, params=params, timeout=60)
+    r = requests.get(url, timeout=60)
     r.raise_for_status()
 
     # Debug: confirm we're not getting HTML
@@ -29,7 +25,7 @@ def downloadUSGSFlow(site, start_date, end_date):
         print("First 300 chars:\n", r.text[:300])
         raise ValueError("USGS response was HTML, not RDB/TSV.")
 
-    df = pd.read_csv(StringIO(r.text), sep="\t", comment="#", dtype=str)
+    df = pd.read_csv(StringIO(r.text), sep=",", comment="#", dtype=str)
 
 
     # Save the raw gage data to a file
@@ -42,15 +38,15 @@ def downloadUSGSFlow(site, start_date, end_date):
     if "agency_cd" in df.columns:
         df = df[df["agency_cd"] == "USGS"].copy()
 
-    if "datetime" not in df.columns:
-        raise ValueError(f"'datetime' column not found. Columns: {list(df.columns)}")
+    if "time" not in df.columns:
+        raise ValueError(f"'time' column not found. Columns: {list(df.columns)}")
 
-    discharge_cols = [c for c in df.columns if "00060" in c and not c.endswith("_cd")]
-    if not discharge_cols:
-        raise ValueError(f"No discharge value column found. Columns: {list(df.columns)}")
-    flow_col = discharge_cols[0]
+    #discharge_cols = [c for c in df.columns if "00060" in c and not c.endswith("_cd")]
+    #if not discharge_cols:
+    #    raise ValueError(f"No discharge value column found. Columns: {list(df.columns)}")
+    #flow_col = 'value' #discharge_cols[0]
 
-    out = df[["datetime", flow_col]].rename(columns={"datetime": "Date", flow_col: "cfs"}).copy()
+    out = df[["time", 'value']].rename(columns={"time": "Date", "value": "cfs"}).copy()
     out["Date"] = pd.to_datetime(out["Date"], errors="coerce")
     out["cfs"] = pd.to_numeric(out["cfs"], errors="coerce")
     out = out.dropna(subset=["Date"]).sort_values("Date").reset_index(drop=True)
@@ -214,7 +210,7 @@ def preprocessPVPFlows(
         obs_end_date = (current_date-timedelta(days=1)).strftime('%Y-%m-%d')
     else:
         obs_end_date = last_flow_date.strftime('%Y-%m-%d')
-    start_date = dates[0]+'-1'
+    start_date = dates[0]+'-01'
     ### pandas .replace() warning silencing
     pd.set_option("future.no_silent_downcasting", True)
     ### Lake Mendocino Balance Eq. Inflow Import ###
