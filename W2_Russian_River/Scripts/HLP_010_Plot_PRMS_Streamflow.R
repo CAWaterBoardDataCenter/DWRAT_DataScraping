@@ -276,7 +276,7 @@ generatePlots <- function (dailyDF, newDir, timescale, prismDF, datDF) {
   dailyDF |>
     generateStreamflowPlot(paste0(newDir, "/Daily_Streamflow_PRISM_Precip_", 
                                   timescale, ".png"),
-                           yCol = "FLOW", isDaily = TRUE, 
+                           yCol = "FLOW", is.daily = TRUE, 
                            precipDF = prismDF, 
                            precipType = "PRISM Avg",
                            extraYLabelFragment = "Model ")
@@ -285,7 +285,7 @@ generatePlots <- function (dailyDF, newDir, timescale, prismDF, datDF) {
   monthlyDF |>
     generateStreamflowPlot(paste0(newDir, "/Monthly_Streamflow_PRISM_Precip_", 
                                   timescale, ".png"),
-                           yCol = "FLOW", isDaily = FALSE, 
+                           yCol = "FLOW", is.daily = FALSE, 
                            precipDF = prismDF,
                            precipType = "PRISM Avg",
                            extraYLabelFragment = "Model ")
@@ -295,7 +295,7 @@ generatePlots <- function (dailyDF, newDir, timescale, prismDF, datDF) {
   dailyDF |>
     generateStreamflowPlot(paste0(newDir, "/Daily_Streamflow_DAT_Precip_", 
                                   timescale, ".png"),
-                           yCol = "FLOW", isDaily = TRUE, 
+                           yCol = "FLOW", is.daily = TRUE, 
                            precipDF = datDF,
                            precipType = "DAT Avg",
                            extraYLabelFragment = "Model ")
@@ -304,7 +304,7 @@ generatePlots <- function (dailyDF, newDir, timescale, prismDF, datDF) {
   monthlyDF |>
     generateStreamflowPlot(paste0(newDir, "/Monthly_Streamflow_DAT_Precip_", 
                                   timescale, ".png"),
-                           yCol = "FLOW", isDaily = FALSE, 
+                           yCol = "FLOW", is.daily = FALSE, 
                            precipDF = datDF,
                            precipType = "DAT Avg",
                            extraYLabelFragment = "Model ")
