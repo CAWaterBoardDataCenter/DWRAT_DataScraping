@@ -56,7 +56,6 @@ SQL_DIR = os.path.normpath(os.path.join(HERE, "..", "SQL"))                  # W
 OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "Output"))         # W4_Calwatrs_Demand/Output
 REPO_DIR = os.path.normpath(os.path.join(HERE, "..", "..", ".."))            # DWRAT_DataScraping
 MASTER_CONTROL = os.path.join(REPO_DIR, "Master_Control_File.xlsx")
-DEFAULT_ROLE = "WB_STAFF_ACROLE"   # used if CALWATRS_DATABASE_ROLE is not in the master control file
 LOCATION_SQL = os.path.join(SQL_DIR, "check_calwatrs_vs_ewrims_pod_locations.sql")
 DIFF_SQL = os.path.join(SQL_DIR, "ewrims_vs_calwatrs_differences.sql")
 OUT_XLSX = os.path.join(OUT_DIR, f"location_diff_vs_HUC_TRS_overlap_{date.today():%Y-%m-%d}.xlsx")
