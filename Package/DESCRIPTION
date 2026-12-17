@@ -8,4 +8,4 @@ Description: This package is a collection of functions used across various scrip
 License: use_ccby_license()
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1
