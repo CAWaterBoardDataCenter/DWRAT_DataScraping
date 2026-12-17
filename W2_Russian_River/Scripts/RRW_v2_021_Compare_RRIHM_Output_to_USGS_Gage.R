@@ -59,13 +59,9 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
     read_gag()
   
   
-  # Validate the contents of 'goDF'
-  # To do this, borrow the "validateGag" function from the Raw Flows script
-  functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", "validateGag")
-  
-  # `validateGag` works for both .gag and .go files
+  # Validate the contents of 'goDF' and add a "DATE" column to it
   goDF <- goDF |>
-    validateGag(goPath, dirPath, "RRIHM")
+    validate_gag_or_go(goPath, dirPath, "RRIHM")
   
   
   # As a final step, convert the data in 'goDF' from units of m^3/s to cfs

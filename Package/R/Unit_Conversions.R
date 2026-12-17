@@ -3,6 +3,82 @@
 #### Functions ####
 
 
+#' @title Convert cfs to AF/s
+#' 
+#' @description
+#' Convert the volume component from cubic feet to acre-feet
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage ...
+#' 
+#' #' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+#' 
+convert_cfs_to_af <- function (x) {
+  
+  # Confirm that 'x' is a numeric vector
+  validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
+  
+  
+  # There are 43559.9 ft^3 in 1 AF
+  
+  # Therefore, to convert cfs to AF/s, the values in 'x' must be divided by 43559.9
+  
+  # ft^3 / s  *  1 AF / 43559.9 ft^3  =  AF / s
+  
+  return(x / 43559.9)
+  
+}
+
+
+
+#' @title Convert m^3/s to AF/s
+#' 
+#' @description
+#' Convert the volume component from cubic meters to acre-feet
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage ...
+#' 
+#' #' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+#' 
+convert_m3s_to_af <- function (x) {
+  
+  # Confirm that 'x' is a numeric vector
+  validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
+  
+  
+  # There are 1233.48 m^3 in 1 AF
+  
+  # Therefore, to convert m^3/s to AF/s, the values in 'x' must be divided by 1233.48
+  
+  # m^3 / s  *  1 AF / 1233.48 m^3  =  AF / s
+  
+  return(x / 1233.48)
+  
+}
+
+
+
 #' @title Convert cfs to m^3/s
 #' 
 #' @description
@@ -26,7 +102,7 @@
 convert_cfs_to_m3s <- function (x) {
   
   # Confirm that 'x' is a numeric vector
-  validate_parameter(x, type = "double", class = "vector")
+  validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
   
   
   # There are 35.3147 ft^3 in 1 m^3
@@ -64,7 +140,7 @@ convert_cfs_to_m3s <- function (x) {
 convert_m3s_to_cfs <- function (x) {
   
   # Confirm that 'x' is a numeric vector
-  validate_parameter(x, type = "double", class = "vector")
+  validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
   
   
   # There are 35.3147 ft^3 in 1 m^3
@@ -74,6 +150,75 @@ convert_m3s_to_cfs <- function (x) {
   # m^3 / s  *  35.3147 ft^3 / m^3  =  ft^3 / s
   
   return(x * 35.3147)
+  
+}
+
+
+
+#' @title Convert Celsius to Fahrenheit
+#' 
+#' @description
+#' Convert temperature values from degrees Celsius to degrees Fahrenheit
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage ...
+#' 
+#' #' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+#' 
+convert_degC_to_degF <- function (x) {
+  
+  # Confirm that 'x' is a numeric vector
+  validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
+  
+  
+  # Convert from SI units to US Customary
+  # deg-F = 9/5 * deg-C + 32
+  return(9/5 * x + 32)
+  
+}
+
+
+
+#' @title Convert Fahrenheit to Celsius
+#' 
+#' @description
+#' Convert temperature values from degrees Fahrenheit to degrees Celsius
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage ...
+#' 
+#' #' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+#' 
+convert_degF_to_degC <- function (x) {
+  
+  # Confirm that 'x' is a numeric vector
+  validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
+  
+  
+  # Convert from US Customary to SI units
+  # deg-C = 5/9 * (deg-F - 32)
+  
+  return(5/9 * (x - 32))
   
 }
 
@@ -102,7 +247,7 @@ convert_m3s_to_cfs <- function (x) {
 convert_in_to_mm <- function (x) {
   
   # Confirm that 'x' is a numeric vector
-  validate_parameter(x, type = "double", class = "vector")
+  validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
   
   
   # There are 25.4 millimeters in 1 inch
@@ -140,7 +285,7 @@ convert_in_to_mm <- function (x) {
 convert_mm_to_in <- function (x) {
   
   # Confirm that 'x' is a numeric vector
-  validate_parameter(x, type = "double", class = "vector")
+  validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
   
   
   # There are 25.4 millimeters in 1 inch

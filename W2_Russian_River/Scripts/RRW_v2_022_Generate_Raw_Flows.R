@@ -38,7 +38,7 @@ mainProcedure <- function () {
   
   
   # Rely on functions from the "v1" Raw Flows script too
-  c("validateGag", "mergeAndValidateFlows", "adjustNegativeFlows",
+  c("mergeAndValidateFlows", "adjustNegativeFlows",
     "getBasinConnectivity", "calcTotalAvailableFlow") |>
     map(~ functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", .))
   
@@ -78,7 +78,7 @@ mainProcedure <- function () {
     
     goList[[i]] <- goPaths[i] |>
       read_gag() |>
-      validateGag(goPaths[i], dirPath, "RRIHM")
+      validate_gag_or_go(goPaths[i], dirPath, "RRIHM")
     
   }
   
@@ -88,12 +88,12 @@ mainProcedure <- function () {
     
     gagList[[i]] <- gagPaths[i] |>
       read_gag() |>
-      validateGag(gagPaths[i], dirPath, "SRPHM")
+      validate_gag_or_go(gagPaths[i], dirPath, "SRPHM")
     
   }
   
   
-  # Note: `validateGag` checks the metadata of this model run and constructs
+  # Note: `validate_gag_or_go` checks the metadata of this model run and constructs
   #       a "DATE" column for each data frame
   #
   #       Normally, these .go and .gag files just have a "TIME" column, with

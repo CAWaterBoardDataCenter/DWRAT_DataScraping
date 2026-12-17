@@ -84,11 +84,11 @@ mainProcedure <- function () {
   # Also, their units should be inches, not millimeters
   # (1 in = 25.4 mm)
   prismDF <- prismDF |>
-    mutate(PRECIP = `ppt (mm)` / 25.4)
+    mutate(PRECIP = convert_mm_to_in(`ppt (mm)`))
   
   
   datDF <- datDF |>
-    mutate(PRECIP = PRECIP / 25.4)
+    mutate(PRECIP = convert_mm_to_in(PRECIP))
   
   
   cat("\tDone!\n\n")
@@ -144,7 +144,7 @@ plotModelResults <- function (dirPath, outDF, prismDF, datDF,
   
   # ft^3/s * 60 s/min * 60 min/hr * 24 hr/day * 1/43559.9 AF/ft^3
   dailyDF <- outDF |>
-    mutate(FLOW = `sim (cfs)` * 60 * 60 * 24 / 43559.9,
+    mutate(FLOW = convert_cfs_to_af(`sim (cfs)`) * 60 * 60 * 24,
            DATE = paste0(Year, "-", mo, "-", day) |>
              as.Date(format = "%Y-%m-%d")) |>
     select(DATE, FLOW)
@@ -276,7 +276,7 @@ generatePlots <- function (dailyDF, newDir, timescale, prismDF, datDF) {
   dailyDF |>
     generateStreamflowPlot(paste0(newDir, "/Daily_Streamflow_PRISM_Precip_", 
                                   timescale, ".png"),
-                           yCol = "FLOW", isDaily = TRUE, 
+                           yCol = "FLOW", is.daily = TRUE, 
                            precipDF = prismDF, 
                            precipType = "PRISM Avg",
                            extraYLabelFragment = "Model ")
@@ -285,7 +285,7 @@ generatePlots <- function (dailyDF, newDir, timescale, prismDF, datDF) {
   monthlyDF |>
     generateStreamflowPlot(paste0(newDir, "/Monthly_Streamflow_PRISM_Precip_", 
                                   timescale, ".png"),
-                           yCol = "FLOW", isDaily = FALSE, 
+                           yCol = "FLOW", is.daily = FALSE, 
                            precipDF = prismDF,
                            precipType = "PRISM Avg",
                            extraYLabelFragment = "Model ")
@@ -295,7 +295,7 @@ generatePlots <- function (dailyDF, newDir, timescale, prismDF, datDF) {
   dailyDF |>
     generateStreamflowPlot(paste0(newDir, "/Daily_Streamflow_DAT_Precip_", 
                                   timescale, ".png"),
-                           yCol = "FLOW", isDaily = TRUE, 
+                           yCol = "FLOW", is.daily = TRUE, 
                            precipDF = datDF,
                            precipType = "DAT Avg",
                            extraYLabelFragment = "Model ")
@@ -304,7 +304,7 @@ generatePlots <- function (dailyDF, newDir, timescale, prismDF, datDF) {
   monthlyDF |>
     generateStreamflowPlot(paste0(newDir, "/Monthly_Streamflow_DAT_Precip_", 
                                   timescale, ".png"),
-                           yCol = "FLOW", isDaily = FALSE, 
+                           yCol = "FLOW", is.daily = FALSE, 
                            precipDF = datDF,
                            precipType = "DAT Avg",
                            extraYLabelFragment = "Model ")

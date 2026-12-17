@@ -1813,7 +1813,7 @@ format_supply <- function (stream, lastCatch, flowsTo) {
   # For that, only the volume portion of the unit must be converted
   # There are 43,559.9 ft^3 in one AF
   RO <- RO |>
-    mutate(value1 = value1 / 43559.9)
+    mutate(value1 = convert_cfs_to_af(value1))
   
   
   # Next, not all catchments' values are necessary (if this is a HUC-12 based run)

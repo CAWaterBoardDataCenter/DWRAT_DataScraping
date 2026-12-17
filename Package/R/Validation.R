@@ -96,6 +96,7 @@ validate_date_seq <- function (dateVec, name.str = "vector") {
 #' # ...
 validate_parameter <- function (input, 
                                 type = NA_character_, class = NA_character_, 
+                                length = NA_real_, 
                                 null.okay = FALSE, na.okay = FALSE,
                                 datetime.is.date = TRUE, integer.is.double = TRUE,
                                 col.names = NA_character_, col.types = NA_character_) {
@@ -140,16 +141,25 @@ validate_parameter <- function (input,
                   "\"NA\" or a character vector containing one or more strings"))
   
   
+  # 'length' is a number indicating the expected length of the input value
+  # It should be either NA or a non-negative number
+  error_if(is.null(length) || base::length(length) != 1 || 
+             (!is.na(length) && !is.numeric(length)) ||
+             (!is.na(length) && length < 0),
+           paste0("Invalid specification for parameter \"length\" - should be ",
+                  "a single non-negative number"))
+  
+  
   # 'null.okay' is a Boolean for whether NULL is an acceptable value for 'input'
   # It should be either TRUE or FALSE
-  error_if(is.null(null.okay) || length(null.okay) != 1 || !is.logical(null.okay),
+  error_if(is.null(null.okay) || base::length(null.okay) != 1 || !is.logical(null.okay),
            paste0("Invalid specification for parameter \"null.okay\" - should be ",
                   "a single logical value"))
   
   
   # 'na.okay' is a Boolean for whether NA is an acceptable value for 'input'
   # It should be either TRUE or FALSE
-  error_if(is.null(na.okay) || length(na.okay) != 1 || !is.logical(na.okay),
+  error_if(is.null(na.okay) || base::length(na.okay) != 1 || !is.logical(na.okay),
            paste0("Invalid specification for parameter \"na.okay\" - should be ",
                   "a single logical value"))
   
@@ -158,7 +168,7 @@ validate_parameter <- function (input,
   # treated as equivalent to Date values 
   # (they have different classes, normally)
   # It should be either TRUE or FALSE
-  error_if(is.null(datetime.is.date) || length(datetime.is.date) != 1 || 
+  error_if(is.null(datetime.is.date) || base::length(datetime.is.date) != 1 || 
              !is.logical(datetime.is.date),
            paste0("Invalid specification for parameter \"datetime.is.date\" - ",
                   "should be a single logical value"))
@@ -168,7 +178,7 @@ validate_parameter <- function (input,
   # treated as equivalent to double values 
   # (they have different types, normally)
   # It should be either TRUE or FALSE
-  error_if(is.null(integer.is.double) || length(integer.is.double) != 1 || 
+  error_if(is.null(integer.is.double) || base::length(integer.is.double) != 1 || 
              !is.logical(integer.is.double),
            paste0("Invalid specification for parameter \"integer.is.double\" - ",
                   "should be a single logical value"))
@@ -204,8 +214,8 @@ validate_parameter <- function (input,
   # After that, confirm that 'col.names' and 'col.types' have the same length
   # Alternatively, 'col.types' can have a length of one 
   # (it would just be reused for checking every column in that case)
-  error_if(!all(is.na(col.names)) && !all(is.na(col.types)) && length(col.types) != 1 && 
-             length(col.names) != length(col.types),
+  error_if(!all(is.na(col.names)) && !all(is.na(col.types)) && base::length(col.types) != 1 && 
+             base::length(col.names) != base::length(col.types),
            paste0("Invalid specification for parameters \"col.names\" and ",
                   "\"col.types\" - both should have the same length or ",
                   "\"col.types\" should have a length of one (so that it can ",
@@ -264,7 +274,7 @@ validate_parameter <- function (input,
   error_if(!all(is.na(type)) && typeof(input) %case_notin% type,
            paste0("Parameter \"", varName, "\" has type \"", typeof(input), 
                   "\" when ", 
-                  if_else(length(type) == 1, "", "one of "), "the following ",
+                  if_else(base::length(type) == 1, "", "one of "), "the following ",
                   "was expected: ", vec2QuotedStr(type)))
   
   
@@ -293,6 +303,13 @@ validate_parameter <- function (input,
                   class |> vec2QuotedStr()))
   
   
+  # Then, consider the 'length' parameter
+  # If it was specified, confirm that 'input' has the desired length
+  error_if(!is.na(length) && base::length(input) != length,
+           paste0("Parameter \"", varName, "\" has length \"", base::length(input), 
+                  "\" when \"", length, "\" was expected"))
+  
+  
   # Next, if 'col.names' and/or 'col.types' are not NA, perform more checking of 'input'
   
   # First confirm that every column name in 'col.names' appears in 'input'
@@ -314,7 +331,7 @@ validate_parameter <- function (input,
     # every single column in 'input' will be examined
     
     # All of them must have the exact same type as specified in 'col.types'
-    if (length(col.types) == 1 && all(is.na(col.names))) {
+    if (base::length(col.types) == 1 && all(is.na(col.names))) {
       
       # Confirm that every column in 'input' matches the type in 'col.types'
       for (j in 1:ncol(input)) {
@@ -331,21 +348,21 @@ validate_parameter <- function (input,
       # If 'col.types' has only one value, redefine the variable and 
       # duplicate that single value so that there is one entry for 
       # each value in 'col.names'
-      if (length(col.types) == 1) {
-        col.types <- rep(col.types[1], length(col.names))
+      if (base::length(col.types) == 1) {
+        col.types <- rep(col.types[1], base::length(col.names))
       }
       # (This allows the same exact `for` loop to be used regardless of whether 
       #  'col.types' had one specified value or one for each column name)
       
       # (In the scenario where 'col.types' had multiple values, it was already
       #  confirmed earlier to have the exact same length as 'col.names')
-      error_if(length(col.types) != length(col.names),
+      error_if(base::length(col.types) != base::length(col.names),
                paste0("Invalid specification for parameters \"col.names\" and ",
                       "\"col.types\" - both should have the same length"))
       
       
       # After that, iterate through every column specified in 'col.names'
-      for (j in 1:length(col.names)) {
+      for (j in 1:base::length(col.names)) {
         
         # Check each column name and ensure its type matches 
         # the corresponding value in 'col.types'
