@@ -17,7 +17,7 @@ How it works
        the HUC / TRS fields.
     3. Joins the two on APPLICATION_NUMBER + POD_ID.
 
-Output (Excel, saved in the Calwatrs_Flat_File_Demand_Scripting folder)
+Output (Excel, saved in W4_Calwatrs_Demand/Output of the DWRAT_DataScraping repo)
     location_diff_vs_HUC_TRS_overlap_<date>.xlsx
       Summary       per field: PODs different statewide, how many of those are among the
                     location-DIFFERENT PODs, and which Application / POD they are
@@ -32,19 +32,31 @@ Output (Excel, saved in the Calwatrs_Flat_File_Demand_Scripting folder)
 Run
     python location_diff_vs_huc_trs_overlap.py
     Needs: pandas, openpyxl, snowflake-connector-python[pandas]; VPN (Snowflake IP allowlist).
+    Connection values (server, database, schema, warehouse) are read from
+    Master_Control_File.xlsx (sheet Main, columns FIELD / VALUE) at the repo root -
+    the same fields the R helper HLP_001_DB_Connect.R uses:
+        CALWATRS_DATABASE_SERVER, CALWATRS_DATABASE_NAME,
+        CALWATRS_DATABASE_SCHEMA, CALWATRS_DATABASE_WAREHOUSE,
+        CALWATRS_DATABASE_ROLE (Snowflake role; WB_STAFF_ACROLE if missing)
     Login is your Snowflake user via the browser (externalbrowser). Set the environment
     variable SNOWFLAKE_USER to your login to skip the prompt.
 """
+import io
 import os
 import re
 from datetime import date
 
 import pandas as pd
 import snowflake.connector
+from snowflake.connector.util_text import split_statements
 
+# Repo layout: 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SQL_DIR = os.path.normpath(os.path.join(HERE, "..", "SQL"))
-OUT_DIR = os.path.normpath(os.path.join(HERE, "..", ".."))   # Calwatrs_Flat_File_Demand_Scripting
+SQL_DIR = os.path.normpath(os.path.join(HERE, "..", "SQL"))                  # W4_Calwatrs_Demand/Scripts/SQL
+OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "Output"))         # W4_Calwatrs_Demand/Output
+REPO_DIR = os.path.normpath(os.path.join(HERE, "..", "..", ".."))            # DWRAT_DataScraping
+MASTER_CONTROL = os.path.join(REPO_DIR, "Master_Control_File.xlsx")
+DEFAULT_ROLE = "WB_STAFF_ACROLE"   # used if CALWATRS_DATABASE_ROLE is not in the master control file
 LOCATION_SQL = os.path.join(SQL_DIR, "check_calwatrs_vs_ewrims_pod_locations.sql")
 DIFF_SQL = os.path.join(SQL_DIR, "ewrims_vs_calwatrs_differences.sql")
 OUT_XLSX = os.path.join(OUT_DIR, f"location_diff_vs_HUC_TRS_overlap_{date.today():%Y-%m-%d}.xlsx")
@@ -55,11 +67,30 @@ FIELDS = ["HUC12", "HUC8", "HUC8_NAME", "TOWNSHIP", "TOWNSHIP_DIR",
 FIELD_NOTE = {"HUC12_NAME": "ignore: compares eWRIMS HUC_12_NAME with CalWATRS GR_WATERCOURSE_NAME"}
 
 
+def get_from_master_control(field, sheet="Main"):
+    """Python version of the R helper getFromMasterControl(): VALUE for a FIELD."""
+    mc = pd.read_excel(MASTER_CONTROL, sheet_name=sheet, dtype=str)
+    hit = mc.loc[mc["FIELD"].str.strip() == field, "VALUE"]
+    if hit.empty or pd.isna(hit.iloc[0]):
+        raise KeyError(f"{field} not found in {MASTER_CONTROL} (sheet {sheet})")
+    return hit.iloc[0].strip()
+
+
 def connect():
+    server = get_from_master_control("CALWATRS_DATABASE_SERVER")
+    account = server.replace(".snowflakecomputing.com", "")   # connector wants the account only
+    try:
+        role = get_from_master_control("CALWATRS_DATABASE_ROLE")
+    except KeyError:
+        role = DEFAULT_ROLE
+        print(f"CALWATRS_DATABASE_ROLE not in the master control file - using {role}")
     user = os.environ.get("SNOWFLAKE_USER") or input("Snowflake user (work email): ").strip()
     con = snowflake.connector.connect(
-        account="gb51005.west-us-2.azure", user=user, authenticator="externalbrowser",
-        role="WB_STAFF_ACROLE", warehouse="DWR_WH", database="SWRCB_INTERNAL_PROD",
+        account=account, user=user, authenticator="externalbrowser",
+        role=role,
+        database=get_from_master_control("CALWATRS_DATABASE_NAME"),
+        schema=get_from_master_control("CALWATRS_DATABASE_SCHEMA"),
+        warehouse=get_from_master_control("CALWATRS_DATABASE_WAREHOUSE"),
         client_store_temporary_credential=True)
     con.cursor().execute("USE SECONDARY ROLES ALL")
     return con
@@ -68,7 +99,12 @@ def connect():
 def location_different_pods(con):
     """Statement 1 (DETAILED) of the location SQL, LOCATION_MATCH = DIFFERENT only."""
     sql = open(LOCATION_SQL, encoding="utf-8").read()
-    for cur in con.execute_string(sql, return_cursors=True):
+    # run the statements one by one, skipping comment-only ones (e.g. a commented-out
+    # SUMMARY statement), which Snowflake would reject as "Empty SQL statement"
+    for stmt, _ in split_statements(io.StringIO(sql), remove_comments=True):
+        if not stmt.strip().rstrip(";").strip():
+            continue
+        cur = con.cursor().execute(stmt)
         cols = [c[0] for c in (cur.description or [])]
         if "LOCATION_MATCH" in cols and "CW_LAT" in cols:      # the DETAILED result
             det = cur.fetch_pandas_all()
@@ -100,6 +136,7 @@ def field_differences(con):
 
 
 def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
     con = connect()
     loc = location_different_pods(con)
     fld = field_differences(con)
