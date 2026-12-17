@@ -122,6 +122,9 @@ source("W2_Russian_River/Scripts/RRW_v2_016_Finalize_RRIHM_Weather_Input.R")
 source("W2_Russian_River/Scripts/RRW_v2_017_Update_Lake_Releases.R")
 
 
+source("W2_Russian_River/Scripts/RRW_v2_018_Run_RRIHM.R")
+
+
 source("W2_Russian_River/Scripts/RRW_v2_019_RRIHM_Cleanup.R")
 
 
