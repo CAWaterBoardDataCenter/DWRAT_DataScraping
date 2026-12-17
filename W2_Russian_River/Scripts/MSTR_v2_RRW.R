@@ -52,7 +52,6 @@ source("W2_Russian_River/Scripts/HLP_008_Update_Main_DAT_and_Historic_Precip_Fil
 #   (*) RAWS
 #   (*) CIMIS
 #   (*) CDEC (precipitation)
-#   (*) CDEC (streamflow)
 
 
 source("W2_Russian_River/Scripts/RRW_001_PRISM_HTTP_Scraper.R")
@@ -72,21 +71,21 @@ source("W2_Russian_River/Scripts/RRW_005_CDEC_API_Scraper.R")
 source("W2_Russian_River/Scripts/RRW_v2_006_Setup_Output_Directory.R")
 
 
-##### SRP #####
+##### SRPHM #####
 
-# Process PRISM data for SRP
+# Process PRISM data for SRPHM
 source("W2_Russian_River/Scripts/RRW_v2_007_Process_SRP_Weather_Data.R")
 
 
-# Setup the temporary SRP model location
+# Setup the temporary SRPHM model location
 source("W2_Russian_River/Scripts/RRW_v2_008_Setup_SRP_Model.R")
 
 
-# Generate the input DAT file for SRP
+# Generate the input DAT file for SRPHM
 source("W2_Russian_River/Scripts/RRW_v2_009_Finalize_SRP_Input.R")
 
 
-# Run SRP
+# Run SRPHM
 source("W2_Russian_River/Scripts/RRW_v2_010_Run_SRP.R")
 
 
@@ -94,7 +93,7 @@ source("W2_Russian_River/Scripts/RRW_v2_010_Run_SRP.R")
 source("W2_Russian_River/Scripts/RRW_v2_011_SRP_Cleanup.R")
 
 
-# 
+# Compare model streamflow values to actual data
 source("W2_Russian_River/Scripts/RRW_v2_012_Compare_SRPHM_Output_to_USGS_Gage.R")
 
 
@@ -122,23 +121,27 @@ source("W2_Russian_River/Scripts/RRW_v2_016_Finalize_RRIHM_Weather_Input.R")
 source("W2_Russian_River/Scripts/RRW_v2_017_Update_Lake_Releases.R")
 
 
+# Run RRIHM
 source("W2_Russian_River/Scripts/RRW_v2_018_Run_RRIHM.R")
 
 
+# Archive important files and clean up 
 source("W2_Russian_River/Scripts/RRW_v2_019_RRIHM_Cleanup.R")
 
 
+# Create plots of the model streamflow
 source("W2_Russian_River/Scripts/RRW_v2_020_Plot_RRIHM_Streamflow.R")
 
 
+# Compare model outputs to actual streamflow data
 source("W2_Russian_River/Scripts/RRW_v2_021_Compare_RRIHM_Output_to_USGS_Gage.R")
 
 
 ##### Raw Flows #####
 
 
+# Generate the raw supply input for DWRAT
 source("W2_Russian_River/Scripts/RRW_v2_022_Generate_Raw_Flows.R")
-
 
 
 ##### DWRAT #####
@@ -160,12 +163,8 @@ source("W2_Russian_River/Scripts/RRW_020_Run_DWRAT.R")
 source("W2_Russian_River/Scripts/RRW_021_DWRAT_Cleanup.R")
 
 
-
-
-
 #### Extra Scripts ####
 
 # Generate a batch file for ease of future use
 #source("W2_Russian_River/Scripts/HLP_006_Generate_RR_Workflow_Bat.R")
 # (Make this a SDA function that each workflow master calls)
-
