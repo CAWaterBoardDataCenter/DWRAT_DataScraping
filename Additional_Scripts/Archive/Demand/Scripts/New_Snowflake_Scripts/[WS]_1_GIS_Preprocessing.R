@@ -57,7 +57,7 @@ cat("\n\n")
 
 # After that, import a full list of PODs from eWRIMS
 # Save the filepath to a variable (because it will be used again later)
-podPath <- "Program Watersheds/7. Snowflake Demand Data Downloads/eWRIMS Flat File POD Subset/" %>% 
+podPath <- "eWRIMS Flat File POD Subset/" %>% 
   makeSharePointPath() %>% 
   list.files(full.names = TRUE) %>% sort() %>% tail(1)
 
@@ -80,7 +80,7 @@ pod_points_statewide <- podPath %>%
 
 
 # Import PLSS Sections for the entire state
-PLSS_Sections_Fill <- "Program Watersheds/1. Watershed Folders/Navarro River/Data/GIS Datasets/Public_Land_Survey_System_(PLSS)%3A_Sections.geojson" %>%
+PLSS_Sections_Fill <- "Public_Land_Survey_System_(PLSS)%3A_Sections.geojson" %>%
   makeSharePointPath()  %>%
   fileRead("st_read")
 

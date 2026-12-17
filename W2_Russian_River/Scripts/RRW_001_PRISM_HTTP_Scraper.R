@@ -39,7 +39,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -61,17 +60,9 @@ mainProcedure <- function () {
   source("W2_Russian_River/Scripts/HLP_002_Validate_and_Import_Data_Scraping_Bounds.R")
   
   
-  # PRISM does not have data earlier than 1981-01-01
-  # If 'startDate' is earlier than this date, output a warning message
-  if (startDate < prism_start()) {
-    
-    paste0("The earliest date for which PRISM has data available is ", 
-           prism_start(), ". The input start date (\"", startDate, "\") is ",
-           "too early.") |>
-      errWrap() |>
-      message()
-    
-  }
+  # Check that 'startDate' and 'endDate' are valid for collecting PRISM data
+  validate_prism_input_dates(startDate, endDate, is.daily = TRUE, 
+                             auto.correct = FALSE)
   
   
   cat("\n[1/4]\tGetting precipitation and temperature data for PRMS-related stations...\n")
@@ -79,7 +70,7 @@ mainProcedure <- function () {
   
   # Read in the list of stations 
   stationDF <- getFromControl_RR("PRISM_PRMS_STATIONS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -111,7 +102,7 @@ mainProcedure <- function () {
   
   # Read in a list of SRP stations
   stationDF <- getFromControl_RR("PRISM_SRP_STATIONS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -144,7 +135,7 @@ mainProcedure <- function () {
   
   # Read in a list of grid cells for the PRMS model domain
   stationDF <- getFromControl_RR("PRISM_PRMS_GRID_CELLS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -174,7 +165,7 @@ mainProcedure <- function () {
   
   # Read in a list of grid cells for the SRP model domain
   stationDF <- getFromControl_RR("PRISM_SRP_GRID_CELLS_CSV") |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -208,7 +199,7 @@ mainProcedure <- function () {
 scrapePRISM <- function (stationDF, startDate, endDate, writePath,
                          useHighRes = TRUE, interpCells = TRUE, 
                          getPrecip = TRUE, getTemp = TRUE, useMetric = TRUE,
-                         quietly = FALSE, isDaily = TRUE, maxRetries = 15) {
+                         quietly = FALSE, is.daily = TRUE, maxRetries = 15) {
   
   # The process of getting daily data from PRISM involves 
   # making two POST requests
@@ -227,11 +218,9 @@ scrapePRISM <- function (stationDF, startDate, endDate, writePath,
   # The remaining options customize the request
   
   
-  # To start, ensure that 'startDate' is not greater than 1981-01-01
-  # If it is, update the value of 'startDate'
-  if (startDate < prism_start()) {
-    startDate <- prism_start()
-  }
+  # To start, perform some data validation on the input dates
+  dlRange <- validate_prism_input_dates(startDate, endDate, 
+                                        is.daily, auto.correct = TRUE)
   
   
   # After that, check if the request is too large 
@@ -240,17 +229,17 @@ scrapePRISM <- function (stationDF, startDate, endDate, writePath,
     # If data for more than 300 locations is requested, split up the request
     # (The actual limit is 500, but let's not bother PRISM too much)
     return(splitRequest(stationDF = stationDF, 
-                        startDate = startDate, endDate = endDate, 
+                        startDate = dlRange[1], endDate = dlRange[2], 
                         writePath = writePath, useHighRes = useHighRes,
                         interpCells = interpCells, getPrecip = getPrecip, 
                         getTemp = getTemp, useMetric = useMetric,
-                        quietly = quietly, isDaily = isDaily, maxVal = 300))
+                        quietly = quietly, is.daily = is.daily, maxVal = 300))
     
   }
   
   
   # Prepare the body of the initial request
-  bodyList <- list(call = if_else(isDaily, "pp/daily_timeseries_mp", "pp/monthly_timeseries_mp"),
+  bodyList <- list(call = if_else(is.daily, "pp/daily_timeseries_mp", "pp/monthly_timeseries_mp"),
                    proc = "gridserv",
                    # Latitude
                    lons = stationDF$LONGITUDE |> paste0(collapse = "|"),
@@ -269,21 +258,21 @@ scrapePRISM <- function (stationDF, startDate, endDate, writePath,
                      trimws(),    
                    # Metric or US Customary units
                    units = if_else(useMetric, "si", "eng"),
-                   range = if_else(isDaily, "daily", "monthly"),
+                   range = if_else(is.daily, "daily", "monthly"),
                    # Start and end dates in YYMMDD format (Daily)
                    # or in YYYYMM format (Monthly)
-                   start = if_else(isDaily,
-                                   paste0(year(startDate), 
-                                          twoDigitText(month(startDate)), 
-                                          twoDigitText(day(startDate))),
-                                   paste0(year(startDate), 
-                                          twoDigitText(month(startDate)))),
-                   end = if_else(isDaily,
-                                 paste0(year(endDate), 
-                                        twoDigitText(month(endDate)), 
-                                        twoDigitText(day(endDate))),
-                                 paste0(year(endDate), 
-                                        twoDigitText(month(endDate)))),
+                   start = if_else(is.daily,
+                                   paste0(year(dlRange[1]), 
+                                          twoDigitText(month(dlRange[1])), 
+                                          twoDigitText(day(dlRange[1]))),
+                                   paste0(year(dlRange[1]), 
+                                          twoDigitText(month(dlRange[1])))),
+                   end = if_else(is.daily,
+                                 paste0(year(dlRange[2]), 
+                                        twoDigitText(month(dlRange[2])), 
+                                        twoDigitText(day(dlRange[2]))),
+                                 paste0(year(dlRange[2]), 
+                                        twoDigitText(month(dlRange[2])))),
                    stability = "provisional")
   
   
@@ -457,6 +446,164 @@ scrapePRISM <- function (stationDF, startDate, endDate, writePath,
 
 
 
+validate_prism_input_dates <- function (startDate, endDate, is.daily, auto.correct) {
+  
+  # Perform data validation on the input date bounds for PRISM
+  
+  # Return a vector containing the dates (start and end bounds)
+  
+  # Though, if 'auto.correct' is FALSE, error messages will occur instead
+  
+  
+  # Start with data validation
+  validate_parameter(startDate, class = "date", length = 1)
+  validate_parameter(endDate, class = "date", length = 1)
+  validate_parameter(is.daily, class = "logical", length = 1)
+  validate_parameter(auto.correct, class = "logical", length = 1)
+  
+  
+  # One error that will occur regardless of whether 'auto.correct' is TRUE
+  # is if 'endDate' is earlier than 'startDate'
+  error_if(endDate < startDate,
+           paste0("End Date Earlier Than Start Date\n\n",
+                  "The start date was given as \"", startDate, "\", but the ",
+                  "end date was given as \"", endDate, "\". Please revise."))
+  
+  
+  # Then, proceed to the actual checks
+  
+  
+  # First, 'startDate' and 'endDate' cannot be earlier than 1981-01-01
+  # (the start date of PRISM)
+  if (startDate < prism_start()) {
+    
+    # If 'auto.correct' is FALSE, output an error message
+    error_if(auto.correct == FALSE,
+             paste0("Start Date Too Early\n\n",
+                    "The earliest date for which PRISM has data available is ", 
+                    prism_start(), ". The input start date (\"", startDate, "\") is ",
+                    "too early."))
+    
+    # Otherwise, update 'startDate'
+    startDate <- prism_start()
+    
+  }
+  
+  
+  # Perform a similar check for 'endDate'
+  if (endDate < prism_start()) {
+    
+    # If 'auto.correct' is FALSE, output an error message
+    error_if(auto.correct == FALSE,
+             paste0("End Date Too Early\n\n",
+                    "The earliest date for which PRISM has data available is ", 
+                    prism_start(), ". The input end date (\"", endDate, "\") is ",
+                    "too early."))
+    
+    # Otherwise, update 'endDate'
+    endDate <- prism_start()
+    
+  }
+  
+  
+  # Next, on a daily timescale, data is available through yesterday
+  # On a monthly timescale, data is available through last month
+  
+  # In both cases, if 'startDate' or 'endDate' are later than yesterday, revise them
+  
+  
+  # Check 'startDate' first
+  if (startDate >= Sys.Date()) {
+    
+    # If 'auto.correct' is FALSE, output an error message
+    error_if(auto.correct == FALSE,
+             paste0("Start Date Too Late\n\n",
+                    "The latest date for which PRISM has daily data available is ", 
+                    "yesterday. Monthly data is available through last month. The ",
+                    "input start date (\"", startDate, "\") is too late."))
+    
+    # Otherwise, update 'startDate'
+    startDate <- Sys.Date() - days(1)
+    
+  }
+  
+  
+  # Next, do the same for 'endDate'
+  # Check 'endDate' first
+  if (endDate >= Sys.Date()) {
+    
+    # If 'auto.correct' is FALSE, output an error message
+    error_if(auto.correct == FALSE,
+             paste0("End Date Too Late\n\n",
+                    "The latest date for which PRISM has daily data available is ", 
+                    "yesterday. Monthly data is available through last month. The ",
+                    "input end date (\"", endDate, "\") is too late."))
+    
+    # Otherwise, update 'endDate'
+    endDate <- Sys.Date() - days(1)
+    
+  }
+  
+  # NOTE: If these two checks apply when downloading monthly data, the replacement
+  #       'startDate' and 'endDate' are still unlikely to be good enough since 
+  #       monthly data is available through last month. 
+  #       But, thse checks are still applied to monthly data anyways. This is because
+  #       they simplify the next checks that will occur. With these completed checks,
+  #       'startDate' and 'endDate' will, at worst, be in the same month as the 
+  #       current month. They won't be later dates than yesterday, so the conditions
+  #       are simpler. 
+  
+  
+  # Next, for downloads on a monthly timescale (where 'is.daily' is FALSE),
+  # check if 'startDate' or 'endDate' are later than last month
+  if (is.daily == FALSE) {
+    
+    # Start with 'startDate'
+    if (year(startDate) == year(Sys.Date()) && month(startDate) == month(Sys.Date())) {
+      
+      # If 'auto.correct' is FALSE, output an error message
+      error_if(auto.correct == FALSE,
+               paste0("Start Date Too Late\n\n",
+                      "The latest date for which PRISM has monthly data available is ", 
+                      "last month. The input start date (\"", startDate, "\") is ",
+                      "too late."))
+      
+      # Otherwise, update 'startDate' to the end of last month
+      startDate <- floor_date(Sys.Date(), unit = "months") - days(1)
+      
+    }
+    
+    
+    # Perform a similar check for 'endDate'
+    if (year(endDate) == year(Sys.Date()) && month(endDate) == month(Sys.Date())) {
+      
+      # If 'auto.correct' is FALSE, output an error message
+      error_if(auto.correct == FALSE,
+               paste0("End Date Too Late\n\n",
+                      "The latest date for which PRISM has monthly data available is ", 
+                      "last month. The input end date (\"", endDate, "\") is ",
+                      "too late."))
+      
+      # Otherwise, update 'endDate' to the end of last month
+      endDate <- floor_date(Sys.Date(), unit = "months") - days(1)
+      
+    }
+    
+    # NOTE: Checks for 'startDate' and 'endDate' being in a later month than the
+    #       the current month are unnecessary thanks to the checks that occurred
+    #       just before these ones.
+    
+  }
+  
+  
+  # Return 'startDate' and 'endDate' in a vector
+  # (They may have been modified by this function)
+  return(c(startDate, endDate))
+  
+}
+
+
+
 validateReqResults <- function (req, checkForContentErrors = TRUE) {
   
   # For a HTTP request sent to PRISM, verify that it was successful
@@ -500,7 +647,7 @@ validateReqResults <- function (req, checkForContentErrors = TRUE) {
 
 splitRequest <- function (stationDF, startDate, endDate, writePath, useHighRes,
                           interpCells, getPrecip, getTemp, useMetric,
-                          quietly, isDaily, maxVal = 500) {
+                          quietly, is.daily, maxVal = 500) {
   
   # If a PRISM request contains too many requested locations, it must be split
   
@@ -543,7 +690,7 @@ splitRequest <- function (stationDF, startDate, endDate, writePath, useHighRes,
                 writePath = nameVec[i], useHighRes = useHighRes,
                 interpCells = interpCells, getPrecip = getPrecip, 
                 getTemp = getTemp, useMetric = useMetric,
-                quietly = quietly, isDaily = isDaily)
+                quietly = quietly, is.daily = is.daily)
     
     
     # Wait a little before continuing to the next iteration
@@ -579,7 +726,7 @@ combineRawOutputs <- function (nameVec, writePath) {
   
   
   # The first downloaded CSV file will be the initial part of this combined file
-  mainFile <- getFile(nameVec[1], fileType = "OTHER")
+  mainFile <- get_file(nameVec[1], fileType = "OTHER")
   
   
   # Record the number of locations stated in 'mainFile'
@@ -593,7 +740,7 @@ combineRawOutputs <- function (nameVec, writePath) {
   for (i in 2:length(nameVec)) {
     
     # Read in that other file
-    tempFile <- getFile(nameVec[i], fileType = "OTHER")
+    tempFile <- get_file(nameVec[i], fileType = "OTHER")
     
     
     # Extract the number of locations in 'tempFile'

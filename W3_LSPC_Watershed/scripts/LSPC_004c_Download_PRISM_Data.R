@@ -26,11 +26,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 # Allow greater time to download data from PRISM
 # (This is only relevant for large data downloads)
 options(timeout = 5000) # 5000 seconds
@@ -51,7 +46,7 @@ mainProcedure <- function () {
   
   
   c("scrapePRISM", "validateReqResults", "splitRequest", "combineRawOutputs",
-    "try_read_and_write") |>
+    "try_read_and_write", "validate_prism_input_dates") |>
     map(~ functionStealer("W2_Russian_River/Scripts/RRW_001_PRISM_HTTP_Scraper.R", .))
   
   
@@ -63,17 +58,11 @@ mainProcedure <- function () {
   source("W3_LSPC_Watershed/scripts/HLP_002_Validate_and_Import_Data_Scraping_Bounds.R")
   
   
+  # Perform data validation on the start and end dates
   # PRISM does not have data earlier than 1981-01-01
-  # If 'startDate' is earlier than this date, output a warning message
-  if (startDate < prism_start()) {
-    
-    paste0("The earliest date for which PRISM has data available is ", 
-           prism_start(), ". The input start date (\"", startDate, "\") is ",
-           "too early.") |>
-      errWrap() |>
-      message()
-    
-  }
+  # Similarly, monthly data is available through last month
+  validate_prism_input_dates(startDate, endDate, 
+                             is.daily = FALSE, auto.correct = FALSE)
   
   
   # Read in all project control files after that
@@ -170,7 +159,7 @@ mainProcedure <- function () {
       scrapePRISM(startDate, endDate, writePath = initialPath, 
                   useHighRes = FALSE, interpCells = FALSE, 
                   getPrecip = TRUE, getTemp = FALSE,
-                  useMetric = FALSE, isDaily = FALSE)
+                  useMetric = FALSE, is.daily = FALSE)
     
     
     # Wait a moment before proceeding

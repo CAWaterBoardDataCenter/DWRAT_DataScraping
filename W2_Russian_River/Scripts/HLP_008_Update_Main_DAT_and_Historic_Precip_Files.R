@@ -18,7 +18,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -400,7 +399,7 @@ updateDAT_PRMS <- function (datStart, datEnd, dlStart, latestPathPRMS,
   # Add columns for "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", and "SECOND"
   newDAT <- paste0("W2_Russian_River/Output/PRMS_Meteorological_", dlStart, "_",
                    datEnd, ".csv") |>
-    getFile() |>
+    get_file() |>
     mutate(YEAR = year(DATE),
            MONTH = month(DATE),
            DAY = day(DATE),
@@ -422,7 +421,7 @@ updateDAT_PRMS <- function (datStart, datEnd, dlStart, latestPathPRMS,
   
   # Read in the previous PRMS DAT file
   # (Its column names will be used to check 'newDAT')
-  oldPRMS <- getFile(latestPathPRMS)
+  oldPRMS <- get_file(latestPathPRMS)
   
   
   # Validate the newly assembled DAT file
@@ -506,7 +505,7 @@ updateDAT_SRP <- function (datStart, datEnd, latestPathSRP,
   # Add columns for "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", and "SECOND"
   newDAT <- paste0("W2_Russian_River/Output/SRP_Meteorological_", datStart, "_",
                    datEnd, ".csv") |>
-    getFile()
+    get_file()
   
   
   # Add columns for "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", and "SECOND"
@@ -520,7 +519,7 @@ updateDAT_SRP <- function (datStart, datEnd, latestPathSRP,
   
   
   # Read in data from the previous SRP DAT file next
-  oldSRP <- getFile(latestPathSRP) |>
+  oldSRP <- get_file(latestPathSRP) |>
     mutate(DATE = paste0(YEAR, "-", MONTH, "-", DAY) |>
              as.Date(format = "%Y-%m-%d"))
   
@@ -755,13 +754,13 @@ runModifiedPRISM <- function (sourceName, startDate, endDate, outFile,
   
   # Import functions from "RRW_001_PRISM_HTTP_Scraper.R" using `functionStealer`
   c("scrapePRISM", "validateReqResults", "splitRequest", "combineRawOutputs",
-    "try_read_and_write") |>
+    "try_read_and_write", "validate_prism_input_dates") |>
     map(~ functionStealer("W2_Russian_River/Scripts/RRW_001_PRISM_HTTP_Scraper.R", .))
   
   
   # Read in a list of stations or grid cells for a particular model
   stationDF <- getFromControl_RR(sourceName) |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -799,7 +798,7 @@ updateControlScript <- function (newStart, newEnd) {
   
   
   # Read in the text of that file
-  ctrlFile <- getFile(scriptPath, fileType = "OTHER")
+  ctrlFile <- get_file(scriptPath, fileType = "OTHER")
   
   
   # Update 'startDate' first
@@ -906,7 +905,7 @@ toggleRemoveFunctions <- function (scriptPath, commentOut = TRUE) {
   
   
   # Read the lines of 'scriptPath'
-  scriptVec <- getFile(scriptPath, fileType = "OTHER")
+  scriptVec <- get_file(scriptPath, fileType = "OTHER")
   
   
   # Get the lines that clear the environment
@@ -962,7 +961,7 @@ toggleMainFunctionCall <- function (scriptPath, commentOut = TRUE,
   
   
   # Read the lines of 'scriptPath'
-  scriptVec <- getFile(scriptPath, fileType = "OTHER")
+  scriptVec <- get_file(scriptPath, fileType = "OTHER")
   
   
   # Get the lines that clear the environment

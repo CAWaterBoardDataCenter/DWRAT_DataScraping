@@ -203,8 +203,6 @@ requestFlowPath <- function (pod) {
 #### Script Execution ####
 
 mainProcedure() 
-              #flowlines = makeSharePointPath("Watershed Folders\\Navarro\\Data\\GIS Datasets\\NHDPlus_Delineations\\LSPC_Delineations") %>%
-                #st_read(layer = "NHDFlowline_EditedforLSPC"))
 
 
 #### Cleanup ####

@@ -38,7 +38,7 @@ focusWY <- 2025
 
 
 # Path to the PVP flow data spreadsheet (in CFS)
-pvpFilePath <- "C:/Users/aprashar/Downloads/PVP_Estimates 1.xlsx"
+pvpFilePath <- "PVP_Estimates 1.xlsx"
 
 
 # Don't use scientific notation in axis labels
@@ -47,7 +47,7 @@ options(scipen = 999)
 #### Procedure ####
 
 # Read in data from an inq file
-flowDF <- makeSharePointPath("DWRAT/SDU_Runs/Hydrology/2026-01-20/PRMS/Output/PRMS_Output_RunDate_2026-01-20_FCorellasub_cfs.csv") |>
+flowDF <- makeSharePointPath("PRMS_Output_RunDate_2026-01-20_FCorellasub_cfs.csv") |>
   getDelim(", ")
 
 
@@ -535,7 +535,7 @@ flowDF |>
               wetYearThreshold = 12, pvpDF = pvpDF,
               monthFilter = c(12, 1, 2, 3),
               gageName = "USGS 11461500",
-              gagePath = "C:/Users/aprashar/Downloads/daily (4).csv",
+              gagePath = "daily (4).csv",
               wetYears = c(2017, 2019, 2023, 2024, 2025))
 
 
@@ -547,7 +547,7 @@ flowDF |>
               wetYearThreshold = 8, pvpDF = pvpDF,
               monthFilter = c(12, 1, 2, 3),
               gageName = "USGS 11464000", 
-              gagePath = "C:/Users/aprashar/Downloads/daily (3).csv",
+              gagePath = "daily (3).csv",
               wetYears = c(2017, 2019, 2023, 2024, 2025))
 
 
@@ -578,7 +578,7 @@ ggplot(flowDF) +
 
 
 # Healdsburg
-gageDF <- read_csv("C:/Users/aprashar/Downloads/daily (3).csv") |>
+gageDF <- read_csv("daily (3).csv") |>
   rename(DATE = time) |>
   filter(DATE >= "2022-10-01" & DATE <= "2025-09-30")
 

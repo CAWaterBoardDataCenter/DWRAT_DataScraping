@@ -3,7 +3,7 @@
 #install.packages("tidyverse")
 
 #Load Packages- This step must be done each time the project is opened. ----
-library(tidyverse)
+source("Additional_Scripts/Load_Packages.R")
 
 
 fixData <- function(x) {
@@ -48,33 +48,43 @@ fixData <- function(x) {
 
 
 # Save the POD flat file
-download.file("http://intapps.waterboards.ca.gov/downloadFile/faces/flatFilesEwrims.xhtml?fileName=ewrims_flat_file_pod.csv", 
-              "W1_Watershed_Demand/Intermediate/ewrims_flat_file_pod.csv", mode = "wb", quiet = TRUE)
+get_from_master_control("FLAT_FILE_WEBSITE") |>
+  paste0("/ewrims_flat_file_pod.csv") |>
+  download.file("W1_Watershed_Demand/Intermediate/ewrims_flat_file_pod.csv", mode = "wb", quiet = TRUE)
 
 
 # Get the master flat file as well
-download.file("http://intapps.waterboards.ca.gov/downloadFile/faces/flatFilesEwrims.xhtml?fileName=ewrims_flat_file.csv",
-              "W1_Watershed_Demand/Intermediate/ewrims_flat_file.csv", mode = "wb", quiet = TRUE)
+get_from_master_control("FLAT_FILE_WEBSITE") |>
+  paste0("/ewrims_flat_file.csv") |>
+  download.file("W1_Watershed_Demand/Intermediate/ewrims_flat_file.csv", mode = "wb", quiet = TRUE)
 
 
 # Download the Water Rights Annual Water Use Report file next
-read_csv("http://intapps.waterboards.ca.gov/downloadFile/faces/flatFilesEwrims.xhtml?fileName=water_use_report.csv", show_col_types = FALSE) %>%
+get_from_master_control("FLAT_FILE_WEBSITE") |>
+  paste0("/water_use_report.csv") |>
+  read_csv(show_col_types = FALSE) %>%
   write_csv("W1_Watershed_Demand/Intermediate/water_use_report.csv")
 
 # Save the Water Rights Annual Water Use Extended Report file too
 # (This works, but it takes a long time, and the progress bar might not update)
 options(timeout = 10^9) # With this setting change, download.file() will now stop if the download takes more than a billion seconds (~31.7 years), about 15.7 GB
-download.file("http://intapps.waterboards.ca.gov/downloadFile/faces/flatFilesEwrims.xhtml?fileName=water_use_report_extended.csv", "W1_Watershed_Demand/Intermediate/water_use_report_extended.csv", mode = "wb", quiet = FALSE)
+get_from_master_control("FLAT_FILE_WEBSITE") |>
+  paste0("/water_use_report_extended.csv") |>
+  download.file("W1_Watershed_Demand/Intermediate/water_use_report_extended.csv", mode = "wb", quiet = FALSE)
 
 
 # Save the Water Rights Uses and Seasons flat file as well, ~96 MB
-read_csv("http://intapps.waterboards.ca.gov/downloadFile/faces/flatFilesEwrims.xhtml?fileName=ewrims_flat_file_use_season.csv", show_col_types = FALSE, col_types = cols(.default = col_character())) %>%
+get_from_master_control("FLAT_FILE_WEBSITE") |>
+  paste0("/ewrims_flat_file_use_season.csv") |>
+read_csv(show_col_types = FALSE, col_types = cols(.default = col_character())) %>%
   write_csv("W1_Watershed_Demand/Intermediate/ewrims_flat_file_use_season.csv")
 
 
 # Get the Water Rights Parties flat file after that
 # (It is also a big file that would work better with read_csv() instead of download.file()) ~174 MB
-read_csv("http://intapps.waterboards.ca.gov/downloadFile/faces/flatFilesEwrims.xhtml?fileName=ewrims_flat_file_party.csv", show_col_types = FALSE, col_types = cols(.default = col_character())) %>%
+get_from_master_control("FLAT_FILE_WEBSITE") |>
+  paste0("/ewrims_flat_file_party.csv") |>
+read_csv(show_col_types = FALSE, col_types = cols(.default = col_character())) %>%
   select(-c(MAILING_ADDRESS, BILLING_ADDRESS,
             CONTACT_INFORMATION_PHONE, CONTACT_INFORMATION_EMAIL,
             MAILING_STREET_NUMBER, MAILING_STREET_NAME,

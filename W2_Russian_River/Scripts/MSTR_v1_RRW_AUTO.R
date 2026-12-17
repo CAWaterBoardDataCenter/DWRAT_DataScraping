@@ -27,11 +27,6 @@ source("Additional_Scripts/Project_Setup.R")
 # Load in packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Procedure ####
 
 # The end date for the model's data scraping procedure will be 
@@ -64,7 +59,7 @@ plannedStart <- paste0(priorWY - 1, "-10-01")
 controlPath <- "W2_Russian_River/Scripts/CTR_001_Set_Start_and_End_Dates.R"
 
 
-controlScript <- getFile(controlPath, fileType = "OTHER")
+controlScript <- get_file(controlPath, fileType = "OTHER")
 
 
 # Replace the value for 'startDate' with 'plannedStart'

@@ -24,11 +24,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -99,7 +94,7 @@ mainProcedure <- function () {
     
     # Start by reading the inp file for this watershed
     inpLines <- inpPaths[i] |>
-      getFile(fileType = "OTHER")
+      get_file(fileType = "OTHER")
     
     # To Do: Validate inp files
     # Look for a text-based file with cards and comments that start with "c"

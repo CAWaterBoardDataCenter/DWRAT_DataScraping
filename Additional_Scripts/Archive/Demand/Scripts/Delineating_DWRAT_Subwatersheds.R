@@ -115,7 +115,7 @@ fieldName <- ws$SUBBASIN_FIELD_ID_NAMES %>%
 
 
 
-huc12 <- st_read("C:/Users/aprashar/Water Boards/Supply and Demand Assessment - Documents/Program Watersheds/1. Watershed Folders/Navarro River/Data/GIS Datasets/WBD_18_HU2_Shape/Shape/",
+huc12 <- st_read("WBD_18_HU2_Shape/Shape/",
                  layer = "WBDHU12") %>%
   st_transform(st_crs(wsBound)) %>%
   select(huc12)

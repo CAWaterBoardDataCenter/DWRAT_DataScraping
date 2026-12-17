@@ -19,15 +19,10 @@ base::remove(list = ls())
 
 
 # Shared functions and required packages
-# (Some packages are loaded by "!Shared_Functions_Importer.R")
 source("W1_Watershed_Demand/Scripts/Shared_Functions_Demand.R")
 
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 
-require(sf)
-require(units)
-require(mapview)
-require(webshot)
+source("Additional_Scripts/Load_Packages.R")
 
 
 #### Functions ####
@@ -100,7 +95,7 @@ mainProcedure <- function () {
   
   # The final required input is the source metadata for these layers
   metaDF <- metaPath |>
-    getFile()
+    get_file()
   
   
   # In another function, generate watershed boundaries for each watershed
@@ -711,7 +706,7 @@ extractDate <- function (metaDF, filePath) {
   
   # Extract the file name from 'filePath'
   fileName <- filePath |>
-    str_remove("^.+[/\\\\]")
+    extract_filename()
   
   
   # Find the row where 'fileName' appears in the "FILENAME" column of 'metaDF'

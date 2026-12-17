@@ -24,19 +24,18 @@ require(writexl)
 # Connect to Snowflake----
 sf_con <- DBI::dbConnect(drv = odbc::odbc(), 
                dsn = "snowflake", 
-               server = "gb51005.west-us-2.azure.snowflakecomputing.com", 
+               server = "", 
                Trusted_Connection = "True", 
                authenticator = "externalbrowser",
-               database = "SWRCB_INTERNAL_TEST",
-               schema = "WR_CALWATRS_FLATFILES",
-               role = "SWRCB_INTERNAL_TEST_WR_CALWATRS_FLATFILES_R_ACROLE",
-               warehouse = "WR_WH")
+               database = "",
+               schema = "",
+               role = "",
+               warehouse = "")
 
 
 # Send a SQL Query to Snowflake
 query <- dbSendQuery(sf_con,  
-                    "SELECT DISTINCT * FROM SWRCB_INTERNAL_TEST.
-                    WR_CALWATRS_FLATFILES.ANNUAL_REPORTS")
+                    "SELECT DISTINCT * REPORTS")
 
 # Load the result
 AR_flat_file <- dbFetch(query)
@@ -158,7 +157,7 @@ print(calwatrs_only) #6,093 rights
 # Whittle to Russian River Rights-----
 
 # Load the RR MDT_2017_2024
-rr_mdt = read.csv(file ="C:/Users/palemi/Water Boards/Supply and Demand Assessment - Documents/DWRAT/SDU_Runs/Demand_Datasets/RR_2017_2024_MDT_2025-04-04.csv")
+rr_mdt = read.csv(file ="RR_2017_2024_MDT_2025-04-04.csv")
 
 # Inner Join RR Water Rights to AR_flat_file
 rr_ar_subset <- rr_mdt %>%

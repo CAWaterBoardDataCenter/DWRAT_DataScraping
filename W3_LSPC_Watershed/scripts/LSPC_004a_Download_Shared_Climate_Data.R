@@ -22,11 +22,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -117,7 +112,7 @@ generate_temp_LSPC_script <- function () {
   
   # If the control file field contains a file path, read it in
   if (!is.na(nldasLogin)) {
-    nldasLogin <- getFile(nldasLogin)
+    nldasLogin <- get_file(nldasLogin)
   }
   
   

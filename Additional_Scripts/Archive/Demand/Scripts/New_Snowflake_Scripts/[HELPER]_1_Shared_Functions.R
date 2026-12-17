@@ -8,11 +8,11 @@ makeSharePointPath <- function (filePathFragment) {
   # Everything up to "Supply and Demand Assessment - Documents" (inclusive) will be already specified by this function
   # The rest of the path is needed as input
   
-  # (This function assumes that the SharePoint filepath is "C:/Users/[username]/Water Boards/Supply and Demand Assessment - Documents/...")
+  # (This function assumes that the SharePoint filepath is "C:/Users/[username]/...")
   
   system("whoami", intern = TRUE) %>%
     str_split("\\\\") %>% unlist() %>% tail(1) %>%
-    paste0("C:/Users/", ., "/Water Boards/Supply and Demand Assessment - Documents/", filePathFragment)
+    paste0("C:/Users/", ., "/", filePathFragment)
   
 }
 
@@ -348,8 +348,8 @@ readFlagTable <- function () {
   
   # Use the extended CSV filename to get the expected ID of the flag table 
   # (This ensures that the flag table was properly generated and belongs to the latest flat file)
-  flagDF <- makeSharePointPath(paste0("Program Watersheds/7. Snowflake Demand Data Downloads/Flag Table/",
-                            makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/Water Use Report Extended/") %>% 
+  flagDF <- makeSharePointPath(paste0("Flag Table/",
+                            makeSharePointPath("Water Use Report Extended/") %>% 
                               list.files() %>% sort() %>% tail(1) %>% 
                               str_replace("water_use_report_extended", "Flag_Table"))) %>%
     fileRead("fread")
@@ -371,8 +371,8 @@ writeFlagTable <- function (flagDF) {
   
   # Use the extended CSV filename to get the expected ID of the flag table 
   # (This ensures that the flag table belongs to the latest flat file)
-  makeSharePointPath(paste0("Program Watersheds/7. Snowflake Demand Data Downloads/Flag Table/",
-                            makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/Water Use Report Extended/") %>% 
+  makeSharePointPath(paste0("Flag Table/",
+                            makeSharePointPath("Water Use Report Extended/") %>% 
                               list.files() %>% sort() %>% tail(1) %>% 
                               str_replace("water_use_report_extended", "Flag_Table"))) %>%
     fileWrite(fileObj = flagDF, commandType = "write_csv")

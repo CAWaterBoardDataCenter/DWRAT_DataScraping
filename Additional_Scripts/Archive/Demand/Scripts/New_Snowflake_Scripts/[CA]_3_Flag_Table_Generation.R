@@ -33,12 +33,12 @@ cat("\n")
 
 # Create variables with the file paths leading to the two files
 # (The modified POD flat file and the extended flat file)
-podDF <- makeSharePointPath("Program Watersheds\\7. Snowflake Demand Data Downloads\\eWRIMS Flat File POD Subset") %>%
+podDF <- makeSharePointPath("eWRIMS Flat File POD Subset") %>%
   list.files(full.names = TRUE) %>%
   sort() %>% tail(1)
 
 
-extendedDF <- makeSharePointPath("Program Watersheds\\7. Snowflake Demand Data Downloads\\Water Use Report Extended") %>%
+extendedDF <- makeSharePointPath("Water Use Report Extended") %>%
   list.files(full.names = TRUE) %>%
   sort() %>% tail(1)
 
@@ -83,8 +83,8 @@ extendedDF %>%
   unique() %>%
   filter(APPLICATION_NUMBER %in% podDF$APPLICATION_NUMBER) %>%
   filter(YEAR > 2016) %>%
-  write_csv(makeSharePointPath(paste0("Program Watersheds/7. Snowflake Demand Data Downloads/Flag Table/",
-                                      makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/Water Use Report Extended/") %>% 
+  write_csv(makeSharePointPath(paste0("Flag Table/",
+                                      makeSharePointPath("Water Use Report Extended/") %>% 
                                         list.files() %>% sort() %>% tail(1) %>% 
                                         str_replace("water_use_report_extended", "Flag_Table"))))
 

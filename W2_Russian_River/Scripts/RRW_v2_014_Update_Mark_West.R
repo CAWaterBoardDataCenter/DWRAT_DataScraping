@@ -18,7 +18,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -67,14 +66,10 @@ mainProcedure <- function () {
   
   
   # Validate the contents of 'gagDF'
-  # To do this, borrow the "validateGag" function from the Raw Flows script
-  functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", "validateGag")
-  
-  
   gagDF <- gagDF |>
-    validateGag(gagPath, dirPath)
+    validate_gag_or_go(gagPath, dirPath, "SRPHM")
   
-  # NOTE: `validateGag` will also add a "DATE" column to the file
+  # NOTE: `validate_gag_or_go` will also add a "DATE" column to the file
   #       It relies on the metadata file's SRP model start date column for that
   
   
@@ -120,7 +115,7 @@ mainProcedure <- function () {
   
   
   # Then, write 'markDF' to the archive folder ('dirPath')
-  archivePath <- paste0(dirPath, "/RRIHM/Input", 
+  archivePath <- paste0(dirPath, "/RRIHM/Input/", 
                         markPath |> extract_filename())
   
   
@@ -156,11 +151,20 @@ integrate_streamflow <- function (datDF, flowDF) {
   # the "Flow" values in 'flowDF'
   
   
+  # Data Validation
+  validate_parameter(datDF, col.names = c("DATE", "Flow"), 
+                     col.types = c("date", "numeric"))
+  
+  validate_parameter(flowDF, col.names = c("DATE", "Flow"), 
+                     col.types = c("date", "numeric"))
+  
+  
+  
   # First, update the units in 'flowDF'
   # There are 35.3147 cubic feet in one cubic meter
   # ft^3 / s  *  1 m^3 / 35.3147 ft^3  =  m^3 / s
   flowDF <- flowDF |>
-    mutate(Flow = Flow / 35.3147)
+    mutate(Flow = convert_cfs_to_m3s(Flow))
   
   
   # Before proceeding, 
@@ -196,6 +200,14 @@ integrate_streamflow <- function (datDF, flowDF) {
     arrange(DATE)
   
   # (Sorting by date is likely required afterwards too)
+  
+  
+  # As a final check, make sure that 'datDF' is not missing any "Flow" values
+  error_if(anyNA(datDF$Flow),
+           paste0("Missing Flow Values Detected\n\n",
+                  "During the process that appends flow data to an existing ",
+                  "DAT file's dataset, missing flow values were noted. Please ",
+                  "investigate."))
   
   
   # Return 'datDF'
