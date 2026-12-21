@@ -20,7 +20,7 @@
 #' 
 #' @examples
 #' # ...
-read_gis <- function (path, layer = NULL, select = NULL, 
+read_gis <- function (path, layer = NULL, select = NULL, convert.crs = TRUE, 
                       is.raster = FALSE, raster.proxy = FALSE) {
   
   # Given a file path to a geospatial layer, read it in
@@ -35,14 +35,21 @@ read_gis <- function (path, layer = NULL, select = NULL,
   # In all of these cases, 'select' can be used to apply a SQL-style query 
   # to extract a subset of a layer
   
+  # Similarly, if 'convert.crs' is TRUE, a vector geospatial layer will be 
+  # converted to the preferred SDA coordinate reference system after being read in
+  
+  
   # An alternative path applies to raster layers
-  # In the cases where 'is.raster' is TRUE, 
+  # In the cases where 'is.raster' is TRUE, `read_stars` is applied using `get_file`
+  # Only the 'proxy' argument is considered then (which decides whether the full
+  # raster is imported into the R environment)
   
   
   # Data Validation
   validate_parameter(path, type = "character")
   validate_parameter(layer, type = "character", null.okay = TRUE)
   validate_parameter(select, type = "character", null.okay = TRUE)
+  validate_parameter(convert.crs, type = "logical")
   validate_parameter(is.raster, type = "logical")
   validate_parameter(raster.proxy, type = "logical")
   
@@ -63,14 +70,28 @@ read_gis <- function (path, layer = NULL, select = NULL,
   if (is_gis_url(path)) {
     
     # Use ArcGIS functions in these cases
-    return(read_arcgis(path, layer, select))
+    gisRes <- read_arcgis(path, layer, select)
     
   # For all other geospatial layers, use the 'sf' package
   } else {
     
-    return(get_file(path, layer = layer, select = select, fileType = "GIS_VECTOR"))
+    gisRes <- get_file(path, layer = layer, select = select, fileType = "GIS_VECTOR")
     
   }
+  
+  
+  # If 'convert.crs' is TRUE, convert the coordinate reference system of 'gisRes'
+  if (convert.crs == TRUE) {
+    
+    # The preferred CRS for SDA workflows is specified in a separate function 
+    gisRes <- gisRes |>
+      sf::st_transform(preferred_crs())
+    
+  }
+  
+  
+  # Either way, return 'gisRes'
+  return(gisRes)
   
 }
 

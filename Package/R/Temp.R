@@ -370,7 +370,7 @@ get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL
     
   } else if (fileType == "GIS_RASTER") {
     
-    return(read_stars(filePath, proxy = proxy))
+    return(stars::read_stars(filePath, proxy = proxy))
     
   } else if (fileType == "GIS_VECTOR") {
     
@@ -655,12 +655,12 @@ get_gis_file <- function (path, layer = NULL, select = NULL) {
     # If 'select' is NULL, do not include it in the function call
     if (is.null(select)) {
       
-      return(st_read(path))
+      return(sf::st_read(path))
       
     # If 'select' is not NULL, include it
     } else {
       
-      return(st_read(path, query = select))
+      return(sf::st_read(path, query = select))
       
     }
     
@@ -670,12 +670,12 @@ get_gis_file <- function (path, layer = NULL, select = NULL) {
     # If 'select' is NULL, do not include it
     if (is.null(select)) {
       
-      return(st_read(path, layer = layer))
+      return(sf::st_read(path, layer = layer))
       
       # If 'select' is not NULL, both 'layer' and 'select' should be specified
     } else {
       
-      return(st_read(path, layer = layer, query = select))
+      return(sf::st_read(path, layer = layer, query = select))
       
     }
     
