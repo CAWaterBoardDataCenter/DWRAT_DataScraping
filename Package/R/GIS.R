@@ -1,0 +1,205 @@
+# These functions are related to geospatial operations
+
+
+
+#' @title ...
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' ...
+#' 
+#' @usage ...
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+read_gis <- function (path, layer = NULL, select = NULL, 
+                      is.raster = FALSE, raster.proxy = FALSE) {
+  
+  # Given a file path to a geospatial layer, read it in
+  
+  # Alternatively, if a geospatial container (like a geopackage) is the input path,
+  # if 'layer' is given as well, extract that specific layer from the container
+  
+  # Or, if 'path' is a URL for ArcGIS Online / Portal, obtain that Feature Layer
+  # (And if 'path' is instead a Feature Server, use the 'layer' argument to obtain
+  #  the desired layer)
+  
+  # In all of these cases, 'select' can be used to apply a SQL-style query 
+  # to extract a subset of a layer
+  
+  # An alternative path applies to raster layers
+  # In the cases where 'is.raster' is TRUE, 
+  
+  
+  # Data Validation
+  validate_parameter(path, type = "character")
+  validate_parameter(layer, type = "character", null.okay = TRUE)
+  validate_parameter(select, type = "character", null.okay = TRUE)
+  validate_parameter(is.raster, type = "logical")
+  validate_parameter(raster.proxy, type = "logical")
+  
+  
+  # First check if the geospatial layer is a raster
+  if (is.raster == TRUE) {
+    
+    # This has its own distinct pathway
+    return(get_file(path, proxy = proxy, fileType = "GIS_RASTER"))
+    
+  }
+  
+  
+  # Otherwise, assume the geospatial layer is a vector
+  
+  
+  # Check if 'path' contains a URL
+  if (is_gis_url(path)) {
+    
+    # Use ArcGIS functions in these cases
+    return(read_arcgis(path, layer, select))
+    
+  # For all other geospatial layers, use the 'sf' package
+  } else {
+    
+    return(get_file(path, layer = layer, select = select, fileType = "GIS_VECTOR"))
+    
+  }
+  
+}
+
+
+
+is_gis_url <- function (path) {
+  
+  # Check if a path is a URL for geospatial content
+  
+  # Look for "http" at the start of the string (as in "https://")
+  
+  # Alternatively, look for the phrase "FeatureServer", which appears in 
+  # ArcGIS server URLs
+  
+  # If any of these patterns are found, return TRUE
+  
+  return(grepl("^http", path, ignore.case = TRUE) || 
+           grepl("[/\\\\]FeatureServer($|[/\\\\])", path, ignore.case = TRUE))
+  
+  # NOTE: The "FeatureServer" pattern states that a forward slash "/" 
+  #       or backslash "\" should precede "FeatureServer"
+  #
+  #       In addition, "FeatureServer" should either be at the end of the string,
+  #       or it should be followed by another "/" or "\"
+  
+}
+
+
+
+#' @title ...
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' ...
+#' 
+#' @usage ...
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+read_arcgis <- function (path, layer = NULL, select = NULL) {
+  
+  # Use ArcGIS package functions to read in a layer from an online ArcGIS resource
+  
+  
+  # First, validate inputs 
+  validate_parameter(path, type = "character")
+  validate_parameter(layer, type = "character", null.okay = TRUE)
+  validate_parameter(select, type = "character", null.okay = TRUE)
+  
+  
+  # After that, access the ArcGIS resource
+  arcConn <- catch_warnings_and_errors({
+    arc_open(path)
+  })
+  
+  
+  # If there is an issue, stop the script
+  if (caught_issue(arcConn)) {
+    
+    # Output the error message
+    cat("\n\n")
+    print(arcConn)
+    cat("\n\n")
+    
+    
+    # Generate an error message from this script too
+    paste0("ArcGIS Resource Not Accessible\n\n",
+           "The script could not access the resource located at URL \"",
+           path, "\". The resultant error message is printed above. ",
+           "Please investigate.") |>
+      stop_script()
+    
+  }
+  
+  
+  # If 'layer' is NULL, assume that 'path' points to a FeatureLayer
+  if (is.null(layer)) {
+    
+    # Make sure 'arcConn' is a FeatureLayer object
+    validate_parameter(arcConn, class = "FeatureLayer")
+    
+    
+    # In that case, use `arc_select` to load in the layer as an 'sf' object
+    # (if 'select' is not NULL, it will be used in the "where" argument)
+    return(arcConn |>
+             arc_select(where = select))
+    
+  }
+  
+  
+  # If 'layer' is not NULL, then assume 'path' points to a FeatureServer
+  validate_parameter(arcConn, class = "FeatureServer")
+  
+  
+  # Use 'layer' to select one of the server's layers
+  
+  # There are two different ways to specify a layer:
+  #   (1) With a number
+  #   (2) With a name string
+  
+  
+  # If 'layer' contains something integer-like, 
+  # assume it is meant to be a layer ID
+  if (grepl("^[0-9]+$", layer)) {
+    
+    return(arcConn |>
+             get_layer(id = layer) |>
+             arc_select(where = select))
+    
+  # Otherwise, assume 'layer' contains the name of the desired layer
+  } else {
+    
+    return(arcConn |>
+             get_layer(name = layer) |>
+             arc_select(where = select))
+    
+  }
+  
+  # In both cases, 'select' is either NULL or a SQL-like 'where' filter
+  
+}
+
+
+

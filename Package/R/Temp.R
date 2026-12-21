@@ -283,10 +283,11 @@ getFromControl_RR <- function (fieldName) {
 #' # ...
 #' 
 get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL,
-                     select = NULL, trim_ws = FALSE, 
-                     worksheet = NULL, range = NULL, col_names = TRUE,
-                     col_types = NULL, skip = 0, n_max = Inf, 
-                     guess_max = min(10^6, n_max)) {
+                      select = NULL, trim_ws = FALSE, 
+                      worksheet = NULL, range = NULL, col_names = TRUE,
+                      col_types = NULL, skip = 0, n_max = Inf, 
+                      guess_max = min(10^6, n_max),
+                      layer = NULL, proxy = getOption("stars.n_proxy") %||% 1e+08) {
   
   # Given the path to a file, read it into a tibble
   
@@ -303,37 +304,20 @@ get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL
   #       functions (like `read_xlsx`, `fread`, `read_delim`, and `read_lines`)
   
   
-  # First make sure that 'filePath' is not NA
+  # First make sure that 'filePath' is not NA or NULL
   # This is a sign of a missing input
-  if (is.na(filePath)) {
-    
-    stop(paste0("No Filepath Specified\n\n",
-                "The function `get_file` was called without a proper filepath as ",
-                " input\n\n", 
-                "Please investigate this issue and revise the script, ",
-                "if needed") |>
-           errWrap() |>
-           stringr::str_replace("(without)", cli::col_red("\\1")))
-    
-  }
-  
-  
-  # Check if 'fileType' is NULL
-  # If so, guess the type
-  if (is.null(fileType)) {
-    
-    fileType <- guessFileType(filePath, delim)
-    
-  }
+  validate_parameter(filePath, type = "character")
   
   
   # Make sure 'fileType' is one of the accepted values
-  if (!(fileType %in% c("XLSX", "CSV", "TSV", "DELIM", "OTHER"))) {
+  acceptedTypes <- c("XLSX", "CSV", "TSV", "DELIM", "OTHER", 
+                     "GIS_RASTER", "GIS_VECTOR")
+  
+  if (fileType %notin% acceptedTypes) {
     
     stop(paste0("Unknown File Type\n\n",
                 "The file type specified in `get_file()` should only be one of ",
-                "these strings: ",
-                "\"XLSX\", \"CSV\", \"TSV\", \"DELIM\", or \"OTHER\"") |>
+                "these strings: ", vec2QuotedStr(acceptedTypes)) |>
            errWrap() |>
            stringr::str_replace_all("\"(.+)\"", paste0("\"", cli::col_green("\\1"), "\"")))
     
@@ -384,6 +368,14 @@ get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL
                     col_types = col_types, skip = skip, trim_ws = trim_ws,
                     n_max = n_max, guess_max = guess_max, col_names = col_names))
     
+  } else if (fileType == "GIS_RASTER") {
+    
+    return(read_stars(filePath, proxy = proxy))
+    
+  } else if (fileType == "GIS_VECTOR") {
+    
+    return(get_gis_file(filePath, layer = layer, select = select))
+    
   } else {
     
     # For files labeled as "OTHER", just use read_lines()
@@ -425,16 +417,7 @@ getXLSX <- function (filePath, worksheet = NULL,
   
   
   # First, make sure 'filePath' is a character variable
-  if (!is.character(filePath)) {
-    
-    stop(paste0("Unusable File Path\n\n",
-                "The provided file path is not a character variable.\n\n",
-                "Please double-check that '", filePath, "' is a valid path. ",
-                "Script revisions may be necessary.") |>
-           errWrap() |>
-           stringr::str_replace("(incorrect)", cli::col_red("\\1")))
-    
-  }
+  validate_parameter(filePath, type = "character")
   
   
   sheetDF <- try(readxl::read_xlsx(filePath, sheet = worksheet, range = range,
@@ -546,16 +529,7 @@ getDelim <- function (filePath, delim, largeFile = FALSE,
   
   
   # First, make sure 'filePath' is a character variable
-  if (!is.character(filePath)) {
-    
-    stop(paste0("Unusable File Path\n\n",
-                "The provided file path is not a character variable.\n\n",
-                "Please double-check that '", filePath, "' is a valid path. ",
-                "Script revisions may be necessary.") |>
-           errWrap() |>
-           stringr::str_replace("(incorrect)", cli::col_red("\\1")))
-    
-  }
+  validate_parameter(filePath, type = "character")
   
   
   # If 'largeFile' is TRUE, use fread() and import the file as a data frame
@@ -630,6 +604,82 @@ getDelim <- function (filePath, delim, largeFile = FALSE,
   
   # If there are no issues, return 'fileDF'
   return(fileDF)
+  
+}
+
+
+
+#' @title ...
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage ...
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+#' 
+get_gis_file <- function (path, layer = NULL, select = NULL) {
+  
+  # Use `st_read` to import a GIS file (denoted by 'path')
+  
+  # Depending on whether 'layer' and 'select' are specified, 
+  # modify the function call
+  
+  # 'layer' should contain the name of a geospatial layer 
+  # 'select' should be a SQL query to select a subset of a layer
+  
+  
+  # Start with data validation
+  validate_parameter(path, type = "character")
+  validate_parameter(layer, type = "character", null.okay = TRUE)
+  validate_parameter(select, type = "character", null.okay = TRUE)
+  
+  
+  # Then, call `st_read` with 'layer' and 'select' potentially included
+  
+  
+  # If 'layer' is NULL, do not include it in the function call
+  if (is.null(layer)) {
+    
+    # If 'select' is NULL, do not include it in the function call
+    if (is.null(select)) {
+      
+      return(st_read(path))
+      
+    # If 'select' is not NULL, include it
+    } else {
+      
+      return(st_read(path, query = select))
+      
+    }
+    
+  # If 'layer' is not NULL, include it in the function call
+  } else {
+    
+    # If 'select' is NULL, do not include it
+    if (is.null(select)) {
+      
+      return(st_read(path, layer = layer))
+      
+      # If 'select' is not NULL, both 'layer' and 'select' should be specified
+    } else {
+      
+      return(st_read(path, layer = layer, query = select))
+      
+    }
+    
+  }
   
 }
 
@@ -907,7 +957,7 @@ getPRISM <- function (prismPath) {
   
   
   prismVec <- get_file(prismPath, fileType = "OTHER", 
-                      "n_max" = 50)
+                       "n_max" = 50)
   
   
   # Get the line where the headers start
@@ -1281,7 +1331,7 @@ read_dat <- function (datPath, datType = NULL) {
     if (headerCutoff == length(datPartial)) {
       
       datPartial <- get_file(datPath, fileType = "OTHER", 
-                            n_max = headerCutoff + 1)
+                             n_max = headerCutoff + 1)
       
     }
     
@@ -3390,8 +3440,8 @@ checkMissingCol <- function (df, colNames, sourcePath = NA_character_,
              dplyr::if_else(length(missingVals) > 1, "s are", " is"), " missing. Please ",
              "investigate the dataset for issues.\n\n",
              dplyr::if_else(is.na(sourcePath), 
-                     "", 
-                     paste0("(This error occurred for ", vec2QuotedStr(sourcePath), ")"))) |>
+                            "", 
+                            paste0("(This error occurred for ", vec2QuotedStr(sourcePath), ")"))) |>
         errWrap() |>
         stop()
       
