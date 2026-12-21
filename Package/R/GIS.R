@@ -224,3 +224,100 @@ read_arcgis <- function (path, layer = NULL, select = NULL) {
 
 
 
+#' @title Get the Pole of Inaccessibility for Each Feature
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' ...
+#' 
+#' @usage ...
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+st_poi <- function (x) {
+  
+  # Given an 'sf' object, estimate the location of the Pole of Inaccessibility (POI)
+  
+  # Return an 'sf' object with points located at each object's POI
+  
+  # The POI is the most inland point in a polygon
+  # This is useful for labeling, but it also provides a point that is relatively
+  # centered in a shape
+  
+  # Its main benefit for us is that the POI is always an internal point in the shape
+  # (unlike the centroid, which can be outside of a concave polygon)
+  
+  
+  # Data Validation
+  # (This function is intended for 'sf' objects only)
+  validate_parameter(x, class = "sf", na.okay = TRUE)
+  
+  
+  # Take the coordinate data from the geometry of 'x' 
+  # and use that to get the maximum inscribed circle for each component
+  linestr <- x |>
+    st_geometry() |>
+    st_inscribed_circle(nQuadSegs = 0)
+  
+  # With the 'nQuadSegs' argument set to 0, `st_inscribed_circle` returns a 
+  # linestring for each object in 'x'
+  
+  # Each linestring consists of two points: the POI and a point on the circle
+  
+  # The first point among each of these coordinates is the POI
+  
+  
+  # Take the linestrings and extract their coordinates
+  # Keep only the POI coordinates for each component of 'x'
+  poiCoords <- linestr |>
+    st_coordinates() |> as.data.frame() |>
+    group_by(L1) |>
+    filter(row_number() == 1)
+  
+  # By extracting the coordinates from 'linestr', we can get a data frame 
+  # that consists of three columns: "X", "Y", and "L1"
+  #
+  # "X" and "Y" are the longitude and latitude of the two points in each linestring
+  #
+  # The "L1" column uniquely identifies each linestring (one corresponds to each
+  # object in 'x')
+  #
+  # If we group the data frame by the "L1" column, we will have pairs of coordinates
+  # in each group (between each linestring has only the POI and a point on the circle)
+  #
+  # In each of these groups, the first set of coordinates belongs to the POI
+  # 
+  # So if we filter each group to the first pair of coordinates, we will have a 
+  # data frame with only POI coordinates in it
+  
+  # Example:
+  
+  # The coordinate data frame looks like this:
+  # X  Y  L1
+  # 1  2   1
+  # 1  7   1
+  # 2  1   2
+  # 2  9   2
+  # 3  0   3
+  # 4  0   3
+  # The first set of coordinates in each unique pairing of "L1" is the POI
+  
+  
+  # The final step is to convert 'poiCoords' into an 'sf' object
+  
+  # Use `st_as_sf` for that
+  # The coordinates are "X" and "Y" (for longitude and latitude)
+  # The coordinate reference system is the same as 'x'
+  
+  return(poiCoords |>
+           st_as_sf(coords = c("X", "Y"), crs = st_crs(x)))
+  
+}
