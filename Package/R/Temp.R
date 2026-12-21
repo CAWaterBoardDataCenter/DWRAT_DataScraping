@@ -2349,28 +2349,18 @@ installAnacondaEnv <- function (batPath, envPath) {
       
       
       # Create a temporary batch file to initiate this process
-      tokenBat <- "temp-token.bat"
+      # It will try to install the token using the command `anaconda token install`
       
+      tokenRes <- paste0("echo y | (", shQuote(batPath),  " && anaconda token install)") |>
+        run_temp_bat(path = "temp-token.bat")
       
-      paste0("echo y | (", shQuote(batPath),  " && anaconda token install)") |>
-        writeOutput(tokenBat, writeFunction = "write_lines", quietly = TRUE)
-      
-      # "echo y" provides the "yes" input needed to confirm installation
-      # of the token
-      
-      
-      # Try to install the token
-      tokenRes <- system(tokenBat, intern = TRUE)
+      # "echo y" provides the "yes" input needed to confirm token installation
       
       
       # Output the results of the attempt
       cat("\n\n")
       print(tokenRes)
       cat("\n\n")
-      
-      
-      # Delete the batch file next
-      unlink(tokenBat)
       
       
       # If the process is successful, retry this function
@@ -2410,6 +2400,73 @@ installAnacondaEnv <- function (batPath, envPath) {
         
       }
       
+      # Another potential issue is needing to accept the Terms of Service first
+    } else if (any(grepl("CondaToSNonInteractiveError", envRes)) &&
+               any(grepl("conda tos accept", envRes))) {
+      
+      # For each Anaconda channel, the Terms of Service must be accepted
+      # The error message contains the commands that are required for that
+      
+      cat("\n\n")
+      paste0("It appears that the Terms of Service must be accepted for ",
+             "one or more Anaconda channels! Attempting that now...") |>
+        errWrap() |>
+        cat()
+      cat("\n\n")
+      
+      
+      # There will be one or more ToS to accept
+      # Every missing confirmation is contained within 'envRes'
+      
+      # All of the required command inputs start with `conda tos accept`
+      # (with potential spaces at the beginning)
+      acceptCommand <- envRes |>
+        stringr::str_subset("^\\s*conda tos accept") |>
+        trimws() |>
+        paste0(collapse = " && ")
+      
+      # If multiple channels' ToS must be accepted, the above code will combine
+      # them into a single string (with each command separated by " && ")
+      
+      
+      # Create a temporary batch file to initiate this process
+      # It will try to apply all of the commands in 'acceptCommand'
+      
+      tosRes <- paste0(shQuote(batPath),  " && ", acceptCommand) |>
+        run_temp_bat(path = "temp-tos.bat")
+      
+      
+      # Output the results of the attempt
+      cat("\n\n")
+      print(tosRes)
+      cat("\n\n")
+      
+      
+      # If the process failed, 'tosRes' would contain an exit status of 1
+      # Return an error message if that occurred
+      if (command_failed(tosRes)) {
+        
+        paste0("Could Not Accept Channel Terms of Service\n\n",
+               "The procedure failed for an unknown reason. Please ",
+               "investigate the messages from Anaconda shown above.") |>
+          errWrap() |>
+          stop()
+        
+        # If the process is successful, retry this function
+      } else {
+        
+        cat("\n\n")
+        paste0("The Terms of Service was accepted successfully! Retrying the ",
+               "environment creation process...") |>
+          errWrap() |>
+          cat()
+        cat("\n\n")
+        
+        
+        # Recursively call this function
+        return(installAnacondaEnv(batPath, envPath))
+        
+      }
       
       # In all other cases, output a generic error message
     } else {
