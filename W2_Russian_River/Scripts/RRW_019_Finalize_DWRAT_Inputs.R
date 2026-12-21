@@ -111,8 +111,8 @@ mainProcedure <- function () {
   pvpHistoric <- get_file(inputDF$PVP_HISTORIC) |>
     validateHistoricPVP(inputDF$PVP_HISTORIC)
   
-  pvpForecast <- getXLSX(inputDF$PVP_FORECAST,
-                         range = cell_cols("A:N"), col_names = FALSE) |>
+  pvpForecast <- get_xlsx(inputDF$PVP_FORECAST,
+                          range = cell_cols("A:N"), col_names = FALSE) |>
     validateForecastPVP(inputDF$PVP_FORECAST, endDate)
   
   

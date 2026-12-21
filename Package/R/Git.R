@@ -139,9 +139,7 @@ check_for_git_errors <- function (commandRes) {
   
   # Also check if 'commandRes' has a "status" attribute attached
   # (with an exit status of '1')
-  if (any(grepl("(fatal)|(error)|(fail)|(abort)", commandRes, ignore.case = TRUE)) ||
-      (!is.null(attr(commandRes, "status", exact = TRUE)) && 
-       attr(commandRes, "status", exact = TRUE) == 1)) {
+  if (command_failed(commandRes, expanded.check = TRUE)) {
     
     # Print the full set of text in 'commandRes'
     cat("\n\n")

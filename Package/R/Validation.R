@@ -270,6 +270,13 @@ validate_parameter <- function (input,
   # Next, check the attributes of 'input'
   
   
+  # If 'integer.is.double' is TRUE and 'type' is "numeric", 
+  # treat both "double" and "integer" as valid options
+  if ("numeric" %in% type && integer.is.double == TRUE) {
+    type <- c(type, "double", "integer")
+  }
+  
+  
   # Confirm that 'input' has the right type
   error_if(!all(is.na(type)) && typeof(input) %case_notin% type,
            paste0("Parameter \"", varName, "\" has type \"", typeof(input), 
@@ -297,7 +304,7 @@ validate_parameter <- function (input,
   
   # Confirm that 'input' has the right class(es)
   error_if(!all(is.na(class)) && any(class %case_notin% base::class(input)),
-           paste0("The class(es) of the parameter \"", varName, "\" is/are: ", 
+           paste0("Parameter \"", varName, "\" has the following class(es): ", 
                   base::class(input) |> vec2QuotedStr(), "\n\n",
                   "It lacks at least one of the following: ",
                   class |> vec2QuotedStr()))
