@@ -31,12 +31,12 @@ getXLSX <- function (ws, SHAREPOINT_BOOL, FILEPATH, WORKSHEET_NAME) {
     
     sheetDF <- ws[[FILEPATH]] %>%
       makeSharePointPath() %>%
-      read_xlsx(sheet = ws[[WORKSHEET_NAME]])
+      readxl::read_xlsx(sheet = ws[[WORKSHEET_NAME]])
     
   } else if (ws[[SHAREPOINT_BOOL]] == FALSE) {
     
     sheetDF <- ws[[FILEPATH]] %>%
-      read_xlsx(sheet = ws[[WORKSHEET_NAME]])
+      readxl::read_xlsx(sheet = ws[[WORKSHEET_NAME]])
     
   } else {
     
@@ -177,7 +177,7 @@ getFromMasterControl <- function (fieldName) {
   
   
   # First, read in the primary spreadsheet
-  controlDF <- read_xlsx("Master_Control_File.xlsx")
+  controlDF <- readxl::read_xlsx("Master_Control_File.xlsx")
   
   
   

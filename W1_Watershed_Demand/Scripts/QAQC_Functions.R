@@ -924,7 +924,7 @@ removeDups <- function (inputDF, unitsQAQC, i, wsID) {
   
   
   # Get the priority dates for these application numbers next
-  priorityDF <- read_xlsx(paste0("W1_Watershed_Demand/Output/", wsID, "_Priority_Date_Scripted.xlsx"), col_types = "text") %>%
+  priorityDF <- readxl::read_xlsx(paste0("W1_Watershed_Demand/Output/", wsID, "_Priority_Date_Scripted.xlsx"), col_types = "text") %>%
     select(APPLICATION_NUMBER, ASSIGNED_PRIORITY_DATE) %>%
     filter(APPLICATION_NUMBER %in% appVec)
   
