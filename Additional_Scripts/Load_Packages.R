@@ -64,3 +64,10 @@ require(roxygen2)
 
 # Use another script to load the "SDA" package
 source("Additional_Scripts/Custom_Package_Setup.R")
+
+#### Package-Related Configuration ####
+
+# Set the default mapview basemaps to avoid using CartoDB (Positron and DarkMatter)
+options("mapviewBasemaps" = 
+          c("Stadia.AlidadeSmooth","Stadia.AlidadeSmoothDark",
+            "OpenStreetMap", "Esri.WorldImagery", "OpenTopoMap"))
