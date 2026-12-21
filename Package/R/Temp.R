@@ -45,7 +45,7 @@ getFromMasterControl <- function (fieldName) {
   
   
   # First, read in the primary spreadsheet
-  controlDF <- getXLSX("Master_Control_File.xlsx")
+  controlDF <- get_xlsx("Master_Control_File.xlsx")
   
   
   # Find a match for 'fieldName' in the "FIELD" column
@@ -179,7 +179,7 @@ getFromControl_RR <- function (fieldName) {
       
       controlDF <- controlPath |>
         makeSharePointPath() |>
-        getXLSX()
+        get_xlsx()
       
     }
     
@@ -191,7 +191,7 @@ getFromControl_RR <- function (fieldName) {
     
     controlPath <- "W2_Russian_River/Input/RR_Workflow_Control_File.xlsx"
     
-    controlDF <- getXLSX(controlPath)
+    controlDF <- get_xlsx(controlPath)
     
   }
   
@@ -346,7 +346,7 @@ get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL
   # Finally, call different functions to read in the file
   if (fileType == "XLSX") {
     
-    return(getXLSX(filePath, worksheet = worksheet, range = range, 
+    return(get_xlsx(filePath, worksheet = worksheet, range = range, 
                    col_names = col_names, col_types = col_types, skip = skip,
                    n_max = n_max, guess_max = guess_max))
     
@@ -407,7 +407,7 @@ get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL
 #' @examples
 #' # ...
 #' 
-getXLSX <- function (filePath, worksheet = NULL, 
+get_xlsx <- function (filePath, worksheet = NULL, 
                      range = NULL, col_names = TRUE, col_types = NULL, skip = 0,
                      n_max = Inf, guess_max = min(1000, n_max)) {
   
