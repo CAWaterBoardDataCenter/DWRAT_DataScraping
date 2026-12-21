@@ -47,7 +47,7 @@ read_gis <- function (path, layer = NULL, select = NULL, convert.crs = TRUE,
   
   # Data Validation
   validate_parameter(path, type = "character")
-  validate_parameter(layer, type = "character", null.okay = TRUE)
+  validate_parameter(layer, type = c("character", "numeric"), null.okay = TRUE)
   validate_parameter(select, type = "character", null.okay = TRUE)
   validate_parameter(convert.crs, type = "logical")
   validate_parameter(is.raster, type = "logical")
@@ -146,7 +146,7 @@ read_arcgis <- function (path, layer = NULL, select = NULL) {
   
   # First, validate inputs 
   validate_parameter(path, type = "character")
-  validate_parameter(layer, type = "character", null.okay = TRUE)
+  validate_parameter(layer, type = c("character", "numeric"), null.okay = TRUE)
   validate_parameter(select, type = "character", null.okay = TRUE)
   
   
