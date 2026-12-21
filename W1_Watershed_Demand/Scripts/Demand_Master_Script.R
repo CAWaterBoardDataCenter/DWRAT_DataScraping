@@ -1,6 +1,22 @@
 # Run scripts to produce a master demand table
 
 
+# Clear the environment first
+base::remove(list = ls())
+
+
+# Check the working directory
+if ("DWRAT_DataScraping.Rproj" %notin% list.files()) {
+  stop("Please use \"DWRAT_DataScraping.Rproj\"")
+}
+
+
+# Import packages next
+
+# Install and activate 'renv' if it's not already setup
+source("Additional_Scripts/Project_Setup.R")
+
+
 # Load in packages
 source("Additional_Scripts/Load_Packages.R")
 
