@@ -45,7 +45,7 @@ getFromMasterControl <- function (fieldName) {
   
   
   # First, read in the primary spreadsheet
-  controlDF <- getXLSX("Master_Control_File.xlsx")
+  controlDF <- get_xlsx("Master_Control_File.xlsx")
   
   
   # Find a match for 'fieldName' in the "FIELD" column
@@ -179,7 +179,7 @@ getFromControl_RR <- function (fieldName) {
       
       controlDF <- controlPath |>
         makeSharePointPath() |>
-        getXLSX()
+        get_xlsx()
       
     }
     
@@ -191,7 +191,7 @@ getFromControl_RR <- function (fieldName) {
     
     controlPath <- "W2_Russian_River/Input/RR_Workflow_Control_File.xlsx"
     
-    controlDF <- getXLSX(controlPath)
+    controlDF <- get_xlsx(controlPath)
     
   }
   
@@ -283,10 +283,11 @@ getFromControl_RR <- function (fieldName) {
 #' # ...
 #' 
 get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL,
-                     select = NULL, trim_ws = FALSE, 
-                     worksheet = NULL, range = NULL, col_names = TRUE,
-                     col_types = NULL, skip = 0, n_max = Inf, 
-                     guess_max = min(10^6, n_max)) {
+                      select = NULL, trim_ws = FALSE, 
+                      worksheet = NULL, range = NULL, col_names = TRUE,
+                      col_types = NULL, skip = 0, n_max = Inf, 
+                      guess_max = min(10^6, n_max),
+                      layer = NULL, proxy = getOption("stars.n_proxy") %||% 1e+08) {
   
   # Given the path to a file, read it into a tibble
   
@@ -303,37 +304,20 @@ get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL
   #       functions (like `read_xlsx`, `fread`, `read_delim`, and `read_lines`)
   
   
-  # First make sure that 'filePath' is not NA
+  # First make sure that 'filePath' is not NA or NULL
   # This is a sign of a missing input
-  if (is.na(filePath)) {
-    
-    stop(paste0("No Filepath Specified\n\n",
-                "The function `get_file` was called without a proper filepath as ",
-                " input\n\n", 
-                "Please investigate this issue and revise the script, ",
-                "if needed") |>
-           errWrap() |>
-           stringr::str_replace("(without)", cli::col_red("\\1")))
-    
-  }
-  
-  
-  # Check if 'fileType' is NULL
-  # If so, guess the type
-  if (is.null(fileType)) {
-    
-    fileType <- guessFileType(filePath, delim)
-    
-  }
+  validate_parameter(filePath, type = "character")
   
   
   # Make sure 'fileType' is one of the accepted values
-  if (!(fileType %in% c("XLSX", "CSV", "TSV", "DELIM", "OTHER"))) {
+  acceptedTypes <- c("XLSX", "CSV", "TSV", "DELIM", "OTHER", 
+                     "GIS_RASTER", "GIS_VECTOR")
+  
+  if (fileType %notin% acceptedTypes) {
     
     stop(paste0("Unknown File Type\n\n",
                 "The file type specified in `get_file()` should only be one of ",
-                "these strings: ",
-                "\"XLSX\", \"CSV\", \"TSV\", \"DELIM\", or \"OTHER\"") |>
+                "these strings: ", vec2QuotedStr(acceptedTypes)) |>
            errWrap() |>
            stringr::str_replace_all("\"(.+)\"", paste0("\"", cli::col_green("\\1"), "\"")))
     
@@ -362,7 +346,7 @@ get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL
   # Finally, call different functions to read in the file
   if (fileType == "XLSX") {
     
-    return(getXLSX(filePath, worksheet = worksheet, range = range, 
+    return(get_xlsx(filePath, worksheet = worksheet, range = range, 
                    col_names = col_names, col_types = col_types, skip = skip,
                    n_max = n_max, guess_max = guess_max))
     
@@ -383,6 +367,14 @@ get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL
     return(getDelim(filePath, delim = delim, largeFile, select = select,
                     col_types = col_types, skip = skip, trim_ws = trim_ws,
                     n_max = n_max, guess_max = guess_max, col_names = col_names))
+    
+  } else if (fileType == "GIS_RASTER") {
+    
+    return(stars::read_stars(filePath, proxy = proxy))
+    
+  } else if (fileType == "GIS_VECTOR") {
+    
+    return(get_gis_file(filePath, layer = layer, select = select))
     
   } else {
     
@@ -415,7 +407,7 @@ get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL
 #' @examples
 #' # ...
 #' 
-getXLSX <- function (filePath, worksheet = NULL, 
+get_xlsx <- function (filePath, worksheet = NULL, 
                      range = NULL, col_names = TRUE, col_types = NULL, skip = 0,
                      n_max = Inf, guess_max = min(1000, n_max)) {
   
@@ -425,16 +417,7 @@ getXLSX <- function (filePath, worksheet = NULL,
   
   
   # First, make sure 'filePath' is a character variable
-  if (!is.character(filePath)) {
-    
-    stop(paste0("Unusable File Path\n\n",
-                "The provided file path is not a character variable.\n\n",
-                "Please double-check that '", filePath, "' is a valid path. ",
-                "Script revisions may be necessary.") |>
-           errWrap() |>
-           stringr::str_replace("(incorrect)", cli::col_red("\\1")))
-    
-  }
+  validate_parameter(filePath, type = "character")
   
   
   sheetDF <- try(readxl::read_xlsx(filePath, sheet = worksheet, range = range,
@@ -546,16 +529,7 @@ getDelim <- function (filePath, delim, largeFile = FALSE,
   
   
   # First, make sure 'filePath' is a character variable
-  if (!is.character(filePath)) {
-    
-    stop(paste0("Unusable File Path\n\n",
-                "The provided file path is not a character variable.\n\n",
-                "Please double-check that '", filePath, "' is a valid path. ",
-                "Script revisions may be necessary.") |>
-           errWrap() |>
-           stringr::str_replace("(incorrect)", cli::col_red("\\1")))
-    
-  }
+  validate_parameter(filePath, type = "character")
   
   
   # If 'largeFile' is TRUE, use fread() and import the file as a data frame
@@ -630,6 +604,82 @@ getDelim <- function (filePath, delim, largeFile = FALSE,
   
   # If there are no issues, return 'fileDF'
   return(fileDF)
+  
+}
+
+
+
+#' @title ...
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage ...
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+#' 
+get_gis_file <- function (path, layer = NULL, select = NULL) {
+  
+  # Use `st_read` to import a GIS file (denoted by 'path')
+  
+  # Depending on whether 'layer' and 'select' are specified, 
+  # modify the function call
+  
+  # 'layer' should contain the name of a geospatial layer 
+  # 'select' should be a SQL query to select a subset of a layer
+  
+  
+  # Start with data validation
+  validate_parameter(path, type = "character")
+  validate_parameter(layer, type = "character", null.okay = TRUE)
+  validate_parameter(select, type = "character", null.okay = TRUE)
+  
+  
+  # Then, call `st_read` with 'layer' and 'select' potentially included
+  
+  
+  # If 'layer' is NULL, do not include it in the function call
+  if (is.null(layer)) {
+    
+    # If 'select' is NULL, do not include it in the function call
+    if (is.null(select)) {
+      
+      return(sf::st_read(path))
+      
+    # If 'select' is not NULL, include it
+    } else {
+      
+      return(sf::st_read(path, query = select))
+      
+    }
+    
+  # If 'layer' is not NULL, include it in the function call
+  } else {
+    
+    # If 'select' is NULL, do not include it
+    if (is.null(select)) {
+      
+      return(sf::st_read(path, layer = layer))
+      
+      # If 'select' is not NULL, both 'layer' and 'select' should be specified
+    } else {
+      
+      return(sf::st_read(path, layer = layer, query = select))
+      
+    }
+    
+  }
   
 }
 
@@ -907,7 +957,7 @@ getPRISM <- function (prismPath) {
   
   
   prismVec <- get_file(prismPath, fileType = "OTHER", 
-                      "n_max" = 50)
+                       "n_max" = 50)
   
   
   # Get the line where the headers start
@@ -1281,7 +1331,7 @@ read_dat <- function (datPath, datType = NULL) {
     if (headerCutoff == length(datPartial)) {
       
       datPartial <- get_file(datPath, fileType = "OTHER", 
-                            n_max = headerCutoff + 1)
+                             n_max = headerCutoff + 1)
       
     }
     
@@ -2299,28 +2349,18 @@ installAnacondaEnv <- function (batPath, envPath) {
       
       
       # Create a temporary batch file to initiate this process
-      tokenBat <- "temp-token.bat"
+      # It will try to install the token using the command `anaconda token install`
       
+      tokenRes <- paste0("echo y | (", shQuote(batPath),  " && anaconda token install)") |>
+        run_temp_bat(path = "temp-token.bat")
       
-      paste0("echo y | (", shQuote(batPath),  " && anaconda token install)") |>
-        writeOutput(tokenBat, writeFunction = "write_lines", quietly = TRUE)
-      
-      # "echo y" provides the "yes" input needed to confirm installation
-      # of the token
-      
-      
-      # Try to install the token
-      tokenRes <- system(tokenBat, intern = TRUE)
+      # "echo y" provides the "yes" input needed to confirm token installation
       
       
       # Output the results of the attempt
       cat("\n\n")
       print(tokenRes)
       cat("\n\n")
-      
-      
-      # Delete the batch file next
-      unlink(tokenBat)
       
       
       # If the process is successful, retry this function
@@ -2360,6 +2400,73 @@ installAnacondaEnv <- function (batPath, envPath) {
         
       }
       
+      # Another potential issue is needing to accept the Terms of Service first
+    } else if (any(grepl("CondaToSNonInteractiveError", envRes)) &&
+               any(grepl("conda tos accept", envRes))) {
+      
+      # For each Anaconda channel, the Terms of Service must be accepted
+      # The error message contains the commands that are required for that
+      
+      cat("\n\n")
+      paste0("It appears that the Terms of Service must be accepted for ",
+             "one or more Anaconda channels! Attempting that now...") |>
+        errWrap() |>
+        cat()
+      cat("\n\n")
+      
+      
+      # There will be one or more ToS to accept
+      # Every missing confirmation is contained within 'envRes'
+      
+      # All of the required command inputs start with `conda tos accept`
+      # (with potential spaces at the beginning)
+      acceptCommand <- envRes |>
+        stringr::str_subset("^\\s*conda tos accept") |>
+        trimws() |>
+        paste0(collapse = " && ")
+      
+      # If multiple channels' ToS must be accepted, the above code will combine
+      # them into a single string (with each command separated by " && ")
+      
+      
+      # Create a temporary batch file to initiate this process
+      # It will try to apply all of the commands in 'acceptCommand'
+      
+      tosRes <- paste0(shQuote(batPath),  " && ", acceptCommand) |>
+        run_temp_bat(path = "temp-tos.bat")
+      
+      
+      # Output the results of the attempt
+      cat("\n\n")
+      print(tosRes)
+      cat("\n\n")
+      
+      
+      # If the process failed, 'tosRes' would contain an exit status of 1
+      # Return an error message if that occurred
+      if (command_failed(tosRes)) {
+        
+        paste0("Could Not Accept Channel Terms of Service\n\n",
+               "The procedure failed for an unknown reason. Please ",
+               "investigate the messages from Anaconda shown above.") |>
+          errWrap() |>
+          stop()
+        
+        # If the process is successful, retry this function
+      } else {
+        
+        cat("\n\n")
+        paste0("The Terms of Service was accepted successfully! Retrying the ",
+               "environment creation process...") |>
+          errWrap() |>
+          cat()
+        cat("\n\n")
+        
+        
+        # Recursively call this function
+        return(installAnacondaEnv(batPath, envPath))
+        
+      }
       
       # In all other cases, output a generic error message
     } else {
@@ -3390,8 +3497,8 @@ checkMissingCol <- function (df, colNames, sourcePath = NA_character_,
              dplyr::if_else(length(missingVals) > 1, "s are", " is"), " missing. Please ",
              "investigate the dataset for issues.\n\n",
              dplyr::if_else(is.na(sourcePath), 
-                     "", 
-                     paste0("(This error occurred for ", vec2QuotedStr(sourcePath), ")"))) |>
+                            "", 
+                            paste0("(This error occurred for ", vec2QuotedStr(sourcePath), ")"))) |>
         errWrap() |>
         stop()
       

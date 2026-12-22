@@ -218,7 +218,7 @@ read_all_lspc_project_control <- function (controlDF, worksheet) {
     # Read in the watershed-specific control file
     projectDF <- paste0("W3_LSPC_Watershed/",
                         controlDF$project_control_file[i]) |>
-      getXLSX(worksheet = worksheet)
+      get_xlsx(worksheet = worksheet)
     
     
     # Save this data frame in 'projectList'

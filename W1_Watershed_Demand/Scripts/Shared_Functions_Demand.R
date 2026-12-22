@@ -54,7 +54,7 @@ getXLSX <- function (ws, SHAREPOINT_BOOL, FILEPATH, WORKSHEET_NAME) {
 
 getGIS <- function (ws, GIS_SHAREPOINT_BOOL, GIS_FILE_PATH, GIS_FILE_LAYER_NAME) {
   
-  # 'ws' contains filepaths that link to GIS layers
+  # 'ws' contains filepaths or URLs that link to GIS layers
   # This function can help extract that data
   
   
@@ -67,86 +67,24 @@ getGIS <- function (ws, GIS_SHAREPOINT_BOOL, GIS_FILE_PATH, GIS_FILE_LAYER_NAME)
   }
   
   
+  # Use the custom function `read_gis` for these operations
   
-  # Check if the input path for the geospatial layer is a SharePoint path
-  gisPath <- ws[[GIS_FILE_PATH]] |>
-    sharepointPathCheck()
-  
-  
-  
-  # Next, check if 'gisPath' contains a URL
-  # If that's the case, assume it's a Portal layer in a FeatureServer or FeatureLayer
-  # Use ArcGIS functions to read it in
-  if (grepl("^http", gisPath, ignore.case = TRUE) || 
-      grepl("\\.ca\\.gov", gisPath, ignore.case = TRUE)) {
-    
-    
-    # If "GIS_FILE_LAYER_NAME" has a value, assume that it is a FeatureLayer selection
-    # In that case, 'gisPath' should be a URL to a FeatureServer
-    if (!is.na(ws[[GIS_FILE_LAYER_NAME]])) {
-      
-      # There are two ways to specify a layer name:
-      # Either using the numeric ID or the layer name
-      
-      # If "GIS_FILE_LAYER_NAME" contains something integer-like, 
-      # assume it is meant to be an ID
-      if (grepl("^[0-9]+$", ws[[GIS_FILE_LAYER_NAME]])) {
-        
-        return(arc_open(gisPath) |>
-                 get_layer(id = ws[[GIS_FILE_LAYER_NAME]]) |>
-                 arc_select())
-        
-      # Otherwise, assume that the layer is being selected by name
-      } else {
-        
-        return(arc_open(gisPath) |>
-                 get_layer(name = ws[[GIS_FILE_LAYER_NAME]]) |>
-                 arc_select())
-        
-      }
-      
-    # Otherwise, if "GIS_FILE_LAYER_NAME" is blank, 
-    # assume the URL in 'gisPath' directly points to a specific FeatureLayer
-    } else {
-      
-      return(arc_open(gisPath) |>
-               arc_select())
-      
-    }
-    
-  }
-  
-  
-  
-  # For regular files (not URLs), use `st_read`
-  
-  # Similar to before, if "GIS_FILE_LAYER_NAME" has a value, 
-  # that means that "GIS_FILE_PATH" is a geodatabase/geopackage/GIS container
-  # If that is NOT the case, then st_read() should be called directly on "GIS_FILE_PATH"
-  
-  
-  
-  # This statement is for cases where "GIS_FILE_PATH" is NOT a GIS container
-  # (So "GIS_FILE_LAYER_NAME" is empty)
+  # If 'GIS_FILE_LAYER_NAME' is NA, ignore it
+  # Otherwise, include it as the 'layer' argument to `read_gis`
   if (is.na(ws[[GIS_FILE_LAYER_NAME]])) {
     
-    wsBound <- st_read(gisPath)
+    
+    return(read_gis(ws[[GIS_FILE_PATH]]))
+    
     
     # If "GIS_FILE_LAYER_NAME" DOES contain a layer name, 
-    # then both columns are needed to define 'wsBound'
+    # then both columns are needed to obtain the geospatial layer
   } else {
     
-    # Perform a similar step as above, but with both columns involved
-    
-    wsBound <- st_read(gisPath,
-                       layer = ws[[GIS_FILE_LAYER_NAME]])
+    # Perform a similar operation as above, but with both columns involved
+    return(read_gis(ws[[GIS_FILE_PATH]], layer = ws[[GIS_FILE_LAYER_NAME]]))
     
   }
-  
-  
-  
-  # After these steps, return 'wsBound'
-  return(wsBound)
   
 }
 

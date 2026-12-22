@@ -31,8 +31,8 @@ source("Additional_Scripts/Load_Packages.R")
 #### Procedure ####
 
 # The end date for the model's data scraping procedure will be 
-# four days prior to today
-plannedEnd <- Sys.Date() - 4
+# the end of the prior month
+plannedEnd <- floor_date(Sys.Date(), unit = "months") - days(1)
 
 
 # Get the current water year based on this end date
