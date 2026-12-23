@@ -8,7 +8,6 @@ USE role WB_STAFF_ACROLE;
 -- USE role swrcb_internal_test_wr_supply_and_demand_r_acrole;
 
 USE DATABASE SWRCB_INTERNAL_PROD;
-USE SCHEMA WR_CALWATRS_FLATFILES;
 
 SELECT COLUMN_NAME
 FROM INFORMATION_SCHEMA.COLUMNS
@@ -33,8 +32,6 @@ ORDER BY frequency DESC;
 -- then, we know what conversions to make to put any unit into Acre-Feet
 -- 2026/11/19: only units are Acre-feet, null, and Gallons
 
-/* 
-The following tests the conversion method for January values; if it works, apply the method to all months.
 SELECT 
     AR_JANDIVERSIONVOLUME AS jan_div_volume,
     AR_MONTHLYDIVERSIONUNIT AS div_unit,
@@ -57,10 +54,10 @@ SELECT
         ELSE NULL
     END AS volume_in_acre_feet
 FROM WR_CALWATRS_FLATFILES.ANNUAL_REPORTS;
-*/
 
-/*
-This adapts the above chunk and applies it to all months.
+USE DATABASE SWRCB_INTERNAL_PROD;
+USE SCHEMA WR_CALWATRS_FLATFILES;
+
 WITH months AS (
     SELECT * FROM (
         VALUES
@@ -105,10 +102,8 @@ SELECT
             THEN raw_diversion_vol / 43560.0
     END AS diversion_volume_af
 FROM unpivoted;
-*/
 
-/*
-repeat above, but include the report year and water right id
+-- repeat above, but include the report year and water right id
 WITH months AS (
     SELECT * FROM (
         VALUES
@@ -159,12 +154,9 @@ SELECT
     END AS diversion_volume_af
 FROM unpivoted
 ORDER BY ar_waterrightid asc, ar_annualreportyear asc, month_num asc;
-*/
 
-/*
--- Below: conversion for all months, report year, and water right ID
--- With the following, save the results in a TEMP table
--- The results can be used in subsequent queries in the same Snowflake session
+-- with the following, save the results in a TEMP table
+-- the results can be used in subsequent queries in the same snowflake session
 CREATE OR REPLACE TEMP TABLE converted_diversions AS
 WITH months AS (
     SELECT * FROM (
@@ -177,12 +169,9 @@ WITH months AS (
 unpivoted AS (
     SELECT
         r.ar_waterrightid,
-        r.ar_id,
-        r.ar_versionnumber,
         r.ar_annualreportyear,
         r.ar_monthlydiversionunit,
-        r.wr_app_facevalue,
-        r.wr_app_facevalueunit,
+        --r.*,
         m.month_num,
         m.month_abbr,
         CASE m.month_abbr
@@ -204,11 +193,7 @@ unpivoted AS (
 )
 SELECT
     ar_waterrightid,
-    AR_ID,
-    AR_VERSIONNUMBER,
     ar_annualreportyear,
-    wr_app_facevalue,
-    wr_app_facevalueunit,
     month_num,
     month_abbr,
     AR_MONTHLYDIVERSIONUNIT AS original_unit,
@@ -223,6 +208,7 @@ SELECT
     END AS diversion_volume_af
 FROM unpivoted
 ORDER BY ar_waterrightid asc, ar_annualreportyear asc, month_num asc;
+<<<<<<< HEAD
 */
 
 -- building on the above, sum DIVERSION_VOLUME_AF by AR_ANNUALREPORTYEAR for each AR_WATERRIGHTID
@@ -407,6 +393,8 @@ ORDER BY ar_waterrightid ASC, ar_annualreportyear ASC;
 */
 
 
+=======
+>>>>>>> parent of 1edeafb (Add files via upload)
 
 -- use the following to select the report IDs, months, and years when units were NULL
 -- selection is made from the temporary table created in above query
@@ -418,6 +406,7 @@ ORDER BY ar_waterrightid ASC, ar_annualreportyear ASC;
     original_unit
 FROM converted_diversions
 WHERE original_unit IS NULL
+<<<<<<< HEAD
 ORDER BY ar_waterrightid ASC, ar_annualreportyear ASC, month_num ASC; */
 
 
@@ -573,3 +562,6 @@ CASE works by
 3. if both exist and annual_diversion_af is less than wr_app_facevalue, the ELSE returns false
 
 As a whole, the query uses series of CTEs (the WITH statements) to unpivot, convert, summarize, and compare reported diversions.*/
+=======
+ORDER BY ar_waterrightid ASC, ar_annualreportyear ASC, month_num ASC;
+>>>>>>> parent of 1edeafb (Add files via upload)
