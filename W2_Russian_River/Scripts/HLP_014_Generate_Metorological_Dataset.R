@@ -891,7 +891,7 @@ reformat_climate_data <- function (climateDF, climateInput, dataSource,
   #   (*) RAWS is downloaded in SI units
   #   (*) CIMIS is downloaded in SI units
   #   (*) CDEC is downloaded in US units
-  if (model %in% c("PRMS") && dataSource %in% c("NOAA", "CDEC")) {
+  if (model %in% c("PRMS", "RRIHM") && dataSource %in% c("NOAA", "CDEC")) {
     
     # Convert US units to SI units
     
