@@ -891,22 +891,26 @@ reformat_climate_data <- function (climateDF, climateInput, dataSource,
   #   (*) RAWS is downloaded in SI units
   #   (*) CIMIS is downloaded in SI units
   #   (*) CDEC is downloaded in US units
-  if (model %in% c("PRMS", "RRIHM") && dataSource %in% c("NOAA", "CDEC")) {
+  if (model %in% c("PRMS", "RRIHM")) {
     
-    # Convert US units to SI units
+    if (dataSource %in% c("NOAA", "CDEC")) {
+      
+      # Convert US units to SI units
+      
+      # Convert precipitation data from units of inches into millimeters
+      # in * 25.4 mm / in
+      
+      # Convert the temperature data from Fahrenheit into Celsius as well
+      # (deg-F - 32) * 5/9 = deg-C
+      
+      climateDF <- climateDF |>
+        convert_climate_units(fieldNameVec, "PRECIP", toSI = TRUE) |>
+        convert_climate_units(fieldNameVec, "TMAX", toSI = TRUE) |>
+        convert_climate_units(fieldNameVec, "TMIN", toSI = TRUE)
+      
+    }
     
-    # Convert precipitation data from units of inches into millimeters
-    # in * 25.4 mm / in
-    
-    # Convert the temperature data from Fahrenheit into Celsius as well
-    # (deg-F - 32) * 5/9 = deg-C
-    
-    climateDF <- climateDF |>
-      convert_climate_units(fieldNameVec, "PRECIP", toSI = TRUE) |>
-      convert_climate_units(fieldNameVec, "TMAX", toSI = TRUE) |>
-      convert_climate_units(fieldNameVec, "TMIN", toSI = TRUE)
-    
-  } else if (model %in% c("SRP", "SRPHM") && dataSource %in% c("RAWS", "CIMIS")) {
+  } else if (model %in% c("SRP", "SRPHM")) {
     
     # Convert SI units to US units
     
@@ -920,6 +924,11 @@ reformat_climate_data <- function (climateDF, climateInput, dataSource,
       convert_climate_units(fieldNameVec, "PRECIP", toSI = FALSE) |>
       convert_climate_units(fieldNameVec, "TMAX", toSI = FALSE) |>
       convert_climate_units(fieldNameVec, "TMIN", toSI = FALSE)
+    
+  } else {
+    
+    paste0("Unrecognized model name \"", model, "\"\n\nNo unit conversion ",
+           "information has been specified for this model")
     
   }
   
