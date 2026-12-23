@@ -309,6 +309,19 @@ get_file <- function (filePath, fileType = NULL, largeFile = FALSE, delim = NULL
   validate_parameter(filePath, type = "character")
   
   
+  # Check if 'fileType' is NULL
+  # If so, guess the type
+  if (is.null(fileType)) {
+    
+    fileType <- guessFileType(filePath, delim)
+    
+  }
+  
+  
+  # Make sure 'fileType' is valid too
+  validate_parameter(fileType, type = "character")
+  
+  
   # Make sure 'fileType' is one of the accepted values
   acceptedTypes <- c("XLSX", "CSV", "TSV", "DELIM", "OTHER", 
                      "GIS_RASTER", "GIS_VECTOR")
