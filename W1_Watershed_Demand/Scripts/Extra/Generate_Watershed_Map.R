@@ -147,3 +147,15 @@ print(mapview(huc12, alpha.regions = 0, col.regions = "black", color = "black", 
         mapview(subWS, col.regions = "orange", lwd = 1, color = "black", layer = "Sub-Basins") +
         mapview(flowLines, color = "blue", layer = "Flow Lines") +
         mapview(pod, col.regions = "green", layer = "PODs"))
+
+# By default, the watershed HUC-12 boundaries use thick black lines 
+# (the fill color is made completely transparent, but it is still set to black so that the legend
+#  shows the HUC-12 layer as black)
+
+# The watershed boundaries colored light gray
+
+# The watershed sub-basins or catchments are colored orange, with slightly thickened black outlines 
+
+# The flowlines for the watershed are colored blue
+
+# The watershed demand dataset PODs are colored green
