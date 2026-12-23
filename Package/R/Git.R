@@ -58,6 +58,17 @@ get_git_hash <- function () {
   hashRes <- check_for_git_errors(hashRes)
   
   
+  # If 'hashRes' has been replaced with a single string that says "RETRY",
+  # `check_for_git_errors` encountered an issue and attempted to resolve it
+  # This funcion should now be reattempted 
+  if (length(hashRes) == 1 && is.character(hashRes) && hashRes == "RETRY") {
+    return(get_git_hash())
+  }
+  
+  
+  # Otherwise, if 'hashRes' is unchanged, continue with the procedure
+  
+  
   # The commit hash will be located on a line by itself 
   # immediately after the "rev-parse" call
   hashLoc <- find_matches(hashRes, "rev-parse")[1] + 1
@@ -114,12 +125,12 @@ check_for_git_errors <- function (commandRes) {
     
     
     # If there were no issues, retry the function that called this one
-    return(sys.call(-1) |> eval())
+    # Now, there should be no dubious ownership errors
+    return("RETRY")
     
-    # `sys.call(-1)` gets the function call that called this one
-    # (e.g., like `get_git_hash()`)
+    # Return a string containing the word "RETRY" to signify that 
+    # the procedure should be attempted again
     
-    # `eval` then executes that call again
     
     # That function will eventually call this function again, but 
     # hopefully the dubious ownership issue is now resolved
