@@ -2,7 +2,7 @@
   
 **Authors:** Payman Alemi and Aakash Prashar  
   
-**Last Updated On:** 2026-09-10
+**Last Updated On:** 2026-12-21
   
 This repository contains files related to several ongoing development projects managed by the Waterboards' [Supply and Demand Assessment](https://www.waterboards.ca.gov/waterrights/water_issues/programs/supply-and-demand/) (SDA) section. The three main folders are "W1_Watershed_Demand", "W2_Russian_River", and "W3_LSPC_Watershed".  
   
@@ -23,11 +23,8 @@ This folder contains scripts that treat Calwatrs flat files as the intake source
 ## Supporting Folders  
 This repository contains several additional folders that support the three main workflows.  
   
-### Shared_Scripts  
-Several processes are shared between different workflows. This folder contains scripts whose functions can be imported by any procedure to perform these overlapping actions.  
-  
-#### Package
-An **SDA** package is currently under development. All shared scripts will gradually be compiled into a package with proper documentation for easier access. 
+### Package
+Several processes are shared between different workflows. This folder contains scripts whose functions can be imported by any procedure to perform these overlapping actions. The package is still under development and proper documentation will be developed for easier access.  
   
 ### Models  
 Tools such as **LSPC** and **Paradigm DWRAT** are stored here.  
@@ -68,7 +65,7 @@ Assuming the "DWRAT_DataScraping" project is active, the supplemental script **P
   
 [^1]: Please remember to encase the path name in quotation marks if it contains spaces.
   
-**NOTE**: For the "W2_Russian_River" workflow, dependency setup is performed **automatically** by the scripts. Eventually, the other workflows will be updated to do the same as well.  
+**NOTE**: Dependency setup for both R and Python is performed **automatically** by the workflow scripts. This does **not** have to be done manually. The documentation in this section exists for user reference only.  
   
 ## Master Control File  
 Updating [Master_Control_File.xlsx](https://github.com/CAWaterBoardDataCenter/DWRAT_DataScraping/blob/main/Master_Control_File.xlsx) is optional for most users. Each workflow has its own specific control file(s) that must be filled in, but this spreadsheet specifically is only relevant for supplemental project-level features. Most notably, this file enables the scripts to check locally synced cloud repositories like SharePoint.  

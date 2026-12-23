@@ -12,7 +12,7 @@ base::remove(list = ls())
 
 
 # Check the working directory
-if (!grepl("[/\\\\]DWRAT_DataScraping$", getwd())) {
+if ("DWRAT_DataScraping.Rproj" %notin% list.files()) {
   stop("Please use \"DWRAT_DataScraping.Rproj\"")
 }
 

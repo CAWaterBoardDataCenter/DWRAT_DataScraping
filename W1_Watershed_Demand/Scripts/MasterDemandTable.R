@@ -48,7 +48,7 @@ assignBasinData_RR <- function (ewrimsDF) {
   # It contains data used with the original demand dataset and methodology
   # (Note: This spreadsheet has one row per unique "APPLICATION_NUMBER" value)
   
-  rrDF <- read_xlsx("W1_Watershed_Demand/Input/RUSSIAN_RIVER_DATABASE_2022.xlsx", sheet = "in") %>%
+  rrDF <- readxl::read_xlsx("W1_Watershed_Demand/Input/RUSSIAN_RIVER_DATABASE_2022.xlsx", sheet = "in") %>%
     select(APPLICATION_NUMBER, BASIN, MAINSTEM, LONGITUDE, LATITUDE)
   
   
@@ -221,7 +221,7 @@ colMean <- function (colData) {
 
 
 # Import the data from the Expected Demand module----
-#expectedDF <- read_xlsx("Output/ExpectedDemand_ExceedsFV_UnitConversion_StorVsUseVsDiv_Statistics_Scripted.xlsx",
+#expectedDF <- readxl::read_xlsx("Output/ExpectedDemand_ExceedsFV_UnitConversion_StorVsUseVsDiv_Statistics_Scripted.xlsx",
                         #col_types = "text") #%>%
 #  spreadsheetAdjustment()
 
@@ -234,7 +234,7 @@ colMean <- function (colData) {
            #               grep("^[A-Z]{3}_STORAGE_DIVERSION$", names(expectedDF)))] %>%
   #mutate(across(ends_with("DIVERSION"), as.numeric))
 
-diverDF <- read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_", yearRange[1], "_", yearRange[2], 
+diverDF <- readxl::read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_", yearRange[1], "_", yearRange[2], 
                             "_Monthly_Diversions",
                             if_else(is.na(ws$EXCLUDED_REPORTING_YEARS),
                                     "",
@@ -340,7 +340,7 @@ ewrimsDF <- read.csv(paste0("W1_Watershed_Demand/Intermediate/", ws$ID, "_", yea
 
 
 # Add in columns from the beneficial use module
-beneficialUse <- read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_", yearRange[1], "_", yearRange[2], 
+beneficialUse <- readxl::read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_", yearRange[1], "_", yearRange[2], 
                                   "_Beneficial_Use_Return_Flow_Scripted",
                                   if_else(is.na(ws$EXCLUDED_REPORTING_YEARS),
                                           "",
@@ -367,7 +367,7 @@ ewrimsDF <- ewrimsDF %>%
 
 
 #Join Priority Date Module data to ewrimsDF----
-priorityDF <- read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_Priority_Date_Scripted.xlsx"), col_types = "text") %>%
+priorityDF <- readxl::read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_Priority_Date_Scripted.xlsx"), col_types = "text") %>%
   rename(ASSIGNED_PRIORITY_DATE_SOURCE = APPROPRIATIVE_DATE_SOURCE) %>%
   select(APPLICATION_NUMBER, ASSIGNED_PRIORITY_DATE, ASSIGNED_PRIORITY_DATE_SOURCE, 
          PRE_1914, RIPARIAN, APPROPRIATIVE) %>%
@@ -389,10 +389,10 @@ ewrimsDF <- ewrimsDF %>%
 
 
 # Import the expected demand module----
-#expectedDF <- read_xlsx("Output/ExpectedDemand_ExceedsFV_UnitConversion_StorVsUseVsDiv_Statistics_Scripted.xlsx",
+#expectedDF <- readxl::read_xlsx("Output/ExpectedDemand_ExceedsFV_UnitConversion_StorVsUseVsDiv_Statistics_Scripted.xlsx",
 #                        col_types = "text") %>%
 #  spreadsheetAdjustment()
-expectedDF <- read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_", yearRange[1], "_", yearRange[2], 
+expectedDF <- readxl::read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_", yearRange[1], "_", yearRange[2], 
                                "_ExpectedDemand_FV",
                                if_else(is.na(ws$EXCLUDED_REPORTING_YEARS),
                                        "",
