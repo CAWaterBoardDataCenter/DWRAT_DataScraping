@@ -115,8 +115,9 @@ check_for_git_errors <- function (commandRes) {
     
     
     # Submit a corrective git command using a temporary batch file
-    dubiousRes <- paste0("git config --global --add safe.directory ",
-                         getwd() |> normalizePath() |> shQuote()) |>
+    dubiousRes <- c(paste0("git config --global --add safe.directory ",
+                           getwd() |> normalizePath() |> shQuote()),
+                    "exit") |>
       run_temp_bat()
     
     
