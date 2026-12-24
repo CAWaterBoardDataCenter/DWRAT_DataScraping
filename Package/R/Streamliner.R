@@ -480,6 +480,162 @@ find_matches <- function (x, pattern, minMatches = 1, maxMatches = 1,
 #' 
 #' @examples
 #' # ...
+generate_workflow_bat <- function (masterScriptPath, batName, archiveScriptPath) {
+  
+  # For one of the repository's workflows, generate a batch file that can
+  # trigger it automatically
+  
+  # 'masterScriptPath' points to the workflow's master script that will be executed
+  # (it should be relative to the working directory or an absolute path)
+  
+  # Based on this path, the destination for the batch file and log file 
+  # will be inferred
+  
+  # 'batName' is the name of the batch file that will be generated
+  # It will also be used in the name of the log file
+  
+  # And 'archiveScriptPath' is the workflow-specific script that will copy a log
+  # file to the model archive folder
+  
+  
+  # Start with some data validation
+  
+  validate_parameter(masterScriptPath, type = "character", length = 1)
+  validate_parameter(batName, type = "character", length = 1)
+  validate_parameter(archiveScriptPath, type = "character", length = 1)
+  
+  
+  # Remove any file extension portion that may appear in 'batName'
+  batName <- batName |> stringr::str_remove("\\..+$")
+  
+  
+  # Output an error if 'masterScriptPath' or 'archiveScriptPath' is invalid
+  error_if(!file.exists(masterScriptPath),
+           paste0("Invalid Path Specification\n\n",
+                  "The workflow master script does not appear to exist. The ",
+                  "path \"", masterScriptPath, "\" seems to be invalid. Please ",
+                  "investigate and make revisions."))
+  
+  
+  error_if(!file.exists(archiveScriptPath),
+           paste0("Invalid Path Specification\n\n",
+                  "The script that archives workflow log files does not appear to ",
+                  "exist. The path \"", masterScriptPath, "\" seems to be ",
+                  "invalid. Please investigate and make revisions."))
+  
+  
+  # Next, prepare file paths for the batch commands
+  
+  
+  # Given the file path in 'masterScriptPath', create the path to the "Workflow_Bin" 
+  # folder for that workflow
+  # This is where the batch file and log file will be stored
+  outDir <- masterScriptPath |> extract_folder_path() |>
+    stringr::str_replace("[/\\\\].+?$", "/Workflow_Bin") |>
+    normalizePath(mustWork = FALSE)
+  
+  # To get 'outDir', the folder path from 'masterScriptPath' is extracted
+  # Then, the last folder name in that path is replaced by "Workflow_Bin"
+  #
+  # The regular expression looks for a forward slash or backslash, followed by 
+  # one or more characters until the end of the string
+  #
+  # There is a "?" after the "+" in this expression that causes the pattern matching 
+  # to be lazy instead of greedy
+  # This means that matching is only done with the bare minimum of the string
+  # Thus, the regular expression only selects the last folder name in the path
+  #
+  # After that, `normalizePath` converts 'outDir' into an absolute path
+  
+  
+  # Before proceeding, make sure 'outDir' exists
+  error_if(!dir.exists(outDir),
+           paste0("Could Not Find \"Workflow_Bin\" Folder\n\n",
+                  "Every workflow in the repository should have a \"Workflow_Bin\" ",
+                  "folder. However, the script failed to locate it. This folder ",
+                  "should have been a sibling to the master script's folder (\"", 
+                  masterScriptPath, "\").\n\n",
+                  "Unfortunately, \"", outDir, "\" does not appear to exist. ",
+                  "Please investigate.") )
+  
+  
+  # Use 'outDir' to construct the paths to the batch file and the log file
+  batPath <- paste0(outDir, "/", batName, ".bat") |>
+    normalizePath(mustWork = FALSE)
+  
+  logPath <- paste0(outDir, "/", batName, ".log") |>
+    normalizePath(mustWork = FALSE)
+  
+  
+  # This batch file requires a path to "Rscript.exe"
+  rPath <- detectRScriptExe()
+  
+  
+  # Customize the call to R with these options
+  # https://rstudio.github.io/r-manuals/r-intro/Invoking-R.html
+  rOpts <- " --no-save --no-restore --no-Rconsole "
+  
+  # There will be no .RData files and .RHistory files saved or imported 
+  # There won't be a console for user interactions either
+  
+  
+  # Write several commands to this bat file:
+  
+  c(# Switch to the repository's working directory
+    paste0("cd ", getwd() |> normalizePath() |> shQuote()),
+    
+    # Run a series of commands in succession (and dependence)
+    # (i.e., a command won't run unless the previous one succeeds)
+    paste0("(",
+           
+           # Run "Git_Update_Main.R" to ensure the scripts are up-to-date
+           shQuote(rPath), rOpts, 
+           shQuote("Additional_Scripts\\Git_Update_Main.R"),
+           
+           " && ",
+           
+           # Execute the master script to run the entire workflow process
+           shQuote(rPath), rOpts, 
+           shQuote(masterScriptPath),
+           
+           # All output is stored in a new log file established at 'logPath'
+           ") > ", shQuote(logPath), " 2>&1 "),
+    
+    # Copy the log file to the model archive folder
+    paste0(shQuote(rPath), rOpts, 
+           shQuote(archiveScriptPath)),
+    
+    # Call "exit" to ensure that the batch file closes properly
+    "exit") |>
+    writeOutput(batPath, writeFunction = "write_lines")
+  
+  
+  # Return nothing
+  return(invisible(NULL))
+  
+}
+
+
+
+#' @title ...
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage ... 
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
 make_year_month_col <- function (year = NA_real_, month = NA_real_, as.date = FALSE, date = NA_Date_) {
   
   # Given vectors containing years and months, create a vector of strings
