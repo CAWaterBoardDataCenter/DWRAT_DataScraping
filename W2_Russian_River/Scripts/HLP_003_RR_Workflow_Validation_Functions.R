@@ -1983,6 +1983,63 @@ get_model_prism_grid_cells <- function (model) {
 
 
 
+get_model_prism_units <- function (model) {
+  
+  # Each model relies on PRISM data in their DAT files
+  
+  # However, the units used in these files can differ
+  
+  # Some use SI units, while others use US Customary units for
+  # the PRISM precipitation and temperature data
+  
+  # (This reflects the general preference of units in each DAT file too)
+  
+  # This function will return TRUE if SI units are used,
+  # and FALSE if US units are used instead
+  
+  # The Boolean value will also have an attribute attached to clarify whether
+  # the DAT file uses SI or US units
+  
+  
+  if (model %in% c("PRMS", "RRIHM")) {
+    
+    # These models use SI units for their DAT files and PRISM data
+    # (mm for precipitation and degrees Celsius for temperature)
+    siPRISM <- TRUE
+    
+    
+    # Add an attribute called "UNITS" that clarifies what "TRUE" means
+    attr(siPRISM, "UNITS") <- "SI"
+    
+    
+  } else if (model %in% c("SRP", "SRPHM")) {
+    
+    # These models use US Customary units for their DAT files and PRISM data
+    # (in for precipitation and degrees Fahrenheit for temperature)
+    siPRISM <- FALSE
+    
+    
+    # Add an attribute called "UNITS" that clarifies what "FALSE" means
+    attr(siPRISM, "UNITS") <- "US"
+    
+    
+  } else {
+    
+    paste0("Model Not Recognized\n\n",
+           "No PRISM and DAT file units specification has been made for ",
+           "model \"", model, "\". Please revise the script.") |>
+      stop_script()
+    
+  }
+  
+  
+  # Return the variable 'siPRISM'
+  return(siPRISM)
+  
+}
+
+
+
 get_model_column_name <- function (model, type) {
   
   # The weather station input files should contain columns that link 

@@ -68,7 +68,6 @@ mainProcedure <- function (archiveFiles = TRUE) {
                                               startDate, "_", endDate, ".csv"), 
                      
                      allTempColumnsFromPRISM = TRUE, 
-                     siPRISM = FALSE, 
                      applyFullQAQC = TRUE, 
                      archiveFiles = archiveFiles, 
                      
