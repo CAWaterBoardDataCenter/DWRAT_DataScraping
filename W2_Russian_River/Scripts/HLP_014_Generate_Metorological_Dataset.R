@@ -922,18 +922,22 @@ reformat_climate_data <- function (climateDF, climateInput, dataSource,
     
   } else if (model %in% c("SRP", "SRPHM")) {
     
-    # Convert SI units to US units
-    
-    # Convert precipitation data from units of millimeters into inches
-    # mm * 1 in / 25.4 mm
-    
-    # Convert the temperature data from Celsius into Fahrenheit
-    # deg-F = 9/5 * deg-C + 32
-    
-    climateDF <- climateDF |>
-      convert_climate_units(fieldNameVec, "PRECIP", toSI = FALSE) |>
-      convert_climate_units(fieldNameVec, "TMAX", toSI = FALSE) |>
-      convert_climate_units(fieldNameVec, "TMIN", toSI = FALSE)
+    if (dataSource %in% c("RAWS", "CIMIS")) {
+      
+      # Convert SI units to US units
+      
+      # Convert precipitation data from units of millimeters into inches
+      # mm * 1 in / 25.4 mm
+      
+      # Convert the temperature data from Celsius into Fahrenheit
+      # deg-F = 9/5 * deg-C + 32
+      
+      climateDF <- climateDF |>
+        convert_climate_units(fieldNameVec, "PRECIP", toSI = FALSE) |>
+        convert_climate_units(fieldNameVec, "TMAX", toSI = FALSE) |>
+        convert_climate_units(fieldNameVec, "TMIN", toSI = FALSE)
+      
+    }
     
   } else {
     
