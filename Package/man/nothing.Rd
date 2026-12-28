@@ -50,6 +50,7 @@ void_fun_2 <- function () {
 
 # Run both functions
 
+
 # NULL is printed
 void_fun_1()
 
@@ -59,7 +60,7 @@ void_fun_2()
 
 
 # If you assign the result of the function to a variable, 
-# or you apply `print` to the function, NULL will become visible
+# or if you apply `print` to the function, NULL will become visible
 print(void_fun_2())
 
 }
