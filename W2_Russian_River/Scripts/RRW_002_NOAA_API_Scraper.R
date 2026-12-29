@@ -86,7 +86,8 @@ mainProcedure <- function () {
 
 
 
-request_noaa <- function (stationDF, startDate, endDate, splitName = "") {
+request_noaa <- function (stationDF, startDate, endDate, splitName = "",
+                          counter = 1, maxRetries = 10) {
   
   # Download data for GHCND stations from NOAA
   
@@ -105,7 +106,8 @@ request_noaa <- function (stationDF, startDate, endDate, splitName = "") {
   if (difftime(endDate, startDate, units = "days") > 5000) {
     
     return(stationDF |>
-             split_request_noaa(startDate, endDate, outFile, maxGap = 5000))
+             split_request_noaa(startDate, endDate, outFile, 
+                                counter, maxRetries, maxGap = 5000))
     
   }
   
@@ -122,10 +124,49 @@ request_noaa <- function (stationDF, startDate, endDate, splitName = "") {
   
   
   # Download the file to the "Intermediate" folder
-  download.file(requestURL, outFile, mode = "w", quiet = TRUE)
+  attemptRes <- catch_warnings_and_errors({
+    download.file(requestURL, outFile, mode = "w", quiet = TRUE)
+  })
   
   
-  # To Do: Retry failed NOAA calls
+  # If an error occurred, retry after waiting for a while
+  if (caught_issue(attemptRes)) {
+    
+    # Output the error message to the console
+    cat("\n\n")
+    print(attemptRes)
+    cat("\n\n")
+    
+    
+    # If 'counter' is less than 'maxRetries', attempt the download again
+    if (counter < maxRetries) {
+      
+      # Notify the user
+      cat("\n\n")
+      cat(paste0("Request failed! Retrying in a bit... [Attempt ", 
+                 counter + 1, "/", maxRetries, "]"))
+      cat("\n\n")
+      
+      
+      # Wait a while
+      Sys.sleep(runif(1, min = 7 * counter, max = 15 * counter))
+      
+      
+      # Call this function again with 'counter' incremented
+      return(request_noaa(stationDF, startDate, endDate, splitName,
+                          counter = counter + 1, maxRetries))
+      
+    } else {
+      
+      # Otherwise, stop the script
+      paste0("NOAA Request Failed\n\n",
+             "The script failed to obtain weather data from NOAA. Please ",
+             "investigate the error message shown above.") |>
+        stop_script()
+      
+    }
+    
+  }
   
   
   # Confirm that 'outFile' exists
@@ -149,7 +190,8 @@ request_noaa <- function (stationDF, startDate, endDate, splitName = "") {
 
 
 
-split_request_noaa <- function (stationDF, startDate, endDate, finalPath, maxGap = 5000) {
+split_request_noaa <- function (stationDF, startDate, endDate, finalPath, counter,
+                                maxRetries, maxGap = 5000) {
   
   # Divide a request to NOAA into smaller chunks
   
@@ -176,7 +218,8 @@ split_request_noaa <- function (stationDF, startDate, endDate, finalPath, maxGap
     # Take two consecutive dates from 'dateVec' 
     # and request the data for all dates between them
     iterRes <- stationDF |>
-      request_noaa(dateVec[i - 1], dateVec[i], splitName = paste0("_", i - 1))
+      request_noaa(dateVec[i - 1], dateVec[i], splitName = paste0("_", i - 1),
+                   counter, maxRetries)
     
     # 'splitName' will contain a value that can help distinguish between 
     # different iterations' intermediate results

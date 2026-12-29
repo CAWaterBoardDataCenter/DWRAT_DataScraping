@@ -19,9 +19,12 @@ mainProcedure <- function () {
   cat("Starting 'HLP_005_Archive_Log_Files.R'!\n")
   
   
-  # Import a function from another script
+  # Import functions from other scripts
   functionStealer("W3_LSPC_Watershed/scripts/LSPC_012_Archive_Raw_and_Staged_Files.R",
                   "get_lspc_archive_folder")
+  
+  c("archive_log_file", "locate_log_file") |>
+    map(~ functionStealer("W2_Russian_River/Scripts/HLP_007_Archive_Log_File.R", .))
   
   
   # Import the start and end date
@@ -32,37 +35,10 @@ mainProcedure <- function () {
   dirPath <- get_lspc_archive_folder(startDate, endDate)
   
   
-  cat("\n[1/1]\tCopying log files...\n")
+  cat("\n[1/1]\tCopying log file...\n")
   
   
-  # Get a list of log files in the "Workflow_Bin" folder
-  logFiles <- list.files("W3_LSPC_Watershed/Workflow_Bin/", pattern = "\\.log$",
-                         full.names = TRUE) |>
-    normalizePath(mustWork = FALSE)
-  
-  
-  # Copy these files to the archive folder if they were recently generated
-  if (length(logFiles) > 0) {
-    
-    for (i in 1:length(logFiles)) {
-      
-      # If a file was generated more than two hours ago, don't copy the file
-      if (difftime(Sys.time(), file.info(logFiles)[["mtime"]], units = "mins") > 120) {
-        
-        next
-        
-      }
-      
-      
-      # Otherwise, copy the file to the archive folder
-      copyFile(from = logFiles[i] |> 
-                 normalizePath(mustWork = FALSE),
-               to = paste0(dirPath, "/", logFiles[i] |> extract_filename()) |> 
-                 normalizePath(mustWork = FALSE))
-      
-    }
-    
-  }
+  archive_log_file(dirPath, "W3_LSPC_Watershed/Workflow_Bin")
   
   
   cat("\tDone!\n\n")

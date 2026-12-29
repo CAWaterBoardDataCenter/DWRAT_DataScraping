@@ -300,7 +300,7 @@ st_poi <- function (x) {
   
   # Example:
   
-  # The coordinate data frame looks like this:
+  # The coordinate data frame originally looks like this:
   # X  Y  L1
   # 1  2   1
   # 1  7   1
@@ -309,6 +309,7 @@ st_poi <- function (x) {
   # 3  0   3
   # 4  0   3
   # The first set of coordinates in each unique pairing of "L1" is the POI
+  # So filtering to `row_number` values of 1 will extract only those coordinates
   
   
   # The final step is to convert 'poiCoords' into an 'sf' object

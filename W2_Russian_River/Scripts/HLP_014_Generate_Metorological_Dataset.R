@@ -18,7 +18,6 @@ source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 merge_weather_data <- function (startDate, endDate, model, 
                                 prismInputPath, prismOutputPath, 
                                 allTempColumnsFromPRISM = TRUE, 
-                                siPRISM = model %notin% c("SRP", "SRPHM"),
                                 applyFullQAQC = TRUE, 
                                 archiveFiles = TRUE, 
                                 noaaInputPath = NULL, noaaOutputPath = NULL,
@@ -118,6 +117,17 @@ merge_weather_data <- function (startDate, endDate, model,
   # For PRMS and SRP, their entries in 'prismInput' can be used to construct this
   # Other models may rely on their values too
   stationNames <- prismInput[[get_model_column_name(model, "PRECIP")]]
+  
+  
+  # Also, define a variable that indicates what the units of PRISM data should be
+  # (This is also the units of data in the model's final DAT file)
+  siPRISM <- get_model_prism_units(model)
+  
+  # This variable is TRUE if SI units are used
+  # (mm for precipitation and degrees Celsius for temperature)
+  
+  # Otherwise, FALSE corresponds to US units instead
+  # (in for precipitation and degrees Fahrenheit for temperature)
   
   
   validate_inputs(prismInputPath, prismOutputPath, prismInput, prismDF,
@@ -403,7 +413,7 @@ validate_inputs <- function (prismInputPath, prismOutputPath, prismInput, prismD
                              cdecInputPath = NULL, cdecOutputPath = NULL, 
                              cdecInput = NULL, cdecDF = NULL,
                              numPrecip = 45, numTemp = 8, 
-                             siPRISM = TRUE, model = "PRMS") {
+                             siPRISM = get_model_prism_units(model), model = "PRMS") {
   
   # Verify that all weather tibbles are formatted as expected
   
@@ -812,7 +822,7 @@ merge_datasets <- function (startDate, endDate,
 
 process_climate_data <- function (meteorDF, climateDF, climateInput, dataSource,
                                   startDate, endDate, model, 
-                                  siPRISM = TRUE) {
+                                  siPRISM = get_model_prism_units(model)) {
   
   # Replace placeholder columns in 'meteorDF'
   
@@ -912,18 +922,22 @@ reformat_climate_data <- function (climateDF, climateInput, dataSource,
     
   } else if (model %in% c("SRP", "SRPHM")) {
     
-    # Convert SI units to US units
-    
-    # Convert precipitation data from units of millimeters into inches
-    # mm * 1 in / 25.4 mm
-    
-    # Convert the temperature data from Celsius into Fahrenheit
-    # deg-F = 9/5 * deg-C + 32
-    
-    climateDF <- climateDF |>
-      convert_climate_units(fieldNameVec, "PRECIP", toSI = FALSE) |>
-      convert_climate_units(fieldNameVec, "TMAX", toSI = FALSE) |>
-      convert_climate_units(fieldNameVec, "TMIN", toSI = FALSE)
+    if (dataSource %in% c("RAWS", "CIMIS")) {
+      
+      # Convert SI units to US units
+      
+      # Convert precipitation data from units of millimeters into inches
+      # mm * 1 in / 25.4 mm
+      
+      # Convert the temperature data from Celsius into Fahrenheit
+      # deg-F = 9/5 * deg-C + 32
+      
+      climateDF <- climateDF |>
+        convert_climate_units(fieldNameVec, "PRECIP", toSI = FALSE) |>
+        convert_climate_units(fieldNameVec, "TMAX", toSI = FALSE) |>
+        convert_climate_units(fieldNameVec, "TMIN", toSI = FALSE)
+      
+    }
     
   } else {
     
@@ -1179,7 +1193,7 @@ apply_qc_flags_CIMIS <- function (meteorDF, cimisInput, cimisDF, cimisOutputPath
   
   # First, modify the column names in 'cimisDF' to be easier to work with
   # 'fieldNameVec' can help convert the raw headers in 'cimisDF' 
-  fieldNameVec <- validateWebData_expectedColumnNames("CIMIS", siPRISM = TRUE)
+  fieldNameVec <- validateWebData_expectedColumnNames("CIMIS")
   
   
   # Rename some columns in 'cimisDF'
@@ -1287,7 +1301,7 @@ apply_qc_flags_CDEC <- function (meteorDF, cdecInput, cdecDF, cdecOutputPath,
   
   # First, modify the column names in 'cdecDF' to be easier to work with
   # 'fieldNameVec' can help convert the raw headers in 'cdecDF' 
-  fieldNameVec <- validateWebData_expectedColumnNames("CDEC", siPRISM = TRUE)
+  fieldNameVec <- validateWebData_expectedColumnNames("CDEC")
   
   
   # Rename the columns in 'cdecDF'
