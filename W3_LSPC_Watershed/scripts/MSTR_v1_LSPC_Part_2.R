@@ -94,4 +94,10 @@ source("W3_LSPC_Watershed/scripts/LSPC_025_DWRAT_Cleanup.R")
 #### Extra Scripts ####
 
 # Generate batch files for ease of future use
-source("W3_LSPC_Watershed/scripts/HLP_004_Generate_LSPC_Workflow_Bat.R")
+generate_workflow_bat("W3_LSPC_Watershed/scripts/MSTR_v1_LSPC_AUTO.R",
+                      "LSPC_Part_1",
+                      "W3_LSPC_Watershed/scripts/HLP_005_Archive_Log_Files.R")
+
+generate_workflow_bat("W3_LSPC_Watershed/scripts/MSTR_v1_LSPC_Part_2.R",
+                      "LSPC_Part_2",
+                      "W3_LSPC_Watershed/scripts/HLP_005_Archive_Log_Files.R")

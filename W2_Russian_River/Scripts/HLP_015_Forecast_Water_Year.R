@@ -2,7 +2,7 @@
 
 # (These outputs are incorporated into DAT files for modeling with PRMS and/or SRP)
 
-# The primary function of this script is `merge_weather_data`
+# The primary function of this script is `predict_current_WY`
 
 
 #### Setup ####

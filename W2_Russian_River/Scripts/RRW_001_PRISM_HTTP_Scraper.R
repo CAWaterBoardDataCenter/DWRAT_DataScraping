@@ -83,7 +83,8 @@ mainProcedure <- function () {
               paste0("W2_Russian_River/Intermediate/PRISM_PRMS_Data_", 
                      startDate, "_", endDate, ".csv"),
               useHighRes = TRUE, interpCells = TRUE,
-              getPrecip = TRUE, getTemp = TRUE, useMetric = TRUE)
+              getPrecip = TRUE, getTemp = TRUE, 
+              useMetric = get_model_prism_units("PRMS"))
   
   
   # Add to the message
@@ -116,7 +117,8 @@ mainProcedure <- function () {
               paste0("W2_Russian_River/Intermediate/PRISM_SRP_Data_", 
                      startDate, "_", endDate, ".csv"),
               useHighRes = TRUE, interpCells = TRUE,
-              getPrecip = TRUE, getTemp = TRUE, useMetric = FALSE)
+              getPrecip = TRUE, getTemp = TRUE, 
+              useMetric = get_model_prism_units("SRP"))
   
   
   # Output a completion message
@@ -149,7 +151,8 @@ mainProcedure <- function () {
               get_model_domain_precip_filepath("PRMS", "CURRENT", 
                                                startDate = wyStart, endDate = endDate),
               useHighRes = TRUE, interpCells = FALSE,
-              getPrecip = TRUE, getTemp = FALSE, useMetric = TRUE)
+              getPrecip = TRUE, getTemp = FALSE, 
+              useMetric = TRUE)
   
   
   # Output a completion message
@@ -180,6 +183,11 @@ mainProcedure <- function () {
                                                startDate = wyStart, endDate = endDate),
               useHighRes = TRUE, interpCells = FALSE,
               getPrecip = TRUE, getTemp = FALSE, useMetric = TRUE)
+  
+  # Note: Despite this being for SRP, the PRISM data used in forecasting has SI units!
+  #
+  #       (It is not integrated into the model files directly--it only helps identify
+  #        similar water years or very dry months in the historic record)
   
   
   # Output a completion message

@@ -35,11 +35,10 @@ mainProcedure <- function () {
   cat("[1/1]\tCopying log file...\n")
   
   
-  copyFile(from = "W2_Russian_River/Workflow_Bin/RR_Workflow.log" |> 
-             normalizePath(mustWork = FALSE),
-           to = paste0(dirPath, "/RR_Workflow.log") |> 
-             normalizePath(mustWork = FALSE))
-  
+  # Use another function for this script's main operations
+  # (That way, it can be imported by other workflows using `functionStealer`)
+  archive_log_file(dirPath, "W2_Russian_River/Workflow_Bin")
+
   
   cat("\tDone!\n\n")
   
@@ -48,9 +47,96 @@ mainProcedure <- function () {
   
   
   # Return nothing
-  return(invisible(NULL))
+  return(nothing())
   
 }
+
+
+
+archive_log_file <- function (archivePath, binPath) {
+  
+  # Given the paths to the model archive folder and the workflow's bin folder,
+  # locate the .log file in 'binPath' and copy it to 'archivePath'
+  
+  
+  # Data Validation
+  validate_parameter(archivePath, type = "character", length = 1)
+  validate_parameter(binPath, type = "character", length = 1)
+  
+  
+  # If either path doesn't exist, return an error
+  error_if(!dir.exists(archivePath),
+           paste0("Model Archive Folder Not Found\n\n",
+                  "\"", archivePath, "\" does not point to a valid location. ",
+                  "Please investigate."))
+  
+  error_if(!dir.exists(binPath),
+           paste0("\"Workflow_Bin\" Folder Not Found\n\n",
+                  "Every workflow should have a \"Workflow_Bin\" folder that ",
+                  "stores batch and log files. However, \"", binPath, "\" does ",
+                  "not appear to be a valid location. Please investigate."))
+  
+  
+  # Locate the log file in the "Workflow_Bin" folder
+  logPath <- locate_log_file(binPath)
+  
+  
+  # Copy that file to the folder denoted by 'archivePath'
+  # (Though, keep the same filename used in 'logPath')
+  copyFile(from = logPath,
+           to = paste0(dirPath, "/", extract_filename(logPath)) |> 
+             normalizePath(mustWork = FALSE))
+  
+  
+  # Return nothing
+  return(nothing())
+  
+}
+
+
+
+locate_log_file <- function (binPath) {
+  
+  # Given the path to the workflow's batch bin folder, 
+  # locate the log file that will be archived
+  
+  # If there are multiple log files, choose the one that was most recently modified
+  
+  
+  # Start by identifying all log files in 'binPath'
+  logOptions <- list.files(binPath, full.names = TRUE, pattern = "\\.log")
+  
+  
+  # If there are no matches, return an error
+  error_if(length(logOptions) == 0,
+           paste0("No .Log File Found\n\n",
+                  "\"", binPath, "\" does not appear to contain a log file ",
+                  "from an automated model run. Please investigate.")) 
+  
+  
+  # If there are multiple options, choose the one with the more recent creation date
+  if (length(logOptions) > 1) {
+    
+    # Check the "ctime" attribute for each of the files 
+    # (this is a timestamp for file creation)
+    # Identify the one with the most recent datetime
+    recentIndex <- file.info(logOptions)[["ctime"]] |> which.max()
+    
+    # Note: If there's a tie in creation date, `which.max` automatically chooses
+    #       the first one
+    
+    
+    # Keep only the log file path identified by 'recentIndex'
+    logOptions <- logOptions[recentIndex]
+    
+  }
+  
+  
+  # Convert this file path into an absolute path and return it
+  return(logOptions[1] |> normalizePath(mustWork = TRUE))
+  
+}
+
 
 
 

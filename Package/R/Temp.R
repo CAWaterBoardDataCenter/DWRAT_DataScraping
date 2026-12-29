@@ -1930,6 +1930,21 @@ copyFile <- function (from, to, overwrite = TRUE, quietly = FALSE) {
   }
   
   
+  # Also, make sure the directory that will contain 'to' already exists
+  # (This function will not create that folder)
+  if (!dir.exists(extract_folder_path(to))) {
+
+    paste0("Destination Folder Does Not Exist\n\n",
+           "The script attempted to copy a file (\"", from, "\") to a new ",
+           "location. However, the target directory (\"", extract_folder_path(to),
+           "\") was not found! Please investigate.\n\n",
+           "The intended new file was: \"", to, "\"") |>
+      errWrap() |>
+      stop()
+
+  }
+  
+  
   # If there is no issue with 'from', attempt to copy it
   copyRes <- file.copy(from = from, to = to, overwrite = overwrite)
   
