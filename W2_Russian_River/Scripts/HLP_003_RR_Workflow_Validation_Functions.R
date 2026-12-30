@@ -1983,99 +1983,6 @@ get_model_prism_grid_cells <- function (model) {
 
 
 
-get_model_dat_unit_type <- function (model) {
-  
-  # Each model expects its DAT files to use certain units
-  
-  # Broadly speaking, they should be either:
-  #  (1) SI units (mm, deg C, m^3/s) or 
-  #  (2) US Customary units (in, deg F, cfs)
-  
-  # This preference is hard-coded here, so that it can be easily referenced
-  # by other workflow scripts
-  
-  
-  # This function returns a single character string: either "SI" or "US"
-  
-  
-  if (model %in% c("PRMS", "RRIHM")) {
-    
-    # These models use SI units for their DAT files and PRISM data
-    # (millimeters for precipitation and degrees Celsius for temperature)
-    # (for RRIHM, streamflow is cubic meters per second too)
-    
-    units <- "SI"
-    
-    
-  } else if (model %in% c("SRP", "SRPHM")) {
-    
-    # These models use US Customary units for their DAT files and PRISM data
-    # (inches for precipitation and degrees Fahrenheit for temperature)
-    # (streamflow is output in cubic feet per second)
-    
-    units <- "US"
-    
-    
-  } else {
-    
-    paste0("Model Not Recognized\n\n",
-           "No DAT file units specification has been made for ",
-           "model \"", model, "\". Please revise the script.") |>
-      stop_script()
-    
-  }
-  
-  
-  # If there are no issues, return 'units'
-  return(units)
-  
-} 
-
-
-
-model_dat_uses_si <- function (model) {
-  
-  # This is a logical counterpart to `get_model_dat_unit_type`
-  
-  # If the model DAT file uses SI units (like mm and deg C),
-  # this function returns TRUE
-  
-  # Otherwise, it will return FALSE
-  
-  
-  # Get the units preference for this model using `get_model_dat_unit_type`
-  unitChoice <- get_model_dat_unit_type(model)
-  
-  # This variable should contain a single string
-  
-  # If 'unitChoice' is "SI", return TRUE
-  # If 'unitChoice' is "US", return FALSE
-  # If 'unitChoice' is anything else, return an error
-  
-  
-  if (unitChoice == "SI") {
-    return(TRUE)
-  }
-  
-  
-  if (unitChoice == "US") {
-    return(FALSE)
-  }
-  
-  
-  # If the code reaches this point, 'unitChoice' contains an unexpected value
-  # Output an error message then
-  paste0("Unexpected Value Returned\n\n",
-         "The function 'get_model_dat_unit_type' should have returned a ",
-         "string that contains either \"SI\" or \"US\". However, something ",
-         "different was obtained (\"", unitChoice, "\"). Please revise ",
-         "the script.") |>
-    stop_script()
-  
-}
-
-
-
 get_model_column_name <- function (model, type) {
   
   # The weather station input files should contain columns that link 
@@ -2266,6 +2173,99 @@ get_model_domain_precip_filepath <- function (model, fileType, endDate = NA_Date
       stop_script()
     
   }
+  
+}
+
+
+
+get_model_dat_unit_type <- function (model) {
+  
+  # Each model expects its DAT files to use certain units
+  
+  # Broadly speaking, they should be either:
+  #  (1) SI units (mm, deg C, m^3/s) or 
+  #  (2) US Customary units (in, deg F, cfs)
+  
+  # This preference is hard-coded here, so that it can be easily referenced
+  # by other workflow scripts
+  
+  
+  # This function returns a single character string: either "SI" or "US"
+  
+  
+  if (model %in% c("PRMS", "RRIHM")) {
+    
+    # These models use SI units for their DAT files and PRISM data
+    # (millimeters for precipitation and degrees Celsius for temperature)
+    # (for RRIHM, streamflow is cubic meters per second too)
+    
+    units <- "SI"
+    
+    
+  } else if (model %in% c("SRP", "SRPHM")) {
+    
+    # These models use US Customary units for their DAT files and PRISM data
+    # (inches for precipitation and degrees Fahrenheit for temperature)
+    # (streamflow is output in cubic feet per second)
+    
+    units <- "US"
+    
+    
+  } else {
+    
+    paste0("Model Not Recognized\n\n",
+           "No DAT file units specification has been made for ",
+           "model \"", model, "\". Please revise the script.") |>
+      stop_script()
+    
+  }
+  
+  
+  # If there are no issues, return 'units'
+  return(units)
+  
+} 
+
+
+
+model_dat_uses_si <- function (model) {
+  
+  # This is a logical counterpart to `get_model_dat_unit_type`
+  
+  # If the model DAT file uses SI units (like mm and deg C),
+  # this function returns TRUE
+  
+  # Otherwise, it will return FALSE
+  
+  
+  # Get the units preference for this model using `get_model_dat_unit_type`
+  unitChoice <- get_model_dat_unit_type(model)
+  
+  # This variable should contain a single string
+  
+  # If 'unitChoice' is "SI", return TRUE
+  # If 'unitChoice' is "US", return FALSE
+  # If 'unitChoice' is anything else, return an error
+  
+  
+  if (unitChoice == "SI") {
+    return(TRUE)
+  }
+  
+  
+  if (unitChoice == "US") {
+    return(FALSE)
+  }
+  
+  
+  # If the code reaches this point, 'unitChoice' contains an unexpected value
+  # Output an error message then
+  paste0("Unexpected Value Returned\n\n",
+         "The function 'get_model_dat_unit_type' should have returned a ",
+         "string that contains either \"SI\" or \"US\". However, something ",
+         "different was obtained (\"", unitChoice, "\"). Please revise ",
+         "the script.") |>
+    stop_script()
   
 }
 
