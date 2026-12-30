@@ -2387,3 +2387,25 @@ validate_gag_or_go <- function (gagDF, gagPath, dirPath, model = "SRP") {
   
 }
 
+
+
+srp_gag_to_subbasin_num <- function () {
+  
+  # The six main .gag files output by SRP correspond to certain sub-basins
+  # in the Russian River watershed
+  
+  # However, the sub-basin numbers and .gag file numbers do not match exactly
+  
+  # This named vector lists the sub-basin number as the element name, 
+  # and the .gag file number as the element value
+  
+  return(c("23" = "1", 
+           "24" = "6", 
+           "25" = "5", 
+           "26" = "4", 
+           "27" = "2", 
+           "28" = "3"))
+  
+  # (e.g., "Sub-Basin 24" corresponds to "SRP_inflow_6.gag")
+  
+}
