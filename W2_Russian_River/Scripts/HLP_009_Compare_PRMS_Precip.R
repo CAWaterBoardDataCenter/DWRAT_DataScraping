@@ -62,7 +62,7 @@ mainProcedure <- function () {
   
   # This procedure was completed in "HLP_011_Compare_SRP_Output_to_USGS_Gage.R"
   # Its functions can be reused here for PRMS
-  c("gatherPrecipPRISM") |>
+  c("gatherPrecipPRISM", "convert_prism_precip") |>
     map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   

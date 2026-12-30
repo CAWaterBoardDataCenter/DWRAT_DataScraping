@@ -37,8 +37,8 @@ mainProcedure <- function (gageID = "11466800") {
   
   # Rely heavily on the functions from 
   # "W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R"
-  c("gatherPrecipPRISM", "gatherPrecipDAT", "checkForValidKey", 
-    "requestUSGS", "validateUSGS", "compareGageAndModel",
+  c("gatherPrecipPRISM", "convert_prism_precip", "gatherPrecipDAT", 
+    "checkForValidKey", "requestUSGS", "validateUSGS", "compareGageAndModel",
     "prepNewDirectory", "generatePlotsAndTable", "generateStreamflowPlot",
     "getNiceAxisBreaks", "setPrecipColumnWidths", "generateComparisonScatterplot",
     "calcMetrics") |>

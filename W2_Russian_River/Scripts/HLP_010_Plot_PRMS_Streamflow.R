@@ -61,7 +61,7 @@ mainProcedure <- function () {
   # the files
   
   # Use functions from another script to handle that process
-  c("gatherPrecipPRISM") |>
+  c("gatherPrecipPRISM", "convert_prism_precip") |>
     map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   

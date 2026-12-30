@@ -84,7 +84,7 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   # "HLP_011_Compare_SRP_Output_to_USGS_Gage.R"
   
   # Import those functions and apply them
-  c("gatherPrecipPRISM", "gatherPrecipDAT") |>
+  c("gatherPrecipPRISM", "convert_prism_precip", "gatherPrecipDAT") |>
     map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   

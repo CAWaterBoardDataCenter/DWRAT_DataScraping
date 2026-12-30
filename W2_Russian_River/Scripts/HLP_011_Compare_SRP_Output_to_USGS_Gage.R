@@ -205,7 +205,8 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP",
     
     
     # Then, return it
-    return(compiledDF)
+    return(compiledDF |>
+             convert_prism_precip(convert.to.inches))
     
   }
   
@@ -278,7 +279,8 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP",
     
     
     # Then, return 'compiledDF'
-    return(compiledDF)
+    return(compiledDF |>
+             convert_prism_precip(convert.to.inches))
     
   }
   
@@ -343,21 +345,50 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP",
   # Before returning 'compiledDF', if 'convert.to.inches' is TRUE, 
   # create a "PRECIP" column in 'compiledDF' that has the precipitation data
   # in units of inches instead of millimeters
+  compiledDF <- compiledDF |>
+    convert_prism_precip(convert.to.inches)
+  
+  
+  # Finally, return 'compiledDF'
+  return(compiledDF)
+  
+}
+
+
+
+convert_prism_precip <- function (prismDF, convert.to.inches) {
+  
+  # Add a "PRECIP" column to 'prismDF' (a data frame of processed PRISM data)
+  
+  # If 'convert.to.inches' is TRUE, convert the "ppt (mm)" column to use inches
+  
+  
+  # Data Validation
+  validate_parameter(prismDF, class = "data.frame", 
+                     col.names = c("Date", "ppt (mm)"),
+                     col.types = c("Date", "numeric"))
+  
+  validate_parameter(convert.to.inches, type = "logical", length = 1)
+  
+  
+  # If 'convert.to.inches' is TRUE, define a new "PRECIP" column that modifies
+  # the "ppt (mm)" column to have units of inches
   if (convert.to.inches == TRUE) {
     
-    compiledDF <- compiledDF |>
+    prismDF <- prismDF |>
       mutate(PRECIP = convert_mm_to_in(`ppt (mm)`))
     
   } else {
     
-    compiledDF <- compiledDF |>
+    # Otherwise, define the "PRECIP" column to keep using millimeters
+    prismDF <- prismDF |>
       mutate(PRECIP = `ppt (mm)`)
     
   }
   
   
-  # Finally, return 'compiledDF'
-  return(compiledDF)
+  # Return 'prismDF'
+  return(prismDF)
   
 }
 
