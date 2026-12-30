@@ -744,22 +744,28 @@ compareGageAndModel <- function (usgsDF, gagDF, dirPath, gageID, gagPath,
   # Adjust the units to match next 
   
   
-  # If 'model' is "SRP", the streamflow data has units of cubic feet per day (cfd)
+  # The goal is daily values, so the units must be "per day"
+  
+  # If 'model' is "SRP", "SRPHM", or "RRIHM", the streamflow data has units 
+  # of cubic feet per day (cfd)
   # If 'model' is "PRMS", the streamflow data is using cubic feet per second (cfs)
   
-  # Either way, the gage data is using cubic feet per second (cfs)
+  # Either way, the gage data is using cubic feet per second (cfs) and must be converted
+  
   
   # Adjust the units in "GAGE" and convert it to cfd
   # cfs * 60 s/min * 60 min/hr * 24 hr/day = cfd
   dailyDF <- dailyDF |>
-    mutate(GAGE = GAGE * 60 * 60 * 24)
+    mutate(GAGE = GAGE |> convert_per_sec_to_per_day())
   
   
-  # If 'model' is "PRMS", apply the same for the "MODEL" column
-  if (model == "PRMS") {
+  # Whether the "MODEL" column must be adjusted too is specified here
+  if (model_streamflow_output_is_per_second(model)) {
     
+    # For models like PRMS, the streamflow output provides a daily average 
+    # cubic feet per second, and that must be converted into "per day" 
     dailyDF <- dailyDF |>
-      mutate(MODEL = MODEL * 60 * 60 * 24)
+      mutate(MODEL = MODEL |> convert_per_sec_to_per_day())
     
   }
   

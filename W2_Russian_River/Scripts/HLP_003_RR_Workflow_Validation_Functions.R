@@ -2271,6 +2271,90 @@ model_dat_uses_si <- function (model) {
 
 
 
+get_model_output_streamflow_units <- function (model) {
+  
+  # Each model outputs streamflow data in its own way
+  # As a result, the units can often differ between them 
+  
+  # For example, some models output streamflow in cubic feet per second (cfs), 
+  # cubic feet per day (cfd), or cubic meters per day (m^3/d)
+  
+  
+  # This difference is hard-coded here, so that it can be easily referenced
+  # by other workflow scripts
+  
+  
+  # This function returns a single character string containing the units
+  
+  # For some semblance of consistency, these units are formatted in a way 
+  # that the 'units' package can recognize them
+  
+  
+  if (model %in% c("PRMS")) {
+    
+    # The "sub_cfs" and "sub_inq" files from PRMS use cubic feet per second (cfs)
+    # For each day, there is an average cfs value
+    
+    units <- "ft^3 / sec"
+    
+    
+  } else if (model %in% c("SRP", "SRPHM")) {
+    
+    # These models output cubic feet per day (cfd) in their .gag files
+    # For each day, the total volume is given in ft^3
+    
+    units <- "ft^3 / day"
+    
+    
+  } else if (model %in% c("RRIHM")) {
+    
+    # This model outputs cubic meters per day (cmd) in its .go files
+    # For each day, the total volume is given in m^3
+    
+    units <- "m^3 / day"
+    
+    
+  } else {
+    
+    paste0("Model Not Recognized\n\n",
+           "No units have been specified for the streamflow output of the ",
+           "model \"", model, "\". Please revise the script.") |>
+      stop_script()
+    
+  }
+  
+  
+  # If there are no issues, return 'units'
+  return(units)
+  
+} 
+
+
+
+model_streamflow_output_is_per_second <- function (model) {
+  
+  # This is a logical counterpart to `get_model_output_streamflow_units`
+  
+  # If the model uses "per second" in the units of its streamflow output, 
+  # this function will return TRUE
+  
+  # Otherwise, it will return FALSE
+  
+  
+  # Get the units preference for this model using `get_model_output_streamflow_units`
+  unitChoice <- get_model_output_streamflow_units(model)
+  
+  # This variable should contain a single string
+  
+  # If "/ s" is detected in 'unitChoice', return TRUE
+  
+  
+  return(grepl("/ s", unitChoice))
+  
+}
+
+
+
 make_abs_model_path <- function (subPath, modelPath, useQuotes = TRUE) {
   
   # Generate an absolute path for a location within a model path
