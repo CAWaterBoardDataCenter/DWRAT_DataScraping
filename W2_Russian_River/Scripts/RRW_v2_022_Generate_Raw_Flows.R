@@ -265,13 +265,13 @@ process_model_outputs <- function (outputList, is.cfs = FALSE, model = "RRIHM") 
   if (is.cfs == TRUE) {
     
     compiledDF <- compiledDF |>
-      mutate(across(starts_with("OUTPUT_"), convert_cfs_to_af))
+      mutate(across(starts_with("OUTPUT_"), convert_cf_to_af))
     
   # Otherwise, they should have units of m^3/s
   } else {
     
     compiledDF <- compiledDF |>
-      mutate(across(starts_with("OUTPUT_"), convert_m3s_to_af))
+      mutate(across(starts_with("OUTPUT_"), convert_m3_to_af))
     
   }
   

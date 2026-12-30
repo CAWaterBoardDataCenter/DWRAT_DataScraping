@@ -66,7 +66,7 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   
   # As a final step, convert the data in 'goDF' from units of m^3/s to cfs
   goDF <- goDF |>
-    mutate(Flow = convert_m3s_to_cfs(Flow))
+    mutate(Flow = convert_m3_to_cf(Flow))
   
   
   # Gather precipitation data next

@@ -144,7 +144,7 @@ plotModelResults <- function (dirPath, outDF, prismDF, datDF,
   
   # ft^3/s * 60 s/min * 60 min/hr * 24 hr/day * 1/43559.9 AF/ft^3
   dailyDF <- outDF |>
-    mutate(FLOW = convert_cfs_to_af(`sim (cfs)`) * 60 * 60 * 24,
+    mutate(FLOW = convert_cf_to_af(`sim (cfs)`) |> convert_per_sec_to_per_day(),
            DATE = paste0(Year, "-", mo, "-", day) |>
              as.Date(format = "%Y-%m-%d")) |>
     select(DATE, FLOW)
