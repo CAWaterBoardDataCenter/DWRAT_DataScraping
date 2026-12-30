@@ -22,6 +22,7 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
+source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
 
 #### Functions ####
@@ -83,8 +84,7 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   # "HLP_011_Compare_SRP_Output_to_USGS_Gage.R"
   
   # Import those functions and apply them
-  c("gatherPrecipPRISM", "validateAndSummarizePRISM",
-    "gatherPrecipDAT") |>
+  c("gatherPrecipPRISM", "gatherPrecipDAT") |>
     map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
@@ -100,16 +100,10 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   datDF <- gatherPrecipDAT(dirPath, startDate, endDate, model = "PRMS")
   
   
-  # For consistency, have both 'prismDF' and 'datDF' use "PRECIP" as the
+  # For consistency, both 'prismDF' and 'datDF' use "PRECIP" as the
   # name for their precipitation columns (and "Date" for dates)
   
-  # Also, their units should be inches
-  
-  # 'datDF' is already setup to meet these requirements
-  # 'prismDF' must be adjusted though
-  # (mm = 1/25.4 in)
-  prismDF <- prismDF |>
-    mutate(PRECIP = `ppt (mm)` / 25.4)
+  # Also, their precipitation units should be inches
   
   
   cat("\tDone!\n\n")

@@ -18,6 +18,7 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
+source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
 
 #### Functions ####
@@ -78,7 +79,7 @@ mainProcedure <- function () {
   # the files
   
   # Use functions from another script to handle that process
-  c("gatherPrecipPRISM", "validateAndSummarizePRISM") |>
+  c("gatherPrecipPRISM") |>
     map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
@@ -96,17 +97,11 @@ mainProcedure <- function () {
   datDF <- gatherPrecipDAT(dirPath, startDate, endDate, model = "RRIHM")
   
   
-  # For consistency, have both 'prismDF' and 'datDF' use "PRECIP" as the
+  # For consistency, both 'prismDF' and 'datDF' use "PRECIP" as the
   # name for their precipitation columns (and "Date" for dates)
   
   # Also, their units should be inches, not millimeters
   # (1 in = 25.4 mm)
-  prismDF <- prismDF |>
-    mutate(PRECIP = convert_mm_to_in(`ppt (mm)`))
-  
-  
-  datDF <- datDF |>
-    mutate(PRECIP = convert_mm_to_in(PRECIP))
   
   
   cat("\tDone!\n\n")

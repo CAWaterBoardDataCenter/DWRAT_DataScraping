@@ -25,6 +25,7 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
+source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
 
 #### Functions ####
@@ -85,12 +86,6 @@ mainProcedure <- function (gageID = "11466800") {
   # name for their precipitation columns (and "Date" for dates)
   
   # Also, their units should be inches
-  
-  # 'datDF' is already setup to meet these requirements
-  # 'prismDF' must be adjusted though
-  # (mm = 1/25.4 in)
-  prismDF <- prismDF |>
-    mutate(PRECIP = `ppt (mm)` / 25.4)
   
   
   cat("\tDone!\n\n")
@@ -162,7 +157,8 @@ mainProcedure <- function (gageID = "11466800") {
 
 
 
-gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
+gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP",
+                               convert.to.inches = TRUE) {
   
   # This function produces a tibble containing precipitation data for the 
   # entire modeled timeframe
@@ -187,7 +183,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   # (In that case, there would be only one source for precipitation data)
   
   
-  # First check if the "Input" SRP folder contains a single CSV for these 
+  # First check if the "Input" model folder contains a single CSV for these 
   # PRISM precipitation averages
   compiledPath <- paste0(dirPath, "/", model, "/Input/",
                          "PRISM_Precip_", model, "_Domain_QAQC_",
@@ -235,7 +231,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   # forecasting methodology
   if (!file.exists(currentPath)) {
     
-    # In that case, create a fake tibble
+    # In that case, create an empty tibble
     # This will contain the expected columns from this file
     currentDF <- tibble(Name = character(0), 
                         Date = Date(0), 
@@ -257,7 +253,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   # into the same format as 'historicDF'
   # (An average precipitation value for each day)
   currentDF <- currentDF |>
-    validateAndSummarizePRISM(currentPath)
+    calc_model_domain_prism_precip(prismPath = currentPath)
   
   
   # After that, combine both files
@@ -320,11 +316,11 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   
   # Validate it and convert the dataset into the same format as 'compiledDF'
   extraDF <- extraDF |>
-    validateAndSummarizePRISM(extraPath)
+    calc_model_domain_prism_precip(prismPath = extraPath)
   
   
   # Merge it with 'compiledDF'
-  compiledDF <- bind_rows(compiledDF,
+  compiledDF <- bind_rows(compiledDF |> filter(Date %notin% extraDF$Date),
                           extraDF) |>
     arrange(Date)
   
@@ -344,44 +340,24 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
     writeOutput(compiledPath, quietly = TRUE)
   
   
+  # Before returning 'compiledDF', if 'convert.to.inches' is TRUE, 
+  # create a "PRECIP" column in 'compiledDF' that has the precipitation data
+  # in units of inches instead of millimeters
+  if (convert.to.inches == TRUE) {
+    
+    compiledDF <- compiledDF |>
+      mutate(PRECIP = convert_mm_to_in(`ppt (mm)`))
+    
+  } else {
+    
+    compiledDF <- compiledDF |>
+      mutate(PRECIP = `ppt (mm)`)
+    
+  }
+  
+  
   # Finally, return 'compiledDF'
   return(compiledDF)
-  
-}
-
-
-
-validateAndSummarizePRISM <- function (prismDF, prismPath) {
-  
-  # Given a dataset containing PRISM data, 
-  # Validate it using `validateWebData`
-  
-  # Then, summarize its values into a daily average precipitation
-  
-  # The final tibble will just have "Date" and "ppt (mm)" columns
-  
-  
-  # 'prismDF' may not contain temperature columns
-  # Therefore, add dummy rows before applying the validation function
-  # (Since 'prismDF' will be wrapped up into daily average precipitation,
-  #  the temperature columns are unimportant anyways)
-  prismDF |>
-    mutate(`tmin (degrees C)` = 0, `tmax (degrees C)` = 0) |>
-    validateWebData(dataSource = "PRISM",
-                    inputPath = prismPath,
-                    stationVec = prismDF$Name |> unique(),
-                    siPRISM = TRUE)
-  
-  
-  # Group 'prismDF' by Date and average the precipitation values
-  # of all stations in its dataset
-  prismDF <- prismDF |>
-    group_by(Date) |>
-    summarize(`ppt (mm)` = mean(`ppt (mm)`), .groups = "drop")
-  
-  
-  # Return 'prismDF'
-  return(prismDF)
   
 }
 
@@ -443,6 +419,18 @@ gatherPrecipDAT <- function (dirPath, startDate, endDate, model = "SRP") {
                  names_to = "STATION", values_to = "PRECIP") |>
     group_by(Date) |>
     summarize(PRECIP = mean(PRECIP), .groups = "drop")
+  
+  
+  # The "PRECIP" column should have units of inches
+  # This is already the case for SRP and similar models
+  # But for PRMS and similar models, the units must be converted
+  if (model_dat_uses_si(model)) {
+    
+    # Convert the data in the "PRECIP" column from millimeters to inches
+    datDF <- datDF |>
+      mutate(PRECIP = convert_mm_to_in(PRECIP))
+    
+  }
   
   
   # Return 'datDF' afterwards
