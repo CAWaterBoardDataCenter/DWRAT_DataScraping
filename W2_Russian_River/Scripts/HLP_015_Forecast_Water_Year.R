@@ -661,25 +661,14 @@ predict_similar_wy <- function (mergedDAT, pastPrecip, endDate, model,
     checkForPreviousOutput()
   
   
+  # Read in and process PRISM data from across the watershed for the current WY 
   currentPrecip <- prismPath |>
-    getPRISM()
+    getPRISM() |>
+    calc_model_domain_prism_precip(prismPath = prismPath)
   
-  
-  # The validation function expects both precipitation and temperature,
-  # so include dummy columns for "TMIN" and "TMAX" when checking the data
-  currentPrecip |>
-    mutate(`tmin (degrees C)` = 0, `tmax (degrees C)` = 0) |>
-    validateWebData(dataSource = "PRISM",
-                    inputPath = prismPath,
-                    stationVec = currentPrecip$Name |> unique(),
-                    siPRISM = TRUE)
-  
-  
-  # Convert the data in 'currentPrecip' into an average daily precipiation 
-  # value for the entire model domain
-  currentPrecip <- currentPrecip |>
-    group_by(Date) |>
-    summarize(`ppt (mm)` = mean(`ppt (mm)`), .groups = "drop")
+  # Now, 'currentPrecip' will be a two-column data frame equivalent to 'pastPrecip'
+  # (with "Date" and "ppt (mm)" columns, where the precipitation column is an 
+  #  average across the PRISM grid cells in the model domain)
   
   
   # After that, adjust 'pastPrecip'
@@ -767,6 +756,79 @@ import_linear_models <- function (model) {
       stop()
     
   }
+  
+}
+
+
+
+calc_model_domain_prism_precip <- function (prismPath, prismDF = NULL) {
+  
+  # This function is intended to work with model domain PRISM data
+  
+  # For every PRISM grid cell in a model's domain, precipitation data (in mm)
+  # should be obtained
+  
+  # The resultant file contains precipitation values for each date and for each
+  # PRISM grid cell
+  
+  # This dataset will be aggregated across grid cells, and one average precipitation
+  # value will be computed for each date
+  
+  # These average precipitation values will represent the average conditions 
+  # for the entire model domain
+  
+  
+  # This function performs the data aggregation and precipitation averaging
+  # The final tibble will just have "Date" and "ppt (mm)" columns
+  
+  
+  # Start with data validation
+  validate_parameter(prismPath, type = "character", length = 1)
+  validate_parameter(prismDF, class = "data.frame", null.okay = TRUE)
+  
+  
+  # If 'prismDF' is NULL, first read it in 
+  if (is.null(prismDF)) {
+    
+    prismDF <- prismPath |>
+      getPRISM()
+    
+  }
+  
+  
+  # Next, validate the PRISM data using `validateWebData`
+  # Summarizing its values into a daily average precipitation will occur after that
+  
+  
+  # 'prismDF' may not contain temperature columns
+  # Therefore, add dummy rows before applying the validation function
+  # (Since 'prismDF' will be wrapped up into daily average precipitation,
+  #  the temperature columns are unimportant anyways)
+  prismDF |>
+    mutate(`tmin (degrees C)` = 0, `tmax (degrees C)` = 0) |>
+    validateWebData(dataSource = "PRISM",
+                    inputPath = prismPath,
+                    stationVec = prismDF$Name |> unique(),
+                    siPRISM = TRUE)
+  
+  
+  # Group 'prismDF' by Date and average the precipitation values
+  # of all stations in its dataset
+  prismDF <- prismDF |>
+    group_by(Date) |>
+    summarize(`ppt (mm)` = mean(`ppt (mm)`), .groups = "drop")
+  
+  # This is now a two-column data frame with just "Date" and "ppt (mm)"
+  
+  
+  # Perform one last check on 'prismDF' before returning it
+  validate_parameter(prismDF, class = "data.frame",
+                     col.names = c("Date", "ppt (mm)"),
+                     col.types = c("Date", "numeric"))
+  
+  
+  # Return 'prismDF'
+  return(prismDF)
   
 }
 
