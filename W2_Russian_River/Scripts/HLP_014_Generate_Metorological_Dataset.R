@@ -121,7 +121,7 @@ merge_weather_data <- function (startDate, endDate, model,
   
   # Also, define a variable that indicates what the units of PRISM data should be
   # (This is also the units of data in the model's final DAT file)
-  siPRISM <- get_model_prism_units(model)
+  siPRISM <- does_model_dat_use_si(model)
   
   # This variable is TRUE if SI units are used
   # (mm for precipitation and degrees Celsius for temperature)
@@ -413,7 +413,7 @@ validate_inputs <- function (prismInputPath, prismOutputPath, prismInput, prismD
                              cdecInputPath = NULL, cdecOutputPath = NULL, 
                              cdecInput = NULL, cdecDF = NULL,
                              numPrecip = 45, numTemp = 8, 
-                             siPRISM = get_model_prism_units(model), model = "PRMS") {
+                             siPRISM = does_model_dat_use_si(model), model = "PRMS") {
   
   # Verify that all weather tibbles are formatted as expected
   
@@ -822,7 +822,7 @@ merge_datasets <- function (startDate, endDate,
 
 process_climate_data <- function (meteorDF, climateDF, climateInput, dataSource,
                                   startDate, endDate, model, 
-                                  siPRISM = get_model_prism_units(model)) {
+                                  siPRISM = does_model_dat_use_si(model)) {
   
   # Replace placeholder columns in 'meteorDF'
   
@@ -901,7 +901,10 @@ reformat_climate_data <- function (climateDF, climateInput, dataSource,
   #   (*) RAWS is downloaded in SI units
   #   (*) CIMIS is downloaded in SI units
   #   (*) CDEC is downloaded in US units
-  if (model %in% c("PRMS", "RRIHM")) {
+  if (does_model_dat_use_si(model)) {
+    
+    # If the model's DAT file uses SI units, all weather data must do the same
+    # Thus, NOAA and CDEC data must be converted
     
     if (dataSource %in% c("NOAA", "CDEC")) {
       
@@ -920,7 +923,10 @@ reformat_climate_data <- function (climateDF, climateInput, dataSource,
       
     }
     
-  } else if (model %in% c("SRP", "SRPHM")) {
+  } else {
+    
+    # For models that do not use SI units, all inputs must be US Customary units
+    # Thus, RAWS and CIMIS data must be converted
     
     if (dataSource %in% c("RAWS", "CIMIS")) {
       
@@ -938,11 +944,6 @@ reformat_climate_data <- function (climateDF, climateInput, dataSource,
         convert_climate_units(fieldNameVec, "TMIN", toSI = FALSE)
       
     }
-    
-  } else {
-    
-    paste0("Unrecognized model name \"", model, "\"\n\nNo unit conversion ",
-           "information has been specified for this model")
     
   }
   
