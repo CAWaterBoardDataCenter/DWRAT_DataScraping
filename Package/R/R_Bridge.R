@@ -53,6 +53,41 @@ detect_Rscript_exe <- function () {
 
 
 
+#' @title Import Another R Script's Functions into the Environment
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' 
+#' This is a wrapper for calling [toggle_and_run_script()] with 
+#' the 'disable.main.call' parameter set to TRUE
+#' 
+#' @usage import_functions(scriptPath)
+#' 
+#' @param scriptPath A character string containing the path to a workflow R script
+#' 
+#' @returns ...
+#' 
+#' @seealso [toggle_and_run_script()]
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+#' 
+import_functions <- function (scriptPath) {
+  
+  # Toggle another workflow script to temporarily disable the 
+  # environment clearing commands and main function call
+  
+  # Then, run that script, importing its functions into the environment
+  return(toggle_and_run_script(scriptPath, disable.main.call = TRUE))
+  
+}
+
+
+
 #' @title Execute Another R Script
 #' 
 #' @description
