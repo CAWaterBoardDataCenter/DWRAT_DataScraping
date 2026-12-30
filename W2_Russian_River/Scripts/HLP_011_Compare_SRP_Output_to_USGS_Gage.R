@@ -862,7 +862,7 @@ compareGageAndModel <- function (usgsDF, gagDF, dirPath, gageID, gagPath,
   # (Exceptions are made for PRMS streamflow gages)
   if (statDF$MONTHLY_RESULT[grepl("^Nash", statDF$METRIC) & 
                             statDF$TIMESCALE == "All" & statDF$SEASON == "All"] < 0.50 &&
-      !(gageID %in% c("11461500", "11464000"))) {
+      !(gageID %in% c("11461500", "11464000", "11465390", "11467000"))) {
     
     paste0("Unexpectedly Low Nash-Sutcliffe Result for Monthly Streamflow\n\n",
            "In a comparison with USGS gage data (ID \"", gageID, "\"), the ",

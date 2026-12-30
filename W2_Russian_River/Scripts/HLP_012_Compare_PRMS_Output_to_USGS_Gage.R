@@ -199,6 +199,9 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
 mainProcedure(gageID = "11461500", subbasin = 2)
 mainProcedure(gageID = "11462080", subbasin = 4)
 mainProcedure(gageID = "11464000", subbasin = 13)
+mainProcedure(gageID = "11465390", subbasin = 17)
+mainProcedure(gageID = "11467000", subbasin = 18)
+mainProcedure(gageID = "11467002", subbasin = 19)
 
 
 # Clean up
