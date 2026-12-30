@@ -38,9 +38,12 @@ mainProcedure <- function () {
   
   
   # Rely on functions from the "v1" Raw Flows script too
-  c("mergeAndValidateFlows", "adjustNegativeFlows",
-    "getBasinConnectivity", "calcTotalAvailableFlow") |>
+  c("mergeAndValidateFlows", "balance_out_negative_flows", "getBasinConnectivity") |>
     map(~ functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", .))
+  
+  # Import flow functions from the LSPC scripts too
+  c("decumulate_flows", "adjust_negative_flows", "calc_available_upstream_flow") |>
+    map(~ functionStealer("W3_LSPC_Watershed/scripts/LSPC_023_Finalize_DWRAT_Inputs.R", .))
   
   
   # Locate and validate the required PRMS and SRP model files
@@ -121,23 +124,33 @@ mainProcedure <- function () {
     process_model_outputs(is.cfs = TRUE, model = "SRPHM")
   
   
-  # Both 'goDF' and 'gagDF' contain the monthly volume generated within each 
-  # sub-basin (i.e., non-cumulative flow)
+  # Both 'goDF' and 'gagDF' contain the monthly volume within each sub-basin 
+  # (i.e., cumulative flow)
+  
+  # The final output must be non-cumulative (i.e., flow generated within each 
+  # sub-basin only), but that will occur at a later step
   
   
   cat("\tDone!\n\n")
   
   
-  # Combine 'goDF' and 'gagDF' together to produce the final supply CSV file
+  # Combine 'goDF' and 'gagDF' together to produce the combined supply CSV file
   cat("[3/4]\tGenerating raw hydrologic flows...\n")
   
   
   # Generate 'flowDF' and validate its values
-  flowDF <- mergeAndValidateFlows(goDF, gagDF)
+  flowDF <- mergeAndValidateFlows(goDF, gagDF,
+                                  model_1 = "RRIHM", model_2 = "SRPHM")
+  
+  
+  # Decumulate the flows so that 'flowDF' contains the volume generated per month
+  # in each individual sub-basin
+  flowDF <- flowDF |>
+    decumulate_v2_flows()
   
   
   # Address negative flows if detected in 'flowDF'
-  adjustedDF <- adjustNegativeFlows(flowDF)
+  adjustedDF <- balance_out_negative_flows(flowDF)
   
   
   cat("\tDone!\n\n")
@@ -196,9 +209,7 @@ process_model_outputs <- function (outputList, is.cfs = FALSE, model = "RRIHM") 
   # Every table should contain daily flows with units of either m^3/s or cfs
   # (cubic meters per second or cubic feet per second)*
   
-  
-  # This data will be consolidated into monthly flows for sub-basins in the
-  # Russian River watershed
+  # This data will be consolidated into monthly flows 
   # The new units will be acre-feet per month (AF/month)
   
   # * = Although the units are stated to be "per second", they are already 
@@ -265,63 +276,6 @@ process_model_outputs <- function (outputList, is.cfs = FALSE, model = "RRIHM") 
   }
   
   
-  # Before proceeding further and converting these AF values to monthly,
-  # calculate the actual sub-basin flow values
-  
-  # Some of the model outputs contain cumulative values for each sub-basin, 
-  # but the desired raw flows should be just the flows generated 
-  # within each individual sub-basin
-  
-  # The exact formulas for that are hard-coded here
-  # And the modifications to make depend on whether 'model' is "RRIHM" or "SRPHM"
-  
-  if (model == "RRIHM" && length(outputList) == 22) {
-    
-    compiledDF <- compiledDF |>
-      mutate(SUB_1 = OUTPUT_1,
-             SUB_2 = OUTPUT_2,
-             SUB_3 = OUTPUT_3 - OUTPUT_2,
-             SUB_4 = OUTPUT_4 - OUTPUT_3 - OUTPUT_1,
-             SUB_5 = OUTPUT_5 - OUTPUT_4,
-             SUB_6 = OUTPUT_6 - OUTPUT_5,
-             SUB_7 = OUTPUT_7,
-             SUB_8 = OUTPUT_8 - OUTPUT_7,
-             SUB_9 = OUTPUT_9 - OUTPUT_6 - OUTPUT_8,
-             SUB_10 = OUTPUT_10 - OUTPUT_9,
-             SUB_11 = OUTPUT_11,
-             SUB_12 = OUTPUT_12 - OUTPUT_10 - OUTPUT_11,
-             SUB_13 = OUTPUT_13 - OUTPUT_12,
-             SUB_14 = OUTPUT_14 - OUTPUT_22,
-             SUB_15 = OUTPUT_15 - OUTPUT_14,
-             SUB_16 = OUTPUT_16 - OUTPUT_15,
-             SUB_17 = OUTPUT_17 - OUTPUT_13 - OUTPUT_16,
-             SUB_18 = OUTPUT_18 - OUTPUT_17,
-             SUB_19 = OUTPUT_19 - OUTPUT_18,
-             SUB_20 = OUTPUT_20,
-             SUB_21 = OUTPUT_21 - OUTPUT_19 - OUTPUT_20,
-             SUB_22 = OUTPUT_22)
-    
-  } else if (model == "SRPHM" && length(outputList) == 6) {
-    
-    compiledDF <- compiledDF |>
-      mutate(SUB_23 = OUTPUT_1,
-             SUB_24 = OUTPUT_6 - OUTPUT_1 - OUTPUT_5,
-             SUB_25 = OUTPUT_5 - OUTPUT_4 - OUTPUT_3,
-             SUB_26 = OUTPUT_4 - OUTPUT_2,
-             SUB_27 = OUTPUT_2,
-             SUB_28 = OUTPUT_3)
-    
-  } else {
-    
-    paste0("Could Not Parse Model Outputs\n\n",
-           "Either \"", model, "\" is not a recognized value, or the number ",
-           "of model outputs input into this function is unexpected. Please ",
-           "investigate.") |>
-      stop_script()
-    
-  }
-  
-  
   # One final step remains: convert the AF/day values into monthly totals
   
   # To help with that, create a "YEAR_MONTH" column that can be used to wrap up 
@@ -333,16 +287,41 @@ process_model_outputs <- function (outputList, is.cfs = FALSE, model = "RRIHM") 
   # Group the records by "YEAR_MONTH" and sum up all values in the same group
   compiledDF <- compiledDF |>
     group_by(YEAR_MONTH) |>
-    summarize(across(starts_with("SUB_"), sum), .groups = "drop")
+    summarize(across(starts_with("OUTPUT_"), sum), .groups = "drop")
   
-  # For each of the "SUB_#" columns, this calculates a sum of every row 
+  # For each of the "OUTPUT_#" columns, this calculates a sum of every row 
   # for each unique "YEAR_MONTH" value
   
   
-  # Finally, rename the "SUB_#" columns
-  # Remove the "SUB_" portions, leaving behind only sub-basin numbers
+  # Finally, rename the "OUTPUT_#" columns
+  # Remove the "OUTPUT_" portions, leaving behind only sub-basin numbers
   names(compiledDF) <- names(compiledDF) |>
-    str_remove("^SUB_")
+    str_remove("^OUTPUT_")
+  
+  
+  # For SRP and SRPHM, the .gag file numbers do not match the sub-basin numbers
+  if (model %in% c("SRP", "SRPHM")) {
+    
+    # The function `srp_gag_to_subbasin_num` contains the sub-basin numbers 
+    # that correspond to each of the .gag file ID numbers 
+    compiledDF <- compiledDF |>
+      rename(srp_gag_to_subbasin_num())
+    
+    # (e.g., .gag file #1 corresponds to sub-basin 23)
+    
+  } else if (model %in% c("PRMS", "RRIHM")) {
+    
+    # Nothing must be done for these models
+    # SDA uses the same sub-basin number assignments as their outputs 
+    
+  } else {
+    
+    paste0("No Specification for Model \"", model, "\"\n\n",
+           "The script must be updated based on whether the same sub-basin ",
+           "numbering as these model files should be used in the final outputs.") |>
+      stop_script()
+    
+  }
   
   
   # As a final check, make sure no values are NA in 'compiledDF'
@@ -355,6 +334,70 @@ process_model_outputs <- function (outputList, is.cfs = FALSE, model = "RRIHM") 
   
   # Return 'compiledDF'
   return(compiledDF)
+  
+}
+
+
+
+decumulate_v2_flows <- function (flowDF) {
+  
+  # For each sub-basin, calculate the amount of flow generated in each one
+  
+  # The model outputs contain cumulative values for each sub-basin, 
+  # but the desired raw flows should be just the flows generated 
+  # within each individual sub-basin
+  
+  # The exact formulas for that are hard-coded here
+  
+  # However, the LSPC workflow functions will be applied instead
+  # Based on the connectivity of sub-basins, flow will be decumulated
+  # (The result will match the hard-coded formulas though)
+  
+  
+  # Get the basin connectivity matrix for the Russian River
+  # Set 'lspc.like' to TRUE to get a format compatible with the LSPC functions
+  flowsTo <- getBasinConnectivity(lspc.like = TRUE)
+  
+  
+  # Decumulate the flows in 'flowDF' using 'flowsTo'
+  # (but do not fix negative numbers)
+  return(flowDF |>
+           decumulate_flows(flowsTo, balance.negative.flow = FALSE))
+  
+  
+  # These are the hard-coded formulas for each sub-basin
+  # Contributions from upstream sub-basins are removed
+  
+  # compiledDF <- flowDF |>
+  #   mutate(SUB_1 = OUTPUT_1,
+  #          SUB_2 = OUTPUT_2,
+  #          SUB_3 = OUTPUT_3 - OUTPUT_2,
+  #          SUB_4 = OUTPUT_4 - OUTPUT_3 - OUTPUT_1,
+  #          SUB_5 = OUTPUT_5 - OUTPUT_4,
+  #          SUB_6 = OUTPUT_6 - OUTPUT_5,
+  #          SUB_7 = OUTPUT_7,
+  #          SUB_8 = OUTPUT_8 - OUTPUT_7,
+  #          SUB_9 = OUTPUT_9 - OUTPUT_6 - OUTPUT_8,
+  #          SUB_10 = OUTPUT_10 - OUTPUT_9,
+  #          SUB_11 = OUTPUT_11,
+  #          SUB_12 = OUTPUT_12 - OUTPUT_10 - OUTPUT_11,
+  #          SUB_13 = OUTPUT_13 - OUTPUT_12,
+  #          SUB_14 = OUTPUT_14 - OUTPUT_22,
+  #          SUB_15 = OUTPUT_15 - OUTPUT_14,
+  #          SUB_16 = OUTPUT_16 - OUTPUT_15,
+  #          SUB_17 = OUTPUT_17 - OUTPUT_13 - OUTPUT_16,
+  #          SUB_18 = OUTPUT_18 - OUTPUT_17 - OUTPUT_24,
+  #          SUB_19 = OUTPUT_19 - OUTPUT_18,
+  #          SUB_20 = OUTPUT_20,
+  #          SUB_21 = OUTPUT_21 - OUTPUT_19 - OUTPUT_20,
+  #          SUB_22 = OUTPUT_22,
+  #          SUB_23 = OUTPUT_23,
+  #          SUB_24 = OUTPUT_24 - OUTPUT_23 - OUTPUT_25,
+  #          SUB_25 = OUTPUT_25 - OUTPUT_26 - OUTPUT_28,
+  #          SUB_26 = OUTPUT_26 - OUTPUT_27,
+  #          SUB_27 = OUTPUT_27,
+  #          SUB_28 = OUTPUT_28) |>
+  #   select(Date, starts_with("SUB_"))
   
 }
 

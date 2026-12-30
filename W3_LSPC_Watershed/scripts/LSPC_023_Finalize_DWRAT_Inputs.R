@@ -1880,7 +1880,7 @@ format_supply <- function (stream, lastCatch, flowsTo) {
 
 
 
-decumulate_flows <- function (pivotRO, flowsTo) {
+decumulate_flows <- function (pivotRO, flowsTo, balance.negative.flow = TRUE) {
   
   # 'pivotRO' contains monthly values in each row
   # Each column is a different subwatershed
@@ -1894,13 +1894,36 @@ decumulate_flows <- function (pivotRO, flowsTo) {
   # value from the target subwatershed's flow value
   
   
+  # If 'balance.negative.flow' is TRUE, then any negative values that result
+  # from this procedure will be zeroed out (by removing equivalent flow volume 
+  # from upstream basins)
+  
+  
+  # Data Validation
+  validate_parameter(pivotRO, class = "data.frame")
+  
+  validate_parameter(flowsTo, class = "data.frame", 
+                     col.names = c("SUBWATERSHED", "FLOWS_TO"))
+  
+  validate_parameter(balance.negative.flow, type = "logical", length = 1)
+  
+  
+  # The first column in 'pivotRO' should be date-related too
+  if (names(pivotRO)[1] %case_notin% c("Date")) {
+    paste0("Date Column Not Found\n\n",
+           "This function expects that the first column in the input parameter ",
+           "should be something like \"DATE\" or \"Date\" as its first column.") |>
+      stop_script()
+  }
+  
+  
   # Before starting, create a copy of 'pivotRO' 
   # This one will have its flows adjusted
   adjustedRO <- pivotRO
   
   # (Since each subwatershed flow plays a role in its immediately downstream
   #  subwatershed's calculation, the original cumulative values must be preserved)
-  
+
   
   # Iterate through the non-date columns of 'adjustedRO'
   for (j in 2:ncol(adjustedRO)) {
@@ -1955,8 +1978,9 @@ decumulate_flows <- function (pivotRO, flowsTo) {
   # Since subtraction is performed on the subwatershed flows, 
   # this can happen in some instances
   
-  # If there are any negative values, another procedure must be applied
-  if (any(adjustedRO[, -1] < 0)) {
+  # If 'balance.negative.flow' and there are any negative values, 
+  # another procedure must be applied
+  if (balance.negative.flow == TRUE && any(adjustedRO[, -1] < 0)) {
     
     # Negative flows must be removed from 'adjustedRO'
     
@@ -1985,6 +2009,22 @@ adjust_negative_flows <- function (adjustedRO, flowsTo) {
   # upstream basins to account for these negative values
   
   
+  # Data Validation
+  validate_parameter(adjustedRO, class = "data.frame")
+  
+  validate_parameter(flowsTo, class = "data.frame", 
+                     col.names = c("SUBWATERSHED", "FLOWS_TO"))
+  
+  
+  # The first column in 'adjustedRO' should be date-related too
+  if (names(adjustedRO)[1] %case_notin% c("Date")) {
+    paste0("Date Column Not Found\n\n",
+           "This function expects that the first column in the input parameter ",
+           "should be something like \"DATE\" or \"Date\" as its first column.") |>
+      stop_script()
+  }
+  
+  
   # Iterate through every month
   for (i in 1:nrow(adjustedRO)) {
     
@@ -1997,8 +2037,14 @@ adjust_negative_flows <- function (adjustedRO, flowsTo) {
     # Set up an infinite while loop while negative flow values are detected
     while (any(adjustedRO[i, -1] < 0)) {
       
-      # Identify the locations of negative flow values
-      colIndex <- which(names(adjustedRO) != "Date" & adjustedRO[i, ] < 0)
+      # Identify the locations of negative flow values (ignoring the first column)
+      colIndex <- which(adjustedRO[i, -1] < 0) 
+      
+      
+      # 'colIndex' must be incremented by 1 to account for that initial date column
+      # (Otherwise, it wouldn't correspond to the right columns)
+      # (e.g., 'colIndex' would contain '1' if the second column had a negative value)
+      colIndex <- colIndex + 1
       
       
       # Get the names of these subwatersheds
@@ -2082,7 +2128,7 @@ adjust_negative_flows <- function (adjustedRO, flowsTo) {
               # Double-check that the index is valid
               error_if(length(upstreamIndex) == 0,
                        paste0("Subwatershed ID Not Detected\n\n",
-                              "For ", adjustedRO$Date[i], ", the script attempted ",
+                              "For ", adjustedRO[[1]][i], ", the script attempted ",
                               "to extract data related to Subwatershed \"", 
                               immediateUpstream[k], "\". However, the procedure ",
                               "failed to find a matching column in the flow dataset.\n\n",
@@ -2092,7 +2138,7 @@ adjust_negative_flows <- function (adjustedRO, flowsTo) {
               
               error_if(length(upstreamIndex) > 1,
                        paste0("Subwatershed ID Not Present More Than Once\n\n",
-                              "For ", adjustedRO$Date[i], ", the script attempted ",
+                              "For ", adjustedRO[[1]][i], ", the script attempted ",
                               "to extract data related to Subwatershed \"", 
                               immediateUpstream[k], "\". However, the procedure ",
                               "encountered multiple columns with this name in ",
