@@ -84,7 +84,7 @@ mainProcedure <- function () {
                      startDate, "_", endDate, ".csv"),
               useHighRes = TRUE, interpCells = TRUE,
               getPrecip = TRUE, getTemp = TRUE, 
-              useMetric = does_model_dat_use_si("PRMS"))
+              useMetric = model_dat_uses_si("PRMS"))
   
   
   # Add to the message
@@ -118,7 +118,7 @@ mainProcedure <- function () {
                      startDate, "_", endDate, ".csv"),
               useHighRes = TRUE, interpCells = TRUE,
               getPrecip = TRUE, getTemp = TRUE, 
-              useMetric = does_model_dat_use_si("SRP"))
+              useMetric = model_dat_uses_si("SRP"))
   
   
   # Output a completion message

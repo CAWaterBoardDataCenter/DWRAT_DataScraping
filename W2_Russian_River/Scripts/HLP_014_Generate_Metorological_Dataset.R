@@ -121,7 +121,7 @@ merge_weather_data <- function (startDate, endDate, model,
   
   # Also, define a variable that indicates what the units of PRISM data should be
   # (This is also the units of data in the model's final DAT file)
-  siPRISM <- does_model_dat_use_si(model)
+  siPRISM <- model_dat_uses_si(model)
   
   # This variable is TRUE if SI units are used
   # (mm for precipitation and degrees Celsius for temperature)
@@ -413,7 +413,7 @@ validate_inputs <- function (prismInputPath, prismOutputPath, prismInput, prismD
                              cdecInputPath = NULL, cdecOutputPath = NULL, 
                              cdecInput = NULL, cdecDF = NULL,
                              numPrecip = 45, numTemp = 8, 
-                             siPRISM = does_model_dat_use_si(model), model = "PRMS") {
+                             siPRISM = model_dat_uses_si(model), model = "PRMS") {
   
   # Verify that all weather tibbles are formatted as expected
   
@@ -822,7 +822,7 @@ merge_datasets <- function (startDate, endDate,
 
 process_climate_data <- function (meteorDF, climateDF, climateInput, dataSource,
                                   startDate, endDate, model, 
-                                  siPRISM = does_model_dat_use_si(model)) {
+                                  siPRISM = model_dat_uses_si(model)) {
   
   # Replace placeholder columns in 'meteorDF'
   
@@ -901,7 +901,7 @@ reformat_climate_data <- function (climateDF, climateInput, dataSource,
   #   (*) RAWS is downloaded in SI units
   #   (*) CIMIS is downloaded in SI units
   #   (*) CDEC is downloaded in US units
-  if (does_model_dat_use_si(model)) {
+  if (model_dat_uses_si(model)) {
     
     # If the model's DAT file uses SI units, all weather data must do the same
     # Thus, NOAA and CDEC data must be converted

@@ -2033,7 +2033,7 @@ get_model_dat_unit_type <- function (model) {
 
 
 
-does_model_dat_use_si <- function (model) {
+model_dat_uses_si <- function (model) {
   
   # This is a logical counterpart to `get_model_dat_unit_type`
   
