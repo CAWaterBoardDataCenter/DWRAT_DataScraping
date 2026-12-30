@@ -280,7 +280,8 @@ st_poi <- function (x) {
   poiCoords <- linestr |>
     st_coordinates() |> as.data.frame() |>
     group_by(L1) |>
-    filter(row_number() == 1)
+    filter(row_number() == 1) |>
+    ungroup()
   
   # By extracting the coordinates from 'linestr', we can get a data frame 
   # that consists of three columns: "X", "Y", and "L1"
