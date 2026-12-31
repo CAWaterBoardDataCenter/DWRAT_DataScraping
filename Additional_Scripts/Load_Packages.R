@@ -15,6 +15,10 @@
 #### Environment Management ####
 require(renv)
 
+#### Data Plotting ####
+require(scales)
+require(ggrepel)
+
 #### Data Wrangling ####
 require(data.table)
 require(tidyverse)
