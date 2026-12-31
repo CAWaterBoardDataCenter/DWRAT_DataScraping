@@ -26,7 +26,7 @@ source("../Demand/Scripts/Shared_Functions_Demand.R")
 # Import the precursor files----
 
 # Import Pre-CWY (CWY = Current Water Year) SRP CSV file
-SRP_Blueprints_Path = makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT SRP Blueprints\\")
+SRP_Blueprints_Path = makeSharePointPath("DAT SRP Blueprints")
 
 PreCWY_SRP = read.csv(file = paste0(SRP_Blueprints_Path, "DAT_SRP_1947_to_WY2025.csv")) %>%
   mutate(Date = as.Date(paste0(year, "-", month, "-", day), format = "%Y-%m-%d"))
@@ -234,7 +234,7 @@ Dat_SRP_Merged_Precip_Flags = Dat_SRP_Merged %>%
   ### Export QAQC Flags to Excel spreadsheet----
     library(openxlsx)
     spreadsheet_name <- paste0("Dat_SRP_QAQC_Flags_", Sys.Date(), ".xlsx")
-    folder_path <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT SRP Blueprints") 
+    folder_path <- makeSharePointPath("DAT SRP Blueprints") 
     
     file_path = file.path(folder_path, spreadsheet_name)
     print(file_path)
@@ -316,7 +316,7 @@ if (EndDate$date >= paste0(EndDate$year, "-03-01") &
   
   
   # This water year's data will be substituted into the remaining dates for the modeled water year
-  waterYearSub <- 2024
+  waterYearSub <- 2016
   
   
   
@@ -412,7 +412,7 @@ write.table(x = Dat_SRP_Final,
 
 ## Export to SRPHM_Update_Ag folder
 write.table(x= Dat_SRP_Final,
-            file = paste0("C:/SRPHM_update_ag_andy_rich/Dat_SRP_", modeler_name, "_Observed_EndDate_", EndDate$date, ".dat"),
+            file = paste0("C:/SRPHM_update_ag/Dat_SRP_", modeler_name, "_Observed_EndDate_", EndDate$date, ".dat"),
             sep = "/t", row.names =  F, quote =  F, col.names = F)
 
 # Calculate Run Time and Print Completion Statement

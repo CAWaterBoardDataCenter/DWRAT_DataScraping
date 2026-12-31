@@ -1,4 +1,4 @@
-# Run the SRP model
+# Run the SRPHM model
 # Use the copy of the model files in the "Output" folder 
 
 
@@ -13,7 +13,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -30,7 +29,7 @@ mainProcedure <- function () {
   
   
   # Get the path to the batch file stored in the root directory
-  batPath <- paste0(srpPath, "/run_SRPHM_spinup.bat") |>
+  batPath <- paste0(srpPath, "/", list_model_components("SRPHM")[["BATCH"]]) |>
     normalizePath(mustWork = TRUE)
   
   

@@ -230,7 +230,7 @@ getEWRIMS <- function () {
   # 
   # # Get the eWRIMS Parties flat file
   # # (This is an extra big file, so it may take a few minutes to load into R)
-  # partiesDF <- "https://intapps.waterboards.ca.gov/downloadFile/faces/flatFilesEwrims.xhtml?fileName=ewrims_flat_file_party.csv" %>%
+  # partiesDF <- "ewrims_flat_file_party.csv" %>%
   #   read_csv(col_types = cols(.default = col_character()))
   # 
   # 

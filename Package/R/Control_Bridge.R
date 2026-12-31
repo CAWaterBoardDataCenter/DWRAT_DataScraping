@@ -17,7 +17,7 @@
 #' @details
 #' To Be Written
 #' 
-#' Wrapper for `getXLSX`, which in turn calls [readxl::read_xlsx()]
+#' Wrapper for `get_xlsx`, which in turn calls [readxl::read_xlsx()]
 #' 
 #' @usage read_master_control()
 #' 
@@ -33,7 +33,7 @@ read_master_control <- function () {
   
   # Read in the repository's primary control file
   return(master_control_path() |>
-           getXLSX(worksheet = master_control_worksheet()))
+           get_xlsx(worksheet = master_control_worksheet()))
   
 }
 
@@ -201,7 +201,7 @@ read_lspc_weather_control <- function () {
   
   # Read in the repository's weather control file for LSPC
   return(lspc_weather_control_path() |>
-           getXLSX(worksheet = lspc_weather_control_worksheet()))
+           get_xlsx(worksheet = lspc_weather_control_worksheet()))
   
 }
 
@@ -246,7 +246,7 @@ read_lspc_master_control <- function () {
       
       return(controlPath |>
                makeSharePointPath() |>
-               getXLSX(worksheet = lspc_master_control_worksheet()))
+               get_xlsx(worksheet = lspc_master_control_worksheet()))
       
     }
     
@@ -258,7 +258,7 @@ read_lspc_master_control <- function () {
   
   
   # Read in the spreadsheet as a data frame and return it
-  return(getXLSX(controlPath, worksheet = lspc_master_control_worksheet()))
+  return(get_xlsx(controlPath, worksheet = lspc_master_control_worksheet()))
   
 }
 
@@ -381,7 +381,7 @@ read_demand_control <- function () {
       
       return(controlPath |>
                makeSharePointPath() |>
-               getXLSX(worksheet = demand_control_worksheet(), skip = 1))
+               get_xlsx(worksheet = demand_control_worksheet(), skip = 1))
       
     }
     
@@ -393,6 +393,6 @@ read_demand_control <- function () {
   
   
   # Read in the spreadsheet as a data frame and return it
-  return(getXLSX(controlPath, worksheet = demand_control_worksheet(), skip = 1))
+  return(get_xlsx(controlPath, worksheet = demand_control_worksheet(), skip = 1))
   
 }

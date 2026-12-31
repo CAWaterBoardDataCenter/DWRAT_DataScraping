@@ -49,7 +49,7 @@ Dat_PRMS_Updated <- Dat_PRMS_Original %>%
 
 # Rely on the shared functions from the Demand scripts
 source("../Demand/Scripts/Shared_Functions_Demand.R")
-DAT_Metadata <- makeSharePointPath("DWRAT\\SDU_Runs\\Hydrology\\DAT PRMS Blueprints\\Dat_Metadata.dat") %>%
+DAT_Metadata <- makeSharePointPath("Dat_Metadata.dat") %>%
   read_lines()
 
 # Temporarily write 'DAT_Merged' to a file

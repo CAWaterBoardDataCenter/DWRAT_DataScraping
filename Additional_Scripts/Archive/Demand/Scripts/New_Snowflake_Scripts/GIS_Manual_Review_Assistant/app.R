@@ -68,7 +68,7 @@ Watershed_Boundary_Points <- Watershed_Polygon %>%
 
 # Load in a statewide list of all PODs
 # (From the eWRIMS POD table)
-statewidePODList <- "Program Watersheds/7. Snowflake Demand Data Downloads/eWRIMS Flat File POD Subset/" %>% 
+statewidePODList <- "eWRIMS Flat File POD Subset/" %>% 
   makeSharePointPath() %>% 
   list.files(full.names = TRUE) %>% sort() %>% tail(1) %>%
   fileRead("read_csv") %>%

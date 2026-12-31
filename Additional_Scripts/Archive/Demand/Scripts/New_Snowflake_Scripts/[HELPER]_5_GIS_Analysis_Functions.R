@@ -157,7 +157,7 @@ oceanOverlapCheck <- function (pod) {
   
   
   # Read in a polygon containing the Pacific Ocean (the ocean closest to California)
-  pacific <- "Program Watersheds/1. Watershed Folders/Navarro River/Data/GIS Datasets/pacific_ocean/3853-s3_2002_s3_reg_pacific_ocean-geojson.json" %>%
+  pacific <- "3853-s3_2002_s3_reg_pacific_ocean-geojson.json" %>%
     makeSharePointPath() %>%
     st_read() %>%
     st_transform("epsg:3488")

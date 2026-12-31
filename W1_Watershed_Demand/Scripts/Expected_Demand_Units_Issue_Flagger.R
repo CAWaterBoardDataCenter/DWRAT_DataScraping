@@ -13,7 +13,7 @@ source("W1_Watershed_Demand/Scripts/Dataset_Year_Range.R")
 
 
 # Read in the Expected Demand spreadsheet
-expDemand <- read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_", yearRange[1], "_", yearRange[2], "_Monthly_Diversions",
+expDemand <- readxl::read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_", yearRange[1], "_", yearRange[2], "_Monthly_Diversions",
                               if_else(is.na(ws$EXCLUDED_REPORTING_YEARS),
                                       "",
                                       paste0("_Excluded_",
@@ -91,7 +91,7 @@ expDemand <- expDemand %>%
 mainSheet <- list.files("W1_Watershed_Demand/Output", 
                         pattern = paste0("^", ws$ID[1], "_Expected_Demand_Units_QAQC.xlsx$"), 
                         full.names = TRUE) %>%
-  read_xlsx()
+  readxl::read_xlsx()
 
 
 

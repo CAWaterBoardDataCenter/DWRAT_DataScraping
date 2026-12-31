@@ -78,7 +78,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -125,7 +124,7 @@ mainProcedure <- function (model = "PRMS") {
   
   
   # Read in 'meteorPath'
-  meteorDF <- getFile(meteorPath)
+  meteorDF <- get_file(meteorPath)
   
   
   cat("\tDone!\n\n")

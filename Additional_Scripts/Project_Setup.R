@@ -16,7 +16,7 @@ require(renv)
 
 
 # Automatically provide consent for use of 'renv' and building a cache in "AppData"
-consent(provided = TRUE)
+options(renv.consent = TRUE)
 
 
 # Configure 'renv' to use "libcurl" instead of "curl" as its default download method

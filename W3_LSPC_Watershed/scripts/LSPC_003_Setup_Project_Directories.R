@@ -20,11 +20,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -118,15 +113,13 @@ generate_subfolders <- function (controlDF) {
     sharedRoot <- projectList[[i]] |>
       filter(scope == "shared") |>
       filter(level == "root") |> 
-      select(path) |>
-      unlist(use.names = FALSE)
+      pull(path)
     
     
     sharedPaths <- projectList[[i]] |>
       filter(scope == "shared") |> 
       filter(level != "root") |>
-      select(path) |>
-      unlist(use.names = FALSE)
+      pull(path)
     
     
     # Append these paths to 'sharedRoot'
@@ -225,7 +218,7 @@ read_all_lspc_project_control <- function (controlDF, worksheet) {
     # Read in the watershed-specific control file
     projectDF <- paste0("W3_LSPC_Watershed/",
                         controlDF$project_control_file[i]) |>
-      getXLSX(worksheet = worksheet)
+      get_xlsx(worksheet = worksheet)
     
     
     # Save this data frame in 'projectList'

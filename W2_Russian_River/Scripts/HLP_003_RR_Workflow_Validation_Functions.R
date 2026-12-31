@@ -9,11 +9,6 @@
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 validateStationInputFile <- function (stationDF, sourceField, dataSource) {
@@ -236,14 +231,15 @@ validateStationInputs <- function (inputDF, inputPath,
   # in the PRMS and SRP procedures
   
   
-  # Related to that requirement, make sure 'model' is either "PRMS" or "SRP"
-  if (!(model %in% c("PRMS", "SRP"))) {
+  # Related to that requirement, make sure 'model' is "PRMS", "SRP", or something similar
+  if (!(model %in% c("PRMS", "SRP", "SRPHM", "RRIHM"))) {
     
     paste0("Script Error - Unrecognized Value for 'model'\n\n", 
            "The function `validateStationInputs` checks station input ",
            "for connecting weather data to PRMS or SRP DAT files. ",
-           "Therefore, the input variable 'model' should be either \"PRMS\" ",
-           "or \"SRP\". However, it was input as \"", model, "\" instead.\n\n", 
+           "Therefore, the input variable 'model' should be one of: ",
+           c("PRMS", "SRP", "SRPHM") |> vec2QuotedStr(),
+           ". However, it was input as \"", model, "\" instead.\n\n", 
            "Please correct the script and try again.") |>
       stop_script()
     
@@ -269,9 +265,7 @@ validateStationInputs <- function (inputDF, inputPath,
   #    (*) PRMS_TMIN_NAME / SRP_TMIN_NAME
   #    (*) PRMS_TMAX_NAME / SRP_TMAX_NAME
   inputFieldNames <- c("STATION_ID", 
-                       paste0(model, "_PRECIP_NAME"),
-                       paste0(model, "_TMIN_NAME"),
-                       paste0(model, "_TMAX_NAME"))
+                       get_model_column_name(model, c("PRECIP", "TMIN", "TMAX")))
   
   
   # Start by confirming that the field names appear in 'inputDF'
@@ -583,16 +577,6 @@ validateWebData <- function (climateDF, dataSource, inputPath, stationVec,
   }
   
   
-  # CDEC is only used for precipitation data, so its dataset requires 
-  # some slight modifications for this validation procedure
-  if (dataSource == "CDEC") {
-    
-    # Add dummy "TMAX" and "TMIN" columns called "NA_1" and "NA_2"
-    climateDF <- climateDF |>
-      mutate(NA_1 = NA, NA_2 = NA) 
-  }
-  
-  
   # After that, get a vector of the expected column names for this dataset
   colVec <- validateWebData_expectedColumnNames(dataSource, siPRISM = siPRISM)
   
@@ -763,6 +747,15 @@ validateWebData_expectedColumnNames <- function (dataSource, siPRISM = TRUE) {
   }
   
   
+  # For CDEC, now that the final validation check has passed, 
+  # remove the two dummy temperature columns from 'nameVec'
+  if (dataSource == "CDEC") {
+    
+    nameVec <- nameVec[names(nameVec) %notin% c("TMIN", "TMAX")]
+      
+  }
+  
+  
   # If there are no issues, return 'nameVec'
   return(nameVec)
   
@@ -773,7 +766,7 @@ validateWebData_expectedColumnNames <- function (dataSource, siPRISM = TRUE) {
 validateInputDAT <- function (datFile, sourcePath, model, modelCols,
                               startDate, endDate, datType) {
   
-  # Verify the formatting of a DAT file for PRMS or SRP
+  # Verify the formatting of a DAT file for PRMS, SRP, or similar models
   # This function will be applied to the long-running meteorological
   # DAT file, the SPI DAT file, and the final DAT file
   
@@ -785,11 +778,11 @@ validateInputDAT <- function (datFile, sourcePath, model, modelCols,
   # the main DAT file, the SPI DAT file, or the final DAT file
   
   
-  if (!(model %in% c("PRMS", "SRP"))) {
+  if (!(model %in% c("PRMS", "SRP", "SRPHM", "RRIHM"))) {
     
     paste0("Script Error - Unknown Value for 'model'\n\n",
-           "The input variable 'model' must be one of two ",
-           "values (", vec2QuotedStr(c("PRMS", "SRP")), 
+           "The input variable 'model' must be one of these ",
+           "values (", vec2QuotedStr(c("PRMS", "SRP", "SRPHM", "RRIHM")), 
            "). \"", model, "\" is not a recognized value. ",
            "Please revise the script.") |>
       errWrap() |>
@@ -918,14 +911,13 @@ validateInputDAT <- function (datFile, sourcePath, model, modelCols,
   
   # Next, get the start and end dates of the DAT file
   datRange <- datFile |>
-    select(DATE) |>
-    filter(DATE == min(DATE) | DATE == max(DATE)) |>
-    arrange(DATE)
+    pull(DATE) |>
+    range()
   
   
   # Make sure there are no missing dates in 'datFile'
-  expectedDates <- seq(from = datRange$DATE[1],
-                       to = datRange$DATE[2],
+  expectedDates <- seq(from = datRange[1],
+                       to = datRange[2],
                        by = "days")
   
   
@@ -1082,6 +1074,122 @@ validateInputDAT <- function (datFile, sourcePath, model, modelCols,
 
 
 
+validate_rrihm_dat <- function (datDF, datPath, datName = "Mark West") {
+  
+  # Validate a DAT file for RRIHM
+  
+  # Mark West, Lake Sonoma, Lake Mendocino, and similar have a unique structure 
+  # for their DAT files
+  
+  # The original file should contain three columns 
+  # (And `read_dat` can add a "DATE" column)
+  
+  
+  # Return 'datDF' with column name edits (and potentially a new "DATE" column)
+  
+  
+  # These are the columns that should have been imported from 'datDF'
+  # ("X1", "X2", and "X3" are the expected names)
+  # (The other strings are what they would be renamed to)
+  expectedCols <- c("Time" = "X1", "Flow" = "X2", "Date" = "X3")
+  
+  
+  # Check if any columns are missing
+  if (!all(expectedCols %in% names(datDF))) {
+    
+    paste0("DAT File - Column Issue\n\n",
+           "The ", datName, " DAT file for RRIHM does not have all ", 
+           length(expectedCols), " of the required columns (missing ",
+           vec2QuotedStr(expectedCols[!(expectedCols %in% names(datDF))]), 
+           "). Please investigate this file.\n\n", 
+           "(This error occurred for \"", datPath, "\")") |>
+      stop_script()
+    
+  }
+  
+  
+  # Make sure no "NA" values are present in 'datDF'
+  if (anyNA(datDF)) {
+    
+    # Output the indices of the rows and columns where "NA" values were detected
+    cat("\n\n")
+    cat("Missing Value Indices:\n")
+    print(which(is.na(datDF), arr.ind = TRUE))
+    cat("\n\n")
+    
+    
+    paste0("DAT File - Missing Data Issue\n\n",
+           "The ", datName, " DAT file for RRIHM has one or more entries with ",
+           "\"NA\" values. Please check the entries noted above and investigate ",
+           "the file.\n\n", 
+           "(This error occurred for \"", datPath, "\")") |>
+      stop_script()
+    
+  }
+  
+  
+  # Next, update the column names in 'datDF'
+  # (These renames are meant to match the naming conventions in GAG files)
+  datDF <- datDF |>
+    rename(all_of(expectedCols))
+  
+  
+  # Check the "Time", "Flow", and "Date" columns for proper formatting
+  
+  
+  # The "Time" column should contain integers that increment from 0 onwards
+  # The final number should be one less than the total number of rows in 'datDF'
+  # (e.g., if 'datDF' contains 100 rows, the "Time" column should go from 0 to 99)
+  if (!all(0:(nrow(datDF) - 1) == datDF[["Time"]]) ||
+      !is.numeric(datDF[["Time"]])) {
+    
+    paste0("DAT File - Time Increment Issue\n\n",
+           "The first column in the ", datName, " DAT file should contain integers ",
+           "that start from 0 and end at ", nrow(datDF) - 1, ". Its type should ",
+           "be numeric too. However, this was not the case. Please investigate ",
+           "the file.\n\n", 
+           "(This error occurred for \"", datPath, "\")") |>
+      stop_script()
+    
+  }
+  
+  
+  # The "Flow" column should contain non-negative numbers
+  if (!is.numeric(datDF[["Flow"]]) || any(datDF[["Flow"]] < 0)) {
+    
+    paste0("DAT File - Flow Column Issue\n\n",
+           "The second column in the ", datName, " DAT file should contain ",
+           "non-negative flow volumes (in m^3/s). However, this was not the ",
+           "case. Please investigate.\n\n", 
+           "(This error occurred for \"", datPath, "\")") |>
+      stop_script()
+    
+  }
+  
+  
+  # The "DATE" column should go from 1990-01-01 to 2099-12-31
+  if (min(datDF[["DATE"]]) != "1990-01-01" ||
+      max(datDF[["DATE"]]) != "2099-12-31") {
+    
+    paste0("DAT File - Date Column Issue\n\n",
+           "The dates in the ", datName, " DAT file should extend from January 1, ",
+           "1990 to December 31, 2099 (1990-01-01 to 2099-12-31). However, that ",
+           "was not the case. Please investigate.\n\n", 
+           "(This error occurred for \"", datPath, "\")") |>
+      stop_script()
+    
+  }
+  
+  
+  
+  # If there are no issues, return 'datDF'
+  # (It now has updated column names)
+  return(datDF)
+  
+}
+
+
+
 validateHistoricPrecipFile <- function (precipDF, sourcePath, wyStart) {
   
   # For both PRMS and SRP DAT files, calculations are performed 
@@ -1098,7 +1206,11 @@ validateHistoricPrecipFile <- function (precipDF, sourcePath, wyStart) {
   
   
   # First, confirm that both expected columns are present
-  expectedCols <- c("Date", "ppt (mm)")
+  expectedCols <- c("Date" = "Date", "numeric" = "ppt (mm)")
+  
+  # (This is a named vector where the actual character elements are 
+  #  the expected column names and the name assignments are the expected class 
+  #  types of the columns)
   
   
   if (!all(expectedCols %in% names(precipDF))) {
@@ -1137,6 +1249,12 @@ validateHistoricPrecipFile <- function (precipDF, sourcePath, wyStart) {
       stop()
     
   }
+  
+  
+  # Confirm the typing of the columns in 'precipDF'
+  validate_parameter(precipDF, class = "data.frame",
+                     col.names = expectedCols, col.types = names(expectedCols),
+                     datetime.is.date = FALSE)
   
   
   # After that, check for missing dates in 'precipDF'
@@ -1455,6 +1573,8 @@ list_model_components <- function (model) {
   # Given the name of a model, 
   # generate a list containing paths to key model files
   
+  # These paths are all relative to the root model directory
+  
   
   # Most models will contain these four key components:
   #   (*) Control File
@@ -1462,14 +1582,16 @@ list_model_components <- function (model) {
   #   (*) Batch File
   #   (*) Exe File
   
-  
   # Some models may  have other key files too (e.g., Nam File for RRIHM and SRPHM)
   
   modelList <- list(CONTROL = NULL,
                     PARAM = NULL,
                     BATCH = NULL,
                     EXE = NULL,
-                    NAM = NULL)
+                    NAM = NULL,
+                    DAT_LOC = NULL,
+                    OUT_LOC = NULL,
+                    OUT_LOC_2 = NULL)
   
   
   # Based on the value of 'model', return a different set of relative file paths
@@ -1479,6 +1601,8 @@ list_model_components <- function (model) {
     modelList$PARAM <- "PRMS/input/wetRECALIB_spring.param"
     modelList$BATCH <- "windows/run.bat"
     modelList$EXE <- "bin/gsflow.exe"
+    modelList$DAT_LOC <- "prms/input/climate_scenarios"
+    modelList$OUT_LOC <- "prms/output"
     
   } else if (model == "SRP") {
     
@@ -1486,6 +1610,8 @@ list_model_components <- function (model) {
     modelList$PARAM <- "prms_v3_param.params"
     modelList$BATCH <- "Run_updated_Model.bat"
     modelList$EXE <- "gsflow_ag.exe"
+    modelList$DAT_LOC <- ""
+    modelList$OUT_LOC <- ""
     
   } else if (model == "RRIHM") {
     
@@ -1494,6 +1620,9 @@ list_model_components <- function (model) {
     modelList$BATCH <- "windows/run.bat"
     modelList$EXE <- "windows/bin/gsflow.exe"
     modelList$NAM <- "windows/rr_tr.nam"
+    modelList$DAT_LOC <- "prms/input"
+    modelList$OUT_LOC <- "prms/output"
+    modelList$OUT_LOC_2 <- "modflow/output"
     
   } else if (model == "SRPHM") {
     
@@ -1502,6 +1631,9 @@ list_model_components <- function (model) {
     modelList$BATCH <- "run_SRPHM_spinup.bat"
     modelList$EXE <- "bin/gsflow.exe"
     modelList$NAM <- "SRPHM_spinup.nam"
+    modelList$DAT_LOC <- "external_files"
+    modelList$OUT_LOC <- "output"
+    modelList$OUT_LOC_2 <- ""
     
   } else {
     
@@ -1541,15 +1673,16 @@ list_model_outputs <- function (model, modelPath, includeScriptGeneratedOutput =
                   "rr_budget.out2",
                   "RR_PRMS_Output_sub_cfs.csv",
                   "RR_PRMS_Output_sub_inq.csv") |>
-      paste0("PRMS/output/", ... = _)
+      paste0(list_model_components(model)[["OUT_LOC"]], "/", ... = _)
     
     
     # If 'includeScriptGeneratedOutput' is TRUE, include the console output 
     # text file generated by a script in this workflow
     if (includeScriptGeneratedOutput) {
       
-      outFiles <- c(outFiles,
-                    "PRMS/output/PRMS_Console_Output.txt")
+      outFiles <- c(outFiles, 
+                    paste0(list_model_components(model)[["OUT_LOC"]], 
+                           "/", model, "_Console_Output.txt"))
       
     }
     
@@ -1571,11 +1704,46 @@ list_model_outputs <- function (model, modelPath, includeScriptGeneratedOutput =
                   "SRP_inflow_11466800.gag",
                   "model_output_summary.txt",
                   "basin/basin_.csv",
-                  "basin/basin__monthly.csv")
+                  "basin/basin__monthly.csv") |>
+      paste0(list_model_components(model)[["OUT_LOC"]], "/", ... = _)
     
   } else if (model == "RRIHM") {
     
-    stop("Unfinished")
+    # RRIHM has two different output folders
+    # (under "modflow" and "prms")
+    
+    
+    outFiles <- c("gsflow.csv",
+                  "rr_budget.out2",
+                  "RR_gsflow.out",
+                  "RR_RRIHM_Output_sub_cfs.csv",
+                  "RR_RRIHM_Output_sub_inq.csv") |>
+      paste0(list_model_components(model)[["OUT_LOC"]], "/", ... = _)
+    
+    
+    outFiles <- c(outFiles,
+                  c(paste0("subbasin_", 1:22, ".go"),
+                    "sonoma_lake_bdg.lak.out",
+                    "mendo_lake_bdg.lak.out",
+                    "lake_1_outflow_seg_446.out",
+                    "lake_1_outflow_seg_447.out",
+                    "lake_2_outflow_seg_448.out",
+                    "lake_2_outflow_seg_449.out",
+                    paste0("lake_", c(3:7, 9:10), "_inflow.out"),
+                    "mendo_inflow_seg64_rch3.out",
+                    "mendo_inflow_seg70_rch9.out")  |>
+                    paste0(list_model_components(model)[["OUT_LOC_2"]], "/", ... = _))
+    
+    
+    # If 'includeScriptGeneratedOutput' is TRUE, include the console output 
+    # text file generated by a script in this workflow
+    if (includeScriptGeneratedOutput) {
+      
+      outFiles <- c(outFiles, 
+                    paste0(list_model_components(model)[["OUT_LOC"]], 
+                           "/", model, "_Console_Output.txt"))
+      
+    }
     
   } else if (model == "SRPHM") {
     
@@ -1600,11 +1768,13 @@ list_model_outputs <- function (model, modelPath, includeScriptGeneratedOutput =
                   "stream_budget.dat",
                   "well_dpl.dat", "wellall_dpl.dat", "wellet_dpl.dat",
                   "welletall_dpl.dat", "wellirlist_dpl.dat") |>
-      paste0("output/", ... = _)
+      paste0(list_model_components(model)[["OUT_LOC"]], "/", ... = _)
     
     
     # "gsflow.log" is an important file too, but it is in the root directory
-    outFiles <- c(outFiles, "gsflow.log")
+    outFiles <- c(outFiles, 
+                  c("gsflow.log") |>
+                    paste0(list_model_components(model)[["OUT_LOC_2"]], "/", ... = _))
     
   } else {
     
@@ -1778,6 +1948,442 @@ check_for_model_outputs <- function (model, modelPath, modelOutput = NULL,
   # Return nothing if there are no issues
   return(invisible(NULL))
   
+}
+
+
+
+get_model_prism_grid_cells <- function (model) {
   
+  # Each model should have a list of PRISM grid cells 
+  # that correspond to its model domain
+  
+  # Because some models share the same domain, they can be shared
+  
+  # This function will return the field name in the workflow control file
+  # that points to these PRISM grid cell files
+  
+  
+  if (model %in% c("RRIHM")) {
+    
+    # Avoid maintaining extra files and simply use the "PRMS" PRISM grid cells
+    model <- "PRMS"
+    
+  } else if (model %in% c("SRPHM")) {
+    
+    # Use the "SRP" grid cell file
+    model <- "SRP"
+    
+  }
+  
+  
+  # Extract the required column fragment and return the full model column name
+  return(paste0("PRISM_", model, "_GRID_CELLS_CSV"))
   
 }
+
+
+
+get_model_prism_units <- function (model) {
+  
+  # Each model relies on PRISM data in their DAT files
+  
+  # However, the units used in these files can differ
+  
+  # Some use SI units, while others use US Customary units for
+  # the PRISM precipitation and temperature data
+  
+  # (This reflects the general preference of units in each DAT file too)
+  
+  # This function will return TRUE if SI units are used,
+  # and FALSE if US units are used instead
+  
+  # The Boolean value will also have an attribute attached to clarify whether
+  # the DAT file uses SI or US units
+  
+  
+  if (model %in% c("PRMS", "RRIHM")) {
+    
+    # These models use SI units for their DAT files and PRISM data
+    # (mm for precipitation and degrees Celsius for temperature)
+    siPRISM <- TRUE
+    
+    
+    # Add an attribute called "UNITS" that clarifies what "TRUE" means
+    attr(siPRISM, "UNITS") <- "SI"
+    
+    
+  } else if (model %in% c("SRP", "SRPHM")) {
+    
+    # These models use US Customary units for their DAT files and PRISM data
+    # (in for precipitation and degrees Fahrenheit for temperature)
+    siPRISM <- FALSE
+    
+    
+    # Add an attribute called "UNITS" that clarifies what "FALSE" means
+    attr(siPRISM, "UNITS") <- "US"
+    
+    
+  } else {
+    
+    paste0("Model Not Recognized\n\n",
+           "No PRISM and DAT file units specification has been made for ",
+           "model \"", model, "\". Please revise the script.") |>
+      stop_script()
+    
+  }
+  
+  
+  # Return the variable 'siPRISM'
+  return(siPRISM)
+  
+}
+
+
+
+get_model_column_name <- function (model, type) {
+  
+  # The weather station input files should contain columns that link 
+  # certain stations to required columns in a model
+  
+  # This function constructs those names in one place so that other functions
+  # can apply these names generically
+  
+  # Model-specific adjustments are possible here as well
+  # For example, if a model uses another model's columns, that is expressed here
+  
+  
+  # Define the main components of these column names
+  # 'type' should match one of the names in this vector
+  colFragments <- c("PRECIP" = "_PRECIP_NAME",
+                    "TMIN" = "_TMIN_NAME",
+                    "TMAX" = "_TMAX_NAME")
+  
+  
+  error_if(any(type %notin% names(colFragments)),
+           paste0("Unrecognized Column Type\n\n",
+                  "While gathering information on model-specific column names ",
+                  "in weather station input files, the script encountered an ",
+                  "issue. A column type of \"", type, "\" was input for ", 
+                  model, " when the only recognized types are ", 
+                  names(colFragments) |> vec2QuotedStr(), ". Please investigate ",
+                  "and revise the script."))
+  
+  
+  # After that, consider model-specific adjustments as needed
+  if (model %in% c("RRIHM")) {
+    
+    # Avoid unnecessary duplication and just use the "PRMS" columns
+    model <- "PRMS"
+    
+  } else if (model %in% c("SRPHM")) {
+    
+    # Use the "SRP" columns
+    model <- "SRP"
+    
+  }
+  
+  
+  # Extract the required column fragment and return the full model column name
+  return(paste0(model, colFragments[type]))
+  
+}
+
+
+
+get_model_historic_DAT_filepath <- function (model) {
+  
+  # Models should have input DAT files that contain historic data
+  # (the workflow relies on these files to avoid downloading weather data for 
+  #  the entire model run dates each time)
+  
+  # Some models may rely on other models' DAT files (if they're equivalent)
+  
+  # Rather than duplicate the file for each model, if the same input can be used,
+  # this function will help map a model to that file
+  
+  
+  # Start by considering model-specific adjustments 
+  if (model %in% c("RRIHM")) {
+    
+    # Use the same PRMS DAT file since the data and formatting is equivalent
+    model <- "PRMS"
+    
+  } else if (model %in% c("SRPHM")) {
+    
+    # Use the same SRP DAT file since the data and formatting is equivalent
+    model <- "SRP"
+    
+  }
+  
+  
+  # An important part of locating the DAT file is a regular expression
+  # The folder may contain multiple DAT files, and this pattern helps 
+  # select the most relevant and recent file
+  
+  # This regex depends on the value of 'model'
+  if (model %in% c("PRMS")) {
+    
+    datRegex <- "^DAT_PRMS_CY1990_to_WY[0-9]{4}\\.csv$"
+    
+  } else if (model %in% c("SRP")) {
+    
+    datRegex <- "^DAT_SRP_WY1948_to_WY[0-9]{4}\\.csv$"
+    
+  } else {
+    
+    paste0("No Regex Specified for \"", model, "\"\n\n",
+           "When locating the DAT file for a model, a regular expression is ",
+           "used to identify files relevant to \"", model, "\" (since other ",
+           "models' DAT files may be present in this folder too). However, ",
+           "no regular expression was specified for this model. Please ",
+           "investigate and revise the script") |>
+      stop_script()
+    
+  }
+  
+  
+  # Finally, use 'model' and 'datRegex' to extract a DAT filepath
+  # The directory containing DAT files is gathered from the workflow control file
+  # Then, the latest version of the DAT file is pulled with the help of 'datRegex'
+  return(paste0("MAIN_", model, "_DAT_FOLDER") |>
+           getFromControl_RR() |>
+           getLatestFile(filePattern = datRegex, 
+                         title = paste0(model, " Main DAT File")))
+  
+}
+
+
+
+get_model_domain_precip_filepath <- function (model, fileType, endDate = NA_Date_,
+                                              startDate = getModeledWY(endDate)[1]) {
+  
+  # The workflow uses PRISM precipitation averages that cover the entire 
+  # model domain for its forecasting procedure
+  
+  # Some models have the same domain, so to reduce duplication, 
+  # this function relates models to model domain PRISM files
+  
+  
+  # 'fileType' must be either "CURRENT" or "HISTORIC"
+  error_if(fileType %notin% c("CURRENT", "HISTORIC"),
+           paste0("Unknown Filetype\n\n",
+                  "This function requires as input the type of model domain ",
+                  "PRISM precipitation file. The expected values are ",
+                  c("CURRENT", "HISTORIC") |> vec2QuotedStr(), ", but ",
+                  "\"", fileType, "\" was received as input instead. Please ",
+                  "investigate and revise the script as needed."))
+  
+  
+  # If 'fileType' is "CURRENT", 'endDate' cannot be NA
+  # (This date is used as part of the filename)
+  error_if(fileType == "CURRENT" && anyNA(c(startDate, endDate)),
+           paste0("Missing Start and/or End Dates\n\n",
+                  "To find the recently downloaded model domain precipitation ",
+                  "data, the function requires the data scraping start and end ",
+                  "dates as input. However, at least one these values was input ",
+                  "as \"NA\". Please investigate."))
+  
+  
+  # Now that file path can be prepared
+  
+  
+  # First, some models will rely on other model files for their processes
+  # Update the value in 'model' to reflect that
+  if (model %in% c("RRIHM")) {
+    
+    # Avoid unnecessary duplication and just use the "PRMS" file
+    model <- "PRMS"
+    
+  } else if (model %in% c("SRPHM")) {
+    
+    # Use the "SRP" file
+    model <- "SRP"
+    
+  }
+  
+  
+  # Then, depending on whether 'fileType' is "CURRENT" or "HISTORIC", 
+  # prepare the path to the required file
+  if (fileType == "CURRENT") {
+    
+    # The current WY precipitation estimates are downloaded during each workflow run
+    # As a result, the file can be found in the "Intermediate" folder
+    return(paste0("W2_Russian_River/Intermediate/PRISM_", model, "_Domain_Data_",
+                  startDate, "_", endDate, ".csv"))
+    
+  } else if (fileType == "HISTORIC") {
+    
+    # The historic precipitation estimates for the model domain are stored in a
+    # folder that is referenced within the workflow control file
+    
+    # Extract that path and obtain the file with the most available data for
+    # this watershed domain
+    return(paste0("PRISM_", model, "_HISTORIC_PRECIP_FOLDER") |>
+             getFromControl_RR() |>
+             getLatestFile(paste0("^RR_Workflow_PRISM_", model, "_Avg_Historic_Precip_",
+                                  "CY1981_to_WY[0-9]{4}\\.csv$"),
+                           paste0(model, " Historic Precip File")))
+    
+  } else {
+    
+    "You forgot to update this! The script should never reach here... ^_^'" |>
+      stop_script()
+    
+  }
+  
+}
+
+
+
+make_abs_model_path <- function (subPath, modelPath, useQuotes = TRUE) {
+  
+  # Generate an absolute path for a location within a model path
+  
+  # 'subPath' is a file or folder path fragment that exists within 'modelPath'
+  
+  # This function will combine 'modelPath' and 'subPath' into one absolute path
+  
+  
+  # If 'useQuotes' is TRUE, the result will be encased in quotation marks too
+  
+  
+  # First paste 'modelPath' and 'subPath' together
+  # Use `normalizePath` to convert it into an absolute path
+  absPath <- paste0(modelPath, "/", subPath) |>
+    normalizePath(mustWork = TRUE)
+  
+  
+  # If 'useQuotes' is TRUE, add quotation marks around 'absPath'
+  if (useQuotes == TRUE) {
+    absPath <- shQuote(absPath)
+  }
+  
+  
+  # Return 'absPath'
+  return(absPath)
+  
+}
+
+
+
+validate_gag_or_go <- function (gagDF, gagPath, dirPath, model = "SRP") {
+  
+  # Check the .GAG / .GO output file of SRP or similar models
+  
+  # It should contain simulated hydrologic flows
+  
+  # This function will also use the metadata file to 
+  # create a "DATE" column in 'gagDF'
+  
+  
+  # Data Validation
+  validate_parameter(gagPath, type = "character")
+  validate_parameter(dirPath, type = "character")
+  validate_parameter(model, type = "character")
+  
+  
+  # Check if a .gag or .go file is being validated
+  # (This will affect the error messages)
+  if (grepl("\\.gag$", gagPath, ignore.case = TRUE)) {
+    
+    fileType <- "GAG"
+    
+  } else {
+    
+    fileType <- "GO"
+    
+  }
+  
+  
+  # First, confirm that 'gagDF' contains "Time" and "Flow" columns
+  # They should both be numeric 
+  validate_parameter(gagDF, class = "data.frame",
+                     col.names = c("Time", "Flow"), col.types = "numeric")
+  
+  
+  requiredCols <- c("Time", "Flow")
+  
+  
+  # Check for the exact column names too
+  if (!all(requiredCols %in% names(gagDF))) {
+    
+    missingColumns <- which(!(requiredCols %in% names(gagDF)))
+    
+    paste0("Missing Columns in ", model, " ", fileType, " File\n\n",
+           "The ", model, " output file (\"", gagPath, "\") should have several ",
+           "specific columns (", vec2QuotedStr(requiredCols), "). However, ",
+           "this is not the case (missing ", 
+           vec2QuotedStr(requiredCols[missingColumns]), 
+           "). Please investigate the file and `read_gag`.") |>
+      stop_script()
+    
+  }
+  
+  
+  # Next, confirm that 'gagDF' contains data from the start of the model run to 
+  # the end of the modeled water year
+  
+  # "metadata.csv" contains this information
+  reqCols <- c("MODEL_START" = paste0(model, "_MODEL_START_DATE"),
+               "MODEL_END" = paste0(model, "_MODEL_END_DATE"))
+  
+  # Read in the required columns (while making sure that the fields are dates)
+  metaDF <- dirPath |>
+    get_column_from_metadata(reqCols) |>
+    mutate(MODEL_START = as.Date(MODEL_START, format = "%m/%d/%Y"),
+           MODEL_END = as.Date(MODEL_END, format = "%m/%d/%Y"))
+  
+  # Note: By giving names to the elements in 'reqCols', 
+  #       `get_column_from_metadata` automatically renamed those fields
+  #       to "MODEL_START" and "MODEL_END" before returning them
+  
+  
+  # Confirm that every date between "MODEL_START" and "MODEL_END" 
+  # is present in 'gagDF'
+  dateSeq <- seq(from = metaDF$MODEL_START[1],
+                 to = metaDF$MODEL_END[1],
+                 by = "days")
+  
+  
+  # The main challenge with 'gagDF' is that it does not have a date column
+  # "Time" is just a count from the start date
+  
+  # Verify then that the length of 'dateSeq' equals the number of
+  # rows in 'gagDF'
+  if (length(dateSeq) != nrow(gagDF)) {
+    
+    paste0(model, " ", fileType, " File - Missing Data Issue\n\n",
+           "The ", model, " ", fileType, " files should contain daily flow values ",
+           "(in cfs). However, this file contains ", nrow(gagDF), " records when ",
+           length(dateSeq), " are expected. Please investigate the file (",
+           vec2QuotedStr(gagPath), ").") |>
+      stop_script()
+    
+  }
+  
+  
+  # If there are no missing dates, add 'dateSeq' to 'gagDF'
+  # (This will be easier to work with than "Time")
+  gagDF <- gagDF |>
+    arrange(Time) |>
+    mutate(DATE = dateSeq)
+  
+  
+  # As a final check, ensure no values are "NA" in 'gagDF'
+  if (anyNA(gagDF)) {
+    
+    paste0(model, " ", fileType, " File - Missing Data Issue\n\n",
+           "The ", model, " ", fileType, " files should contain daily flow values ",
+           "(in cfs). However, this file contains missing elements where values are ",
+           "expected. Please investigate the file (",
+           vec2QuotedStr(gagPath), ") and `read_gag`.") |>
+      stop_script()
+    
+  }
+  
+  
+  # Return 'gagDF' after that
+  return(gagDF)
+  
+}
+

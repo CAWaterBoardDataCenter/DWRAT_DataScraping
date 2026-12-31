@@ -568,22 +568,22 @@ splitWaterRight <- function (podTable, appNum, subsetConn, colName,
   # Read in the flow spreadsheet
   if (!is.na(ws$EXCLUDED_REPORTING_YEARS)) {
     
-    flowDF <- read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_",
-                               yearRange[1], "_", yearRange[2],
-                               "_Monthly_Diversions",
-                               "_Excluded_",
-                               ws$EXCLUDED_REPORTING_YEARS %>%
-                                 str_split(";") %>% unlist() %>%
-                                 trimws() %>% 
-                                 as.numeric() %>% sort() %>% unique() %>%
-                                 paste0(collapse = "_"),
-                               ".xlsx"))
+    flowDF <- readxl::read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_",
+                                       yearRange[1], "_", yearRange[2],
+                                       "_Monthly_Diversions",
+                                       "_Excluded_",
+                                       ws$EXCLUDED_REPORTING_YEARS %>%
+                                         str_split(";") %>% unlist() %>%
+                                         trimws() %>% 
+                                         as.numeric() %>% sort() %>% unique() %>%
+                                         paste0(collapse = "_"),
+                                       ".xlsx"))
     
   } else {
     
-    flowDF <- read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_",
-                               yearRange[1], "_", yearRange[2],
-                               "_Monthly_Diversions.xlsx"))
+    flowDF <- readxl::read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_",
+                                       yearRange[1], "_", yearRange[2],
+                                       "_Monthly_Diversions.xlsx"))
     
   }
   

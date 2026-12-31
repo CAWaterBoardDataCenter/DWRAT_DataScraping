@@ -17,11 +17,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -35,7 +30,8 @@ mainProcedure <- function () {
                   "read_all_lspc_project_control")
   
   
-  c("requestRAWS", "adjustScrapingBounds", "getDatasetBounds", "splitRequest") |>
+  c("requestRAWS", "adjustScrapingBounds", "getDatasetBounds", "splitRequest",
+    "extract_station_bounds_from_daily_summary", "extract_station_bounds_from_homepage") |>
     map(~ functionStealer("W2_Russian_River/Scripts/RRW_003_RAWS_HTTP_Scraper.R", .))
   
   
@@ -53,7 +49,7 @@ mainProcedure <- function () {
   # After that, import a lookup table that relates MesoWest Station IDs to RAWS IDs
   # (the watershed project control files use the former to identify RAWS stations)
   rawsLookup <- "W3_LSPC_Watershed/src/etl/fetch/gage/station_id_to_raws_id_mapping.csv" |>
-    getFile()
+    get_file()
   
   # To Do: Validate Mapping File
   
@@ -84,10 +80,10 @@ mainProcedure <- function () {
   rawFolder <- wsDir |>
     map_chr(~ paste0("W3_LSPC_Watershed/",
                      filter(., scope == "shared" & level == "root") |>
-                       select(path) |> unlist(use.names = FALSE),
+                       pull(path),
                      "/",
                      filter(., scope == "project" & level == "raw" & source == "raws") |>
-                       select(path) |> unlist(use.names = FALSE))) |>
+                       pull(path))) |>
     unique()
   
   stopifnot(length(rawFolder) == 1)

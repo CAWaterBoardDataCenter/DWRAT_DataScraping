@@ -21,7 +21,7 @@ base::remove(list = ls())
 
 
 # Check the working directory
-if (!grepl("[/\\\\]DWRAT_DataScraping$", getwd())) {
+if ("DWRAT_DataScraping.Rproj" %notin% list.files()) {
   stop("Please use \"DWRAT_DataScraping.Rproj\"")
 }
 
@@ -89,3 +89,15 @@ source("W3_LSPC_Watershed/scripts/LSPC_024_Run_DWRAT.R")
 
 # Archive DWRAT files
 source("W3_LSPC_Watershed/scripts/LSPC_025_DWRAT_Cleanup.R")
+
+
+#### Extra Scripts ####
+
+# Generate batch files for ease of future use
+generate_workflow_bat("W3_LSPC_Watershed/scripts/MSTR_v1_LSPC_AUTO.R",
+                      "LSPC_Part_1",
+                      "W3_LSPC_Watershed/scripts/HLP_005_Archive_Log_Files.R")
+
+generate_workflow_bat("W3_LSPC_Watershed/scripts/MSTR_v1_LSPC_Part_2.R",
+                      "LSPC_Part_2",
+                      "W3_LSPC_Watershed/scripts/HLP_005_Archive_Log_Files.R")

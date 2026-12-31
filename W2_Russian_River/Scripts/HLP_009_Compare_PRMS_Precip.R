@@ -16,7 +16,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -87,12 +86,12 @@ mainProcedure <- function () {
   # Also, their units should be inches, not millimeters
   # (1 in = 25.4 mm)
   pastPrecip <- pastPrecip |>
-    mutate(PRECIP = `ppt (mm)` / 25.4) |>
+    mutate(PRECIP = convert_mm_to_in(`ppt (mm)`)) |>
     rename(DATE = Date)
   
   
   datDF <- datDF |>
-    mutate(PRECIP = PRECIP / 25.4) |>
+    mutate(PRECIP = convert_mm_to_in(PRECIP)) |>
     rename(DATE = Date)
   
   
@@ -356,11 +355,10 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, precipType) {
   # With data in inches per day, summing the data by month will 
   # result in units of inches per month
   monthlyDF <- dailyDF |>
-    mutate(YEAR_MONTH = paste0(year(DATE), "-", month(DATE))) |>
+    mutate(YEAR_MONTH = make_year_month_col(date = DATE, as.date = TRUE)) |>
     group_by(YEAR_MONTH) |>
     summarize(PRMS_PRECIP = sum(PRMS_PRECIP),
-              PRECIP = sum(PRECIP)) |>
-    mutate(YEAR_MONTH = as_date(YEAR_MONTH, format = "%Y-%m"))
+              PRECIP = sum(PRECIP))
   
   
   # After that, move on to the charts and statistics 
@@ -370,13 +368,13 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, precipType) {
   dailyDF |>
     generateComparisonPlot(paste0(newDir, "/Daily_Comparison_", precipType, "_",
                                   timescale, ".png"),
-                           precipType, isDaily = TRUE)
+                           precipType, is.daily = TRUE)
   
   
   monthlyDF |>
     generateComparisonPlot(paste0(newDir, "/Monthly_Comparison_", precipType, "_",
                                   timescale, ".png"),
-                           precipType, isDaily = FALSE)
+                           precipType, is.daily = FALSE)
   
   
   # After that, create a tibble that contains different statistical metrics
@@ -391,7 +389,7 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, precipType) {
 
 
 generateComparisonPlot <- function (precipDF, writePath, precipType, 
-                                    isDaily = TRUE, volUnit = "in") {
+                                    is.daily = TRUE, volUnit = "in") {
   
   # Generate a plot for 'precipDF' 
   # It can contain either daily or monthly precipitation data
@@ -399,14 +397,14 @@ generateComparisonPlot <- function (precipDF, writePath, precipType,
   
   # If daily precipitation will be plotted, the x-axis will be the "DATE" column
   # Otherwise, for monthly streamflow, it is the "YEAR_MONTH" column
-  xCol <- if_else(isDaily, "DATE", "YEAR_MONTH")
+  xCol <- if_else(is.daily, "DATE", "YEAR_MONTH")
   
   
   # Make sure this column exists in 'precipDF' too
   if (!(xCol %in% names(precipDF))) {
     
     paste0("Precipitation Dataset Missing Expected Column\n\n",
-           "Because ", if_else(isDaily, "daily", "monthly"), " precipitation ",
+           "Because ", if_else(is.daily, "daily", "monthly"), " precipitation ",
            "will be plotted, this function expected the input data frame ",
            "to contain the column \"", xCol, "\". However, it was not found. ",
            "Please investigate.") |>
@@ -420,7 +418,7 @@ generateComparisonPlot <- function (precipDF, writePath, precipType,
   if (is.null(class(precipDF[[xCol]])) || class(precipDF[[xCol]]) != "Date") {
     
     paste0("Precipitation Dataset Column Type Issue\n\n",
-           "To plot ", if_else(isDaily, "daily", "monthly"), " precipitation, ",
+           "To plot ", if_else(is.daily, "daily", "monthly"), " precipitation, ",
            "this function uses the column \"", xCol, "\". However, it is not ",
            "a \"Date\" type variable. Please investigate.") |>
       errWrap() |>
@@ -435,9 +433,9 @@ generateComparisonPlot <- function (precipDF, writePath, precipType,
   
   
   # Prepare the label for the y-axis too
-  yLabel <- paste0(if_else(isDaily, "Daily ", "Monthly "),
+  yLabel <- paste0(if_else(is.daily, "Daily ", "Monthly "),
                    "Precipitation (", volUnit, "/",
-                   if_else(isDaily, "Day", "Month"), ")")
+                   if_else(is.daily, "Day", "Month"), ")")
   
   
   # Prepare the chart next
@@ -538,19 +536,19 @@ calculateStats <- function (timescale, dailyDF, monthlyDF) {
   statDF <- statDF |>
     mutate(DAILY_RESULT = 
              case_when(
-               grepl("^Nash", METRIC) ~ calcNSE(dailyDF$PRECIP, dailyDF$PRMS_PRECIP),
-               grepl("Bias$", METRIC) ~ calcPBias(dailyDF$PRECIP, dailyDF$PRMS_PRECIP),
-               grepl("^Root", METRIC) ~ calcRSR(dailyDF$PRECIP, dailyDF$PRMS_PRECIP),
-               grepl("^Modif", METRIC) ~ calcMKGE(dailyDF$PRECIP, dailyDF$PRMS_PRECIP),
-               grepl("^R Sq", METRIC) ~ calcRSqrd(dailyDF$PRECIP, dailyDF$PRMS_PRECIP)
+               grepl("^Nash", METRIC) ~ calc_nse(dailyDF$PRECIP, dailyDF$PRMS_PRECIP),
+               grepl("Bias$", METRIC) ~ calc_pbias(dailyDF$PRECIP, dailyDF$PRMS_PRECIP),
+               grepl("^Root", METRIC) ~ calc_rsr(dailyDF$PRECIP, dailyDF$PRMS_PRECIP),
+               grepl("^Modif", METRIC) ~ calc_mkge(dailyDF$PRECIP, dailyDF$PRMS_PRECIP),
+               grepl("^R Sq", METRIC) ~ calc_r_sqrd(dailyDF$PRECIP, dailyDF$PRMS_PRECIP)
              )) |>
     mutate(MONTHLY_RESULT = 
              case_when(
-               grepl("^Nash", METRIC) ~ calcNSE(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP),
-               grepl("Bias$", METRIC) ~ calcPBias(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP),
-               grepl("^Root", METRIC) ~ calcRSR(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP),
-               grepl("^Modif", METRIC) ~ calcMKGE(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP),
-               grepl("^R Sq", METRIC) ~ calcRSqrd(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP)
+               grepl("^Nash", METRIC) ~ calc_nse(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP),
+               grepl("Bias$", METRIC) ~ calc_pbias(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP),
+               grepl("^Root", METRIC) ~ calc_rsr(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP),
+               grepl("^Modif", METRIC) ~ calc_mkge(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP),
+               grepl("^R Sq", METRIC) ~ calc_r_sqrd(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP)
              ))
   
   
@@ -558,12 +556,12 @@ calculateStats <- function (timescale, dailyDF, monthlyDF) {
   # overprediction or underprediction (this interpretation varies depending 
   # on the exact formula used)
   statDF$DAILY_NOTES[statDF$METRIC == "P-Bias"] <- 
-    calcPBias(dailyDF$PRECIP, dailyDF$PRMS_PRECIP) |> 
+    calc_pbias(dailyDF$PRECIP, dailyDF$PRMS_PRECIP) |> 
     attributes() |> pluck(1)
   
   
   statDF$MONTHLY_NOTES[statDF$METRIC == "P-Bias"] <- 
-    calcPBias(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP) |> 
+    calc_pbias(monthlyDF$PRECIP, monthlyDF$PRMS_PRECIP) |> 
     attributes() |> pluck(1)
   
   

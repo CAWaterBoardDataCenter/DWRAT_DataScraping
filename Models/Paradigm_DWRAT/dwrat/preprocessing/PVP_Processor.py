@@ -3,21 +3,17 @@ import requests
 import pandas as pd
 from datetime import date, timedelta
 from io import StringIO
+from urllib.parse import quote
 
 def downloadUSGSFlow(site, start_date, end_date):
     print("NEW downloadUSGSFlow is running")
 
-    url = "https://waterservices.usgs.gov/nwis/dv/"
-    params = {
-        "format": "rdb",
-        "sites": str(site),
-        "parameterCd": "00060",
-        "startDT": start_date,
-        "endDT": end_date,
-        "siteStatus": "all",
-    }
+    url = ('https://api.waterdata.usgs.gov/ogcapi/v1/collections/daily/items?' + 
+           'f=csv&lang=en-US&limit=50000&skipGeometry=false&offset=0&datetime=' + 
+           start_date + 'T00:00:00Z' + quote('/', safe = "") + 
+           end_date + 'T12:31:12Z&monitoring_location_id=USGS-' + str(site) + '&parameter_code=00060&statistic_id=00003')
 
-    r = requests.get(url, params=params, timeout=60)
+    r = requests.get(url, timeout=60)
     r.raise_for_status()
 
     # Debug: confirm we're not getting HTML
@@ -29,7 +25,7 @@ def downloadUSGSFlow(site, start_date, end_date):
         print("First 300 chars:\n", r.text[:300])
         raise ValueError("USGS response was HTML, not RDB/TSV.")
 
-    df = pd.read_csv(StringIO(r.text), sep="\t", comment="#", dtype=str)
+    df = pd.read_csv(StringIO(r.text), sep=",", comment="#", dtype=str)
 
 
     # Save the raw gage data to a file
@@ -42,15 +38,15 @@ def downloadUSGSFlow(site, start_date, end_date):
     if "agency_cd" in df.columns:
         df = df[df["agency_cd"] == "USGS"].copy()
 
-    if "datetime" not in df.columns:
-        raise ValueError(f"'datetime' column not found. Columns: {list(df.columns)}")
+    if "time" not in df.columns:
+        raise ValueError(f"'time' column not found. Columns: {list(df.columns)}")
 
-    discharge_cols = [c for c in df.columns if "00060" in c and not c.endswith("_cd")]
-    if not discharge_cols:
-        raise ValueError(f"No discharge value column found. Columns: {list(df.columns)}")
-    flow_col = discharge_cols[0]
+    #discharge_cols = [c for c in df.columns if "00060" in c and not c.endswith("_cd")]
+    #if not discharge_cols:
+    #    raise ValueError(f"No discharge value column found. Columns: {list(df.columns)}")
+    #flow_col = 'value' #discharge_cols[0]
 
-    out = df[["datetime", flow_col]].rename(columns={"datetime": "Date", flow_col: "cfs"}).copy()
+    out = df[["time", 'value']].rename(columns={"time": "Date", "value": "cfs"}).copy()
     out["Date"] = pd.to_datetime(out["Date"], errors="coerce")
     out["cfs"] = pd.to_numeric(out["cfs"], errors="coerce")
     out = out.dropna(subset=["Date"]).sort_values("Date").reset_index(drop=True)
@@ -214,7 +210,7 @@ def preprocessPVPFlows(
         obs_end_date = (current_date-timedelta(days=1)).strftime('%Y-%m-%d')
     else:
         obs_end_date = last_flow_date.strftime('%Y-%m-%d')
-    start_date = dates[0]+'-1'
+    start_date = dates[0]+'-01'
     ### pandas .replace() warning silencing
     pd.set_option("future.no_silent_downcasting", True)
     ### Lake Mendocino Balance Eq. Inflow Import ###
@@ -256,6 +252,54 @@ def createConfigFiles(
     urr_configfile_df.to_csv(urr_config_file,index=False)
     lrr_configfile_df.to_csv(lrr_config_file,index=False)
 
+
+
+def reformat_PVP(pvp: pd.Series, basinInfo: pd.DataFrame, basinLoc: str = 'R_02_M') -> pd.DataFrame:
+    """
+    Convert 'pvp' into a data frame with rows for every 
+    
+
+    At the start of this function, 'pvp' is a Pandas Series that has one value per year-month pair
+
+    
+    In this function, it will be restructured into a data frame where each date has its own column
+    
+    Each row will correspond to a different sub-basin in the watershed 
+    (though the PVP values will be assigned to the basin identified in 'basinLoc')
+
+    """
+
+    # Start by converting 'pvp' from a series into a data frame
+    # Then, transpose it
+    # This will result in a [1 x N] data frame, with each column corresponding to a year-month pair in 'pvp'
+    pvpDF = pd.DataFrame(pvp).T
+
+    # Add a "BASIN" column to 'pvpDF' and set its value to 'basinLoc'
+    # This column will become the index of 'pvpDF'
+    pvpDF['BASIN'] = basinLoc
+
+    pvpDF = pvpDF.set_index('BASIN')
+
+
+    # After that, take the index of 'basinInfo' and convert it into a standalone data frame
+    basinDF = basinInfo.index.to_frame()
+
+
+    # Join 'pvpDF' and 'basinDF' together into a single data frame
+    # (This is an outer join across columns that occurs based on the shared 'BASIN' index values)
+    joinedDF = pd.concat([basinDF, pvpDF], join = "outer", axis = 1, verify_integrity = True)
+
+
+    # Drop the "BASIN" column next (this information is already present in the index)
+    joinedDF = joinedDF.drop(columns = "BASIN")
+
+
+    # Finally, replace all "NA" values in 'joinedDF' with zeros
+    joinedDF = joinedDF.fillna(0)
+
+
+    # Return this joined data frame as the new value for 'pvp' 
+    return joinedDF
 
 
 # boolVal = False

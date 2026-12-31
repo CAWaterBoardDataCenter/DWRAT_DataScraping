@@ -9,7 +9,7 @@ base::remove(list = ls())
 
 
 # Check the working directory
-if (!grepl("[/\\\\]DWRAT_DataScraping$", getwd())) {
+if ("DWRAT_DataScraping.Rproj" %notin% list.files()) {
   stop("Please use \"DWRAT_DataScraping.Rproj\"")
 }
 
@@ -162,17 +162,6 @@ source("W2_Russian_River/Scripts/RRW_021_DWRAT_Cleanup.R")
 #### Extra Scripts ####
 
 # Generate a batch file for ease of future use
-source("W2_Russian_River/Scripts/HLP_006_Generate_RR_Workflow_Bat.R")
-
-
-# Data analysis steps
-
-
-
-#### Maintenance Scripts ####
-
-# Generating new long-running DAT file
-
-# Generating new historic precipitation averages 
-# for the PRMS and SRP model domains
-
+generate_workflow_bat("W2_Russian_River/Scripts/MSTR_v1_RRW_AUTO.R",
+                      "RR_v1",
+                      "W2_Russian_River/Scripts/HLP_007_Archive_Log_File.R")

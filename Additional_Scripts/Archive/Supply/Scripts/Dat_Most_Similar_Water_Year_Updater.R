@@ -124,9 +124,8 @@ requestFilePath <- function (analysisYear) {
   # To try and save time, make the default directory that opens up be 
   # the "Hydrology" folder on SharePoint (more specifically the February run folder)
   preferredDirectory <- paste0("C:/Users/", 
-                               system("whoami", intern = TRUE) %>% str_remove("^epa\\\\"),
-                               "/Water Boards/Supply and Demand Assessment - Documents/DWRAT/",
-                               "SDU_Runs/Hydrology/")
+                               system("whoami", intern = TRUE),
+                               "/Hydrology/")
   
   
   

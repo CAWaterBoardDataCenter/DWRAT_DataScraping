@@ -551,16 +551,18 @@ generateMap <- function (catchDF, fieldName, wsBound, ws) {
   # Initialize the basemaps first (and add a scalebar)
   leafMap <- leaflet(options = leafletOptions(zoomControl = TRUE)) |>
     addTiles() |>
-    addProviderTiles(provider = providers$Esri.WorldGrayCanvas, 
-                     group = "Esri.WorldGrayCanvas") |>
-    addProviderTiles(provider = providers$CartoDB.DarkMatter, 
-                     group = "CartoDB.DarkMatter") |>
+    addProviderTiles(provider = providers$Stadia.AlidadeSmooth, 
+                     group = "Stadia.AlidadeSmooth") |>
+    addProviderTiles(provider = providers$Stadia.AlidadeSmoothDark, 
+                     group = "Stadia.AlidadeSmoothDark") |>
     addProviderTiles(provider = providers$OpenStreetMap, 
                      group = "OpenStreetMap") |>
     addProviderTiles(provider = providers$Esri.WorldImagery, 
                      group = "Esri.WorldImagery") |>
     addProviderTiles(provider = providers$OpenTopoMap, 
                      group = "OpenTopoMap") |>
+    addProviderTiles(provider = providers$Esri.WorldGrayCanvas, 
+                     group = "Esri.WorldGrayCanvas") |>
     addScaleBar(position = "bottomleft")
   
   

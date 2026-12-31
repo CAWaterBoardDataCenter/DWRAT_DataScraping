@@ -21,7 +21,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -57,13 +56,12 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   
   
   # Read in the CSV file
-  subDF <- getFile(subPath, trim_ws = TRUE)
+  subDF <- get_file(subPath, trim_ws = TRUE)
   
   
   # Validate the contents of 'subDF'
   # To do this, borrow the "validateSubCSV" function from the Raw Flows script
-  c("validateSubCSV", "getColsFromMetadata") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", .))
+  functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", "validateSubCSV")
   
   
   subDF <- subDF |>
@@ -135,6 +133,25 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   usgsDF <- requestUSGS(stationID = gageID, 
                         startDate = min(subDF$DATE), endDate = max(subDF$DATE),
                         apiKey = apiKey)
+  
+  
+  # If 'usgsDF' is an empty tibble, that means that no streamflow data is available
+  if (nrow(usgsDF) == 0) {
+    
+    # Notify the user
+    cat("\n\n")
+    paste0("No streamflow data is available at Station ", gageID, " between ",
+           min(subDF$DATE), " and ", max(subDF$DATE)) |>
+      col_red() |>
+      cat()
+    cat("\n\n")
+    cat("Terminating the script run!")
+    cat("\n\n")
+    
+    # Return nothing
+    return(invisible(NULL))
+    
+  }
   
   
   # Validate and process the returned dataset

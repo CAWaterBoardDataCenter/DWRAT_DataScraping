@@ -9,6 +9,10 @@
 # the average precipitation among gages in the SRP DAT file
 
 
+# To Do: Most of the main code procedure can be modularized 
+#        and reused for PRMS, SRP, RRIHM, and SRPHM
+
+
 #### Setup ####
 
 # Clear the environment
@@ -20,7 +24,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -57,15 +60,10 @@ mainProcedure <- function (gageID = "11466800") {
   
   
   # Validate the contents of 'gagDF'
-  # To do this, borrow the "validateGag" function from the Raw Flows script
-  c("validateGag", "getColsFromMetadata") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", .))
-  
-  
   gagDF <- gagDF |>
-    validateGag(gagPath, dirPath)
+    validate_gag_or_go(gagPath, dirPath, "SRP")
   
-  # NOTE: `validateGag` will also add a "DATE" column to the file
+  # NOTE: `validate_gag_or_go` will also add a "DATE" column to the file
   
   
   # Gather precipitation data next
@@ -111,6 +109,25 @@ mainProcedure <- function (gageID = "11466800") {
   usgsDF <- requestUSGS(stationID = gageID, 
                         startDate = min(gagDF$DATE), endDate = max(gagDF$DATE),
                         apiKey = apiKey)
+  
+  
+  # If 'usgsDF' is an empty tibble, that means that no streamflow data is available
+  if (nrow(usgsDF) == 0) {
+    
+    # Notify the user
+    cat("\n\n")
+    paste0("No streamflow data is available at Station ", gageID, " between ",
+           min(gagDF$DATE), " and ", max(gagDF$DATE)) |>
+      col_red() |>
+      cat()
+    cat("\n\n")
+    cat("Terminating the script run!")
+    cat("\n\n")
+    
+    # Return nothing
+    return(invisible(NULL))
+    
+  }
   
   
   # Validate and process the returned dataset
@@ -183,7 +200,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
     
     # Read in that file 
     compiledDF <- compiledPath |>
-      getFile()
+      get_file()
     
     
     # Validate 'compiledDF'
@@ -199,21 +216,19 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   
   # Otherwise, get both the historic precipitation data and the current WY
   # precipitation files
-  historicPath <- getFromControl_RR(paste0("PRISM_", model, 
-                                           "_HISTORIC_PRECIP_FOLDER")) |>
-    getLatestFile(paste0("^RR_Workflow_PRISM_", model, "_Avg_Historic_Precip_",
-                         "CY1981_to_WY[0-9]{4}\\.csv$"),
-                  paste0(model, " Historic Precip File"))
+  historicPath <- model |>
+    get_model_domain_precip_filepath("HISTORIC")
   
   
-  currentPath <- paste0(dirPath, "/", model, "/Input/PRISM_", model, 
-                        "_Domain_Data_", 
-                        getModeledWY(endDate)[1], "_", endDate, ".csv")
+  currentPath <- paste0(dirPath, "/", model, "/Input/",
+                        model |>
+                          get_model_domain_precip_filepath("CURRENT", endDate) |>
+                          extract_filename())
   
   
   # Read in both files
   historicDF <- historicPath |>
-    getFile()
+    get_file()
   
   
   # 'currentPath' may not exist if the procedure did not use the "Similar WY"
@@ -291,7 +306,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
                   "runModifiedPRISM")
   
   
-  runModifiedPRISM(paste0("PRISM_", model, "_GRID_CELLS_CSV"), 
+  runModifiedPRISM(get_model_prism_grid_cells(model), 
                    startDate = min(missingDF$Date), 
                    endDate = max(missingDF$Date), 
                    outFile = extraPath,
@@ -321,7 +336,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   # Archive 'extraDF' and 'compiledDF' in the hydrology folder
   copyFile(extraPath,
            paste0(dirPath, "/", model, "/Input/",
-                  extraPath |> str_remove("^.+[/\\\\]")), 
+                  extraPath |> extract_filename()), 
            quietly = TRUE)
   
   
@@ -455,7 +470,7 @@ checkForValidKey <- function () {
   # Otherwise, try to read in the file
   apiKey <- apiPath |>
     sharepointPathCheck(isFolder = FALSE) |>
-    getFile()
+    get_file()
   
   
   # Borrow the API key validation function from the CIMIS script
@@ -504,7 +519,7 @@ requestUSGS <- function (stationID, startDate, endDate,
   # Prepare the request URL first
   # (The "api_key" parameter will only be included if the user provided 
   #  a valid API key)
-  requestURL <- paste0("https://api.waterdata.usgs.gov/ogcapi/v0/",
+  requestURL <- paste0("https://api.waterdata.usgs.gov/ogcapi/v1/",
                        "collections/daily/items?",
                        "f=csv&lang=en-US",
                        if_else(is.na(apiKey), "", paste0("&api_key=", apiKey)),
@@ -513,7 +528,7 @@ requestUSGS <- function (stationID, startDate, endDate,
                        "&offset=", offset,  
                        "&datetime=", format(startDate, "%Y-%m-%d"), "T00:00:00Z",
                        URLencode("/", reserved = TRUE), 
-                       format(endDate, "%Y-%m-%d"), "T12%3A31%3A12Z",
+                       format(endDate, "%Y-%m-%d"), "T12:31:12Z",
                        "&monitoring_location_id=USGS-", stationID,
                        "&parameter_code=00060&statistic_id=00003")
   
@@ -558,6 +573,17 @@ requestUSGS <- function (stationID, startDate, endDate,
   usgsDF <- content(req)
   
   
+  # If 'usgsDF' is NULL despite 'req' having a status code of 200, 
+  # that generally means that no data is available for the requested time period
+  if (is.null(usgsDF)) {
+    
+    # Return an empty tibble in that case
+    return(tibble())
+    
+  }
+  
+  
+  
   # If 'usgsDF' contains as many rows as specified in 'limit',
   # it may have hit the limit for the maximum number of returned rows
   if (nrow(usgsDF) == limit) {
@@ -596,46 +622,10 @@ validateUSGS <- function (usgsDF) {
                          TYPE = c("Date", "numeric", "character"))
   
   
-  # Check for the exact column names too
-  if (!all(requiredCols$NAME %in% names(usgsDF))) {
-    
-    missingColumns <- which(!(requiredCols$NAME %in% names(usgsDF)))
-    
-    paste0("Missing Column",
-           if_else(length(missingColumns) > 1, "s", ""),
-           " in USGS Gage Data\n\n",
-           "The dataset containing streamflow data from a USGS gage should ",
-           "have several specific columns (", vec2QuotedStr(requiredCols$NAME), 
-           "). However, this is not the case (missing ", 
-           vec2QuotedStr(requiredCols$NAME[missingColumns]), 
-           "). Please investigate.") |>
-      errWrap() |>
-      stop()
-    
-  }
-  
-  
-  # Confirm the column types next
-  
-  
-  # Iterate through 'requiredCols'
-  for (i in 1:nrow(requiredCols)) {
-    
-    # Check if each variable has the proper assigned class
-    if (is.null(class(usgsDF[[requiredCols$NAME[i]]])) || 
-        class(usgsDF[[requiredCols$NAME[i]]]) != requiredCols$TYPE[i]) {
-      
-      paste0("\"", requiredCols$NAME[i], "\" Variable Type Issue\n\n",
-             "The \"", requiredCols$NAME[i], "\" variable in the USGS gage ",
-             "dataset could not be parsed as a \"", requiredCols$TYPE[i],
-             "\" type variable. This suggests that there is a problem with ",
-             "the data. Please investigate.") |>
-        errWrap() |>
-        stop()
-      
-    }
-    
-  }
+  # Make sure the column type requirements are met too
+  validate_parameter(usgsDF, class = "data.frame", 
+                     col.names = requiredCols$NAME, col.types = requiredCols$TYPE,
+                     datetime.is.date = FALSE)
   
   
   # Make sure the "unit_of_measure" column only contains "ft^3/s"
@@ -688,7 +678,7 @@ validateUSGS <- function (usgsDF) {
   dateDF <- tibble(DATE = seq(from = min(usgsDF$time),
                               to = max(usgsDF$time),
                               by = "days")) |>
-    mutate(YEAR_MONTH = paste0(year(DATE), "-", month(DATE)))
+    mutate(YEAR_MONTH = make_year_month_col(date = DATE, as.date = TRUE))
   
   
   # Filter 'dateDF' to dates that are missing from "time" in 'usgsDF'
@@ -700,8 +690,8 @@ validateUSGS <- function (usgsDF) {
   # its month has a complete set of data
   # (Months that are *incomplete* will appear in 'missingDF')
   usgsDF <- usgsDF |>
-    mutate(YEAR_MONTH = paste0(year(time), "-", month(time))) |>
-    mutate(IS_COMPLETE_MONTH = !(YEAR_MONTH %in% missingDF$YEAR_MONTH))
+    mutate(YEAR_MONTH = make_year_month_col(date = time, as.date = TRUE)) |>
+    mutate(IS_COMPLETE_MONTH = YEAR_MONTH %notin% missingDF$YEAR_MONTH)
   
   
   # Return 'usgsDF' if there are no issues
@@ -789,8 +779,8 @@ compareGageAndModel <- function (usgsDF, gagDF, dirPath, gageID, gagPath,
   # After that, convert both "GAGE" and "MODEL" flows into acre-feet per day (AFD)
   # cfd * 1/43559.9 AF/ft^3 = AF/d
   dailyDF <- dailyDF |>
-    mutate(GAGE = GAGE / 43559.9,
-           MODEL = MODEL / 43559.9)
+    mutate(GAGE = convert_cfs_to_af(GAGE),
+           MODEL = convert_cfs_to_af(MODEL))
   
   
   # Prepare to generate plots and tables
@@ -856,7 +846,7 @@ compareGageAndModel <- function (usgsDF, gagDF, dirPath, gageID, gagPath,
   
   gagDF |>
     writeOutput(paste0(newDir, "/", 
-                       gagPath |> str_remove("^.+[/\\\\]") |> 
+                       gagPath |> extract_filename() |> 
                          str_replace("\\.gag$", "_Processed.csv")),
                 quietly = TRUE)
   
@@ -1007,8 +997,7 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, prismDF, datDF,
     filter(IS_COMPLETE_MONTH) |>
     group_by(YEAR_MONTH) |>
     summarize(GAGE = sum(GAGE),
-              MODEL = sum(MODEL)) |>
-    mutate(YEAR_MONTH = as_date(YEAR_MONTH, format = "%Y-%m"))
+              MODEL = sum(MODEL))
   
   
   # After that, move on to the charts and statistics 
@@ -1023,14 +1012,14 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, prismDF, datDF,
                                   timescale, ".png"),
                            yCol = c("GAGE", "MODEL"),
                            yColLegendName = c("Gage", "Model"),
-                           isDaily = TRUE)
+                           is.daily = TRUE)
   
   monthlyDF |>
     generateStreamflowPlot(paste0(newDir, "/Monthly_Comparison_", 
                                   timescale, ".png"),
                            yCol = c("GAGE", "MODEL"),
                            yColLegendName = c("Gage", "Model"),
-                           isDaily = FALSE)
+                           is.daily = FALSE)
   
   
   # Then, use PRISM grid cell precipitation data
@@ -1039,7 +1028,7 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, prismDF, datDF,
                                   timescale, "_PRISM_Precip.png"),
                            yCol = c("GAGE", "MODEL"),
                            yColLegendName = c("Gage", "Model"),
-                           prismDF, isDaily = TRUE, precipType = "PRISM Avg")
+                           prismDF, is.daily = TRUE, precipType = "PRISM Avg")
   
   
   monthlyDF |>
@@ -1047,7 +1036,7 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, prismDF, datDF,
                                   timescale, "_PRISM_Precip.png"),
                            yCol = c("GAGE", "MODEL"),
                            yColLegendName = c("Gage", "Model"),
-                           prismDF, isDaily = FALSE, precipType = "PRISM Avg")
+                           prismDF, is.daily = FALSE, precipType = "PRISM Avg")
   
   
   # Try, precipitation data from the model's input DAT file next
@@ -1056,7 +1045,7 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, prismDF, datDF,
                                   timescale, "_DAT_Precip.png"),
                            yCol = c("GAGE", "MODEL"),
                            yColLegendName = c("Gage", "Model"),
-                           datDF, isDaily = TRUE, precipType = "DAT Avg")
+                           datDF, is.daily = TRUE, precipType = "DAT Avg")
   
   
   monthlyDF |>
@@ -1064,7 +1053,7 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, prismDF, datDF,
                                   timescale, "_DAT_Precip.png"),
                            yCol = c("GAGE", "MODEL"),
                            yColLegendName = c("Gage", "Model"),
-                           datDF, isDaily = FALSE, precipType = "DAT Avg")
+                           datDF, is.daily = FALSE, precipType = "DAT Avg")
   
   
   # For 'monthlyDF' only, plot "GAGE" and "MODEL" in a scatterplot
@@ -1166,7 +1155,7 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, prismDF, datDF,
 
 generateStreamflowPlot <- function (streamDF, writePath, yCol, 
                                     yColLegendName = "", 
-                                    precipDF = NULL, isDaily = TRUE, 
+                                    precipDF = NULL, is.daily = TRUE, 
                                     volUnit = "AF", precipUnit = "in", 
                                     precipType = "PRISM Avg",
                                     extraYLabelFragment = "") {
@@ -1255,7 +1244,7 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
   if (!is.null(precipDF)) {
     
     # For daily streamflow, filter 'precipDF' to the same range as 'streamDF'
-    if (isDaily) {
+    if (is.daily) {
       
       # Rename "Date" to "DATE" in order to match 'streamDF'
       precipDF <- precipDF |>
@@ -1274,8 +1263,7 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
       
       # Convert 'precipDF' into a monthly timescale using a "YEAR_MONTH" column
       precipDF <- precipDF |>
-        mutate(YEAR_MONTH = paste0(year(Date), "-", month(Date)) |>
-                 as_date(format = "%Y-%m")) |>
+        mutate(YEAR_MONTH = make_year_month_col(date = Date, as.date = TRUE)) |>
         filter(YEAR_MONTH >= min(streamDF$YEAR_MONTH) & 
                  YEAR_MONTH <= max(streamDF$YEAR_MONTH)) |>
         group_by(YEAR_MONTH) |>
@@ -1302,14 +1290,14 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
   
   # If daily streamflow will be plotted, the x-axis will be the "DATE" column
   # Otherwise, for monthly streamflow, it is the "YEAR_MONTH" column
-  xCol <- if_else(isDaily, "DATE", "YEAR_MONTH")
+  xCol <- if_else(is.daily, "DATE", "YEAR_MONTH")
   
   
   # Make sure this column exists in 'streamDF' too
   if (!(xCol %in% names(streamDF))) {
     
     paste0("Streamflow Dataset Missing Expected Column\n\n",
-           "Because ", if_else(isDaily, "daily", "monthly"), " streamflow ",
+           "Because ", if_else(is.daily, "daily", "monthly"), " streamflow ",
            "will be plotted, this function expected the input data frame ",
            "to contain the column \"", xCol, "\". However, it was not found. ",
            "Please investigate.") |>
@@ -1320,10 +1308,10 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
   
   
   # The selected 'xCol' column in 'streamDF' should be a "Date" type variable
-  if (is.null(class(streamDF[[xCol]])) || class(streamDF[[xCol]]) != "Date") {
+  if (is.null(class(streamDF[[xCol]])) || "Date" %notin% class(streamDF[[xCol]])) {
     
     paste0("Streamflow Dataset Column Type Issue\n\n",
-           "To plot ", if_else(isDaily, "daily", "monthly"), " streamflow, ",
+           "To plot ", if_else(is.daily, "daily", "monthly"), " streamflow, ",
            "this function uses the column \"", xCol, "\". However, it is not ",
            "a \"Date\" type variable. Please investigate.") |>
       errWrap() |>
@@ -1338,25 +1326,25 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
   
   
   # Prepare the label for the y-axis too
-  yLabel <- paste0(if_else(isDaily, "Daily ", "Monthly "),
+  yLabel <- paste0(if_else(is.daily, "Daily ", "Monthly "),
                    extraYLabelFragment, 
                    "Streamflow (", volUnit, "/",
-                   if_else(isDaily, "Day", "Month"), ")")
+                   if_else(is.daily, "Day", "Month"), ")")
   
   
   # If 'precipDF' was provided, a label will be needed for a secondary y-axis too
   if (!is.null(precipDF)) {
     
-    yLabel2 <- paste0(if_else(isDaily, "Daily ", "Monthly "),
+    yLabel2 <- paste0(if_else(is.daily, "Daily ", "Monthly "),
                       "Precipitation (", precipUnit, "/",
-                      if_else(isDaily, "Day", "Month"), ")")
+                      if_else(is.daily, "Day", "Month"), ")")
     
   }
   
   
   # The graph can contain vertical bars at missing dates
   # Identify them using a new variable
-  if (isDaily) {
+  if (is.daily) {
     
     # For daily streamflow, get the dates that are missing in 'streamDF'
     missingDF <- tibble(DATE = seq(from = min(streamDF$DATE),
@@ -1370,8 +1358,7 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
     missingDF <- tibble(DATE = seq(from = min(streamDF$YEAR_MONTH),
                                    to = max(streamDF$YEAR_MONTH),
                                    by = "days")) |>
-      mutate(YEAR_MONTH = paste0(year(DATE), "-", month(DATE)) |>
-               as_date(format = "%Y-%m")) |>
+      mutate(YEAR_MONTH = make_year_month_col(date = DATE, as.date = TRUE)) |>
       filter(!(YEAR_MONTH %in% streamDF$YEAR_MONTH)) |>
       select(YEAR_MONTH) |> unique()
     
@@ -1610,7 +1597,7 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
                mapping = aes(x = get(xCol), 
                              y = PRECIP * diff(yBounds) / diff(precipRange), 
                              fill = precipType), 
-               width = setPrecipColumnWidths(isDaily, nrow(precipDF)), 
+               width = setPrecipColumnWidths(is.daily, nrow(precipDF)), 
                alpha = 0.35) +
       # Set precipitation values next--a transformation maps the precipitation
       # data to the same scale as the streamflow data (see more details below)
@@ -1907,7 +1894,7 @@ getNiceAxisBreaks <- function (yMax, yMin = 0) {
 
 
 
-setPrecipColumnWidths <- function (isDaily, numRecords) {
+setPrecipColumnWidths <- function (is.daily, numRecords) {
   
   # Depending on the size and type of the precipitation dataset,
   # use a different column width in the plots
@@ -1921,7 +1908,7 @@ setPrecipColumnWidths <- function (isDaily, numRecords) {
   
   
   # If daily precipitation data is plotted
-  if (isDaily) {
+  if (is.daily) {
     
     # 1 year or less of data
     if (numRecords <= 365) {
@@ -2086,11 +2073,11 @@ calcMetrics <- function (statDF, dailyDF, monthlyDF) {
     statDF <- statDF |>
       mutate(DAILY_RESULT = 
                case_when(
-                 grepl("^Nash", METRIC) ~ calcNSE(dailyDF$GAGE, dailyDF$MODEL),
-                 grepl("^P.Bias$", METRIC) ~ calcPBias(dailyDF$GAGE, dailyDF$MODEL),
-                 grepl("^Root", METRIC) ~ calcRSR(dailyDF$GAGE, dailyDF$MODEL),
-                 grepl("^Modif", METRIC) ~ calcMKGE(dailyDF$GAGE, dailyDF$MODEL),
-                 grepl("^R Sq", METRIC) ~ calcRSqrd(dailyDF$GAGE, dailyDF$MODEL),
+                 grepl("^Nash", METRIC) ~ calc_nse(dailyDF$GAGE, dailyDF$MODEL),
+                 grepl("^P.Bias$", METRIC) ~ calc_pbias(dailyDF$GAGE, dailyDF$MODEL),
+                 grepl("^Root", METRIC) ~ calc_rsr(dailyDF$GAGE, dailyDF$MODEL),
+                 grepl("^Modif", METRIC) ~ calc_mkge(dailyDF$GAGE, dailyDF$MODEL),
+                 grepl("^R Sq", METRIC) ~ calc_r_sqrd(dailyDF$GAGE, dailyDF$MODEL),
                  .default = NA_real_
                ))
     
@@ -2101,7 +2088,7 @@ calcMetrics <- function (statDF, dailyDF, monthlyDF) {
     if ("P-Bias" %in% statDF$METRIC) {
       
       statDF$DAILY_NOTES[statDF$METRIC == "P-Bias"] <- 
-        calcPBias(dailyDF$GAGE, dailyDF$MODEL) |> 
+        calc_pbias(dailyDF$GAGE, dailyDF$MODEL) |> 
         attributes() |> pluck(1)
       
     }
@@ -2120,11 +2107,11 @@ calcMetrics <- function (statDF, dailyDF, monthlyDF) {
     statDF <- statDF |>
       mutate(MONTHLY_RESULT = 
                case_when(
-                 grepl("^Nash", METRIC) ~ calcNSE(monthlyDF$GAGE, monthlyDF$MODEL),
-                 grepl("^P.Bias$", METRIC) ~ calcPBias(monthlyDF$GAGE, monthlyDF$MODEL),
-                 grepl("^Root", METRIC) ~ calcRSR(monthlyDF$GAGE, monthlyDF$MODEL),
-                 grepl("^Modif", METRIC) ~ calcMKGE(monthlyDF$GAGE, monthlyDF$MODEL),
-                 grepl("^R Sq", METRIC) ~ calcRSqrd(monthlyDF$GAGE, monthlyDF$MODEL),
+                 grepl("^Nash", METRIC) ~ calc_nse(monthlyDF$GAGE, monthlyDF$MODEL),
+                 grepl("^P.Bias$", METRIC) ~ calc_pbias(monthlyDF$GAGE, monthlyDF$MODEL),
+                 grepl("^Root", METRIC) ~ calc_rsr(monthlyDF$GAGE, monthlyDF$MODEL),
+                 grepl("^Modif", METRIC) ~ calc_mkge(monthlyDF$GAGE, monthlyDF$MODEL),
+                 grepl("^R Sq", METRIC) ~ calc_r_sqrd(monthlyDF$GAGE, monthlyDF$MODEL),
                  .default = NA_real_
                ))
     
@@ -2135,7 +2122,7 @@ calcMetrics <- function (statDF, dailyDF, monthlyDF) {
     if ("P-Bias" %in% statDF$METRIC) {
       
       statDF$MONTHLY_NOTES[statDF$METRIC == "P-Bias"] <- 
-        calcPBias(monthlyDF$GAGE, monthlyDF$MODEL) |> 
+        calc_pbias(monthlyDF$GAGE, monthlyDF$MODEL) |> 
         attributes() |> pluck(1)
       
     }

@@ -18,7 +18,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -46,25 +45,13 @@ mainProcedure <- function () {
   
   
   inputFiles <- tibble("PRMS_DAT" = 
-                         getFromControl_RR("MAIN_PRMS_DAT_FOLDER") |>
-                         getLatestFile("^DAT_PRMS_CY1990_to_WY[0-9]{4}\\.csv$", 
-                                       "PRMS Main DAT File"),
+                         get_model_historic_DAT_filepath("PRMS"),
                        "SRP_DAT" = 
-                         getFromControl_RR("MAIN_SRP_DAT_FOLDER") |>
-                         getLatestFile("^DAT_SRP_WY1948_to_WY[0-9]{4}\\.csv$", 
-                                       "SRP Main DAT File"),
+                         get_model_historic_DAT_filepath("SRP"),
                        "PRMS_PRECIP" = 
-                         getFromControl_RR("PRISM_PRMS_HISTORIC_PRECIP_FOLDER") |>
-                         getLatestFile(paste0("^RR_Workflow_PRISM_PRMS_",
-                                              "Avg_Historic_Precip_",
-                                              "CY1981_to_WY[0-9]{4}\\.csv$"),
-                                       "PRMS Historic Precip File"),
+                         get_model_domain_precip_filepath("PRMS", "HISTORIC"),
                        "SRP_PRECIP" = 
-                         getFromControl_RR("PRISM_SRP_HISTORIC_PRECIP_FOLDER") |>
-                         getLatestFile(paste0("^RR_Workflow_PRISM_SRP_",
-                                              "Avg_Historic_Precip_",
-                                              "CY1981_to_WY[0-9]{4}\\.csv$"),
-                                       "SRP Historic Precip File"))
+                         get_model_domain_precip_filepath("SRP", "HISTORIC"))
   
   
   # Extract the second year that appears in each of these filename strings
@@ -80,6 +67,13 @@ mainProcedure <- function () {
   
   # These lookahead and lookbehind patterns are not included in the extracted
   # string, so `as.numeric` can be applied immediately to the result
+  
+  error_if(anyNA(endYears),
+           paste0("Failed to Extract End Year Information\n\n",
+                  "The names for the historic DAT and model domain precipitation ",
+                  "files were standardized such that the ending water year is ",
+                  "present at the end of each name. However, it could not be ",
+                  "extracted for one or more of these files. Please investigate."))
   
   
   cat("\tDone!\n\n")
@@ -405,7 +399,7 @@ updateDAT_PRMS <- function (datStart, datEnd, dlStart, latestPathPRMS,
   # Add columns for "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", and "SECOND"
   newDAT <- paste0("W2_Russian_River/Output/PRMS_Meteorological_", dlStart, "_",
                    datEnd, ".csv") |>
-    getFile() |>
+    get_file() |>
     mutate(YEAR = year(DATE),
            MONTH = month(DATE),
            DAY = day(DATE),
@@ -427,7 +421,7 @@ updateDAT_PRMS <- function (datStart, datEnd, dlStart, latestPathPRMS,
   
   # Read in the previous PRMS DAT file
   # (Its column names will be used to check 'newDAT')
-  oldPRMS <- getFile(latestPathPRMS)
+  oldPRMS <- get_file(latestPathPRMS)
   
   
   # Validate the newly assembled DAT file
@@ -511,7 +505,7 @@ updateDAT_SRP <- function (datStart, datEnd, latestPathSRP,
   # Add columns for "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", and "SECOND"
   newDAT <- paste0("W2_Russian_River/Output/SRP_Meteorological_", datStart, "_",
                    datEnd, ".csv") |>
-    getFile()
+    get_file()
   
   
   # Add columns for "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", and "SECOND"
@@ -525,7 +519,7 @@ updateDAT_SRP <- function (datStart, datEnd, latestPathSRP,
   
   
   # Read in data from the previous SRP DAT file next
-  oldSRP <- getFile(latestPathSRP) |>
+  oldSRP <- get_file(latestPathSRP) |>
     mutate(DATE = paste0(YEAR, "-", MONTH, "-", DAY) |>
              as.Date(format = "%Y-%m-%d"))
   
@@ -681,13 +675,13 @@ createPrecipFile <- function (precipStart, precipEnd, model = "PRMS",
   
   
   # Define the path that will contain the downloaded PRISM data
-  prismPath <- paste0("W2_Russian_River/Intermediate/PRISM_", model, 
-                      "_Domain_Data_", precipStart, 
-                      "_", precipEnd, ".csv")
+  prismPath <- model |>
+    get_model_domain_precip_filepath("CURRENT", startDate = precipStart, 
+                                     endDate = precipEnd)
   
   
   # Then, download PRISM data for the model domain grid cells
-  runModifiedPRISM(paste0("PRISM_", model, "_GRID_CELLS_CSV"), 
+  runModifiedPRISM(get_model_prism_grid_cells(model), 
                    precipStart, precipEnd, prismPath,
                    useHighRes = TRUE, interpCells = FALSE,
                    getPrecip = TRUE, getTemp = FALSE, useMetric = TRUE)
@@ -760,13 +754,13 @@ runModifiedPRISM <- function (sourceName, startDate, endDate, outFile,
   
   # Import functions from "RRW_001_PRISM_HTTP_Scraper.R" using `functionStealer`
   c("scrapePRISM", "validateReqResults", "splitRequest", "combineRawOutputs",
-    "try_read_and_write") |>
+    "try_read_and_write", "validate_prism_input_dates") |>
     map(~ functionStealer("W2_Russian_River/Scripts/RRW_001_PRISM_HTTP_Scraper.R", .))
   
   
   # Read in a list of stations or grid cells for a particular model
   stationDF <- getFromControl_RR(sourceName) |>
-    getFile() |>
+    get_file() |>
     unique()
   
   
@@ -804,7 +798,7 @@ updateControlScript <- function (newStart, newEnd) {
   
   
   # Read in the text of that file
-  ctrlFile <- getFile(scriptPath, fileType = "OTHER")
+  ctrlFile <- get_file(scriptPath, fileType = "OTHER")
   
   
   # Update 'startDate' first
@@ -911,7 +905,7 @@ toggleRemoveFunctions <- function (scriptPath, commentOut = TRUE) {
   
   
   # Read the lines of 'scriptPath'
-  scriptVec <- getFile(scriptPath, fileType = "OTHER")
+  scriptVec <- get_file(scriptPath, fileType = "OTHER")
   
   
   # Get the lines that clear the environment
@@ -967,7 +961,7 @@ toggleMainFunctionCall <- function (scriptPath, commentOut = TRUE,
   
   
   # Read the lines of 'scriptPath'
-  scriptVec <- getFile(scriptPath, fileType = "OTHER")
+  scriptVec <- get_file(scriptPath, fileType = "OTHER")
   
   
   # Get the lines that clear the environment

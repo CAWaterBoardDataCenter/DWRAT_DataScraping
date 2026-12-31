@@ -35,8 +35,7 @@ the name of the planned destination folder under the model folder.
 
 These three parameters help construct the planned destination path for the
 input file. Using \code{\link[=extract_filename]{extract_filename()}}, the final piece is pulled from
-\code{inputPath}. After that, \code{copyFile} (a function still contained within
-the "Shared_Scripts" folder) is called to perform the file copy procedure.
+\code{inputPath}. After that, \code{\link[=copyFile]{copyFile()}} is called to perform the file copy procedure.
 
 Please note that the function is vectorized, so \code{inputPath} can contain one or
 more filepaths. The destination folder will be the same in all cases.

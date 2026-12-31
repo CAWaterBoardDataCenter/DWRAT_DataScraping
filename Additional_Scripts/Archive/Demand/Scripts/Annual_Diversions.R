@@ -2,7 +2,7 @@
 library(tidyverse)
 library(writexl)
 
-read_csv("http://intapps.waterboards.ca.gov/downloadFile/faces/flatFilesEwrims.xhtml?fileName=water_use_report.csv", show_col_types = FALSE) %>%
+read_csv("water_use_report.csv", show_col_types = FALSE) %>%
   write_csv("RawData/water_use_report.csv")
 
 Water_Use_Report = read.csv("RawData/water_use_report.csv")

@@ -17,11 +17,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -82,10 +77,10 @@ mainProcedure <- function () {
   qcDir <- wsDir |>
     map_chr(~ paste0("W3_LSPC_Watershed/",
                      filter(., scope == "project" & level == "root") |>
-                       select(path) |> unlist(use.names = FALSE),
+                       pull(path),
                      "/",
                      filter(., scope == "project" & level == "candidate" & source == "gage") |>
-                       select(path) |> unlist(use.names = FALSE),
+                       pull(path),
                      "/QCSpreadsheets"))
   
   
@@ -522,7 +517,7 @@ wb_incorporate_old_review <- function (wb, reviewPath, wsName, qcFile, worksheet
   
   
   # If 'deletedLocs' is empty, return 'wb' without any changes
-  if (length(deletedLocs) == 0) {
+  if (nrow(deletedLocs) == 0) {
     return(wb)
   }
   

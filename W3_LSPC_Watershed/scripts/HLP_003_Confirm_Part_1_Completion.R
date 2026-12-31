@@ -15,11 +15,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -60,6 +55,10 @@ mainProcedure <- function () {
   
   
   cat("\tDone!\n\n")
+  
+  
+  # Get the location of the archive folder
+  dirPath <- get_lspc_archive_folder(startDate, endDate)
   
   
   # Update metadata about the start time of the "Part 2" procedure

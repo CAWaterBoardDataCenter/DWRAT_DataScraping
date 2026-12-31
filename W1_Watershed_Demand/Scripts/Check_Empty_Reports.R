@@ -38,13 +38,13 @@ mainProcedure <- function () {
                        as.numeric() %>% sort() %>% unique() %>%
                        paste0(collapse = "_"),
                      ".xlsx") %>%
-      read_xlsx()
+      readxl::read_xlsx()
     
   } else {
     
     flowDF <- paste0("W1_Watershed_Demand/Output/", ws$ID, "_", yearRange[1], "_", yearRange[2], 
                      "_Monthly_Diversions.xlsx") %>%
-      read_xlsx()
+      readxl::read_xlsx()
     
   }
   

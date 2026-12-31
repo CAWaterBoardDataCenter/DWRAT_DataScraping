@@ -4,7 +4,7 @@
 \alias{request_cdec}
 \title{Obtain data from CDEC}
 \usage{
-request_cdec(stationVec, startDate, endDate, sensorNum = 23, durCode = "D")
+request_cdec(stationVec, startDate, endDate, sensorNum = 23, durCode = "D", counter = 1, maxRetries = 10)
 }
 \arguments{
 \item{stationVec}{A character vector containing one or more "Station IDs"
@@ -22,6 +22,12 @@ corresponds to "RESERVOIR OUTFLOW, CFS".}
 
 \item{durCode}{The timescale of the obtained data. "D" (the default) means
 "Daily" data, "H" is for "Hourly", and "E" is for "Event".}
+
+\item{counter}{The number of attempts have been made to request data from CDEC.
+As long as this value is less than 'maxRetries', the function will reattempt
+requests that fail.}
+
+\item{maxRetries}{The maximum number of attempts to try a data request.}
 }
 \value{
 A \code{\link[tibble:tibble]{tibble::tibble()}} containing the downloaded data.

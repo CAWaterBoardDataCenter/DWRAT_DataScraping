@@ -326,7 +326,7 @@ apiBasedCall <- function (StartDate, EndDate) {
   res <- GET(requestURL,
               add_headers("Accept" = "application/json",
                           "Ocp-Apim-Subscription-Key" = 
-                            read_lines(makeSharePointPath("Admin + Management/1. Staff Folders/APrashar/CIMIS_API_Key.txt"))[1]))
+                            read_lines(makeSharePointPath("CIMIS_API_Key.txt"))[1]))
   
   
   # NOTE: The above code can result in an error 

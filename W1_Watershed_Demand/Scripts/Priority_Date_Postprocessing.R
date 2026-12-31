@@ -463,7 +463,7 @@ Missing_RMS_Reports <- read.csv(paste0("W1_Watershed_Demand/Intermediate/", ws$I
 
 
 # Read in the results from the Priority Date module
-Priority_Date <- read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_Priority_Date_Scripted.xlsx"), col_types = "text") %>%
+Priority_Date <- readxl::read_xlsx(paste0("W1_Watershed_Demand/Output/", ws$ID, "_Priority_Date_Scripted.xlsx"), col_types = "text") %>%
   select(APPLICATION_NUMBER, ASSIGNED_PRIORITY_DATE, PRE_1914, RIPARIAN, APPROPRIATIVE, APPROPRIATIVE_DATE_SOURCE, STATEMENT_PRIORITY_SOURCE)
 
 
@@ -499,7 +499,7 @@ write.csv(Missing_RMS_Reports_FINAL,
 ####################Application Numbers############################
 
 # Use "RR_pod_points_Merge_filtered_PA_[DATE].xlsx", extract two columns, update the spreadsheet as needed, depends on the result of your GIS pre-processing review for your watershed
-# Application_Number <- read_xlsx("Input/RR_pod_points_Merge_filtered_PA_2023-09-19.xlsx") %>%
+# Application_Number <- readxl::read_xlsx("Input/RR_pod_points_Merge_filtered_PA_2023-09-19.xlsx") %>%
 #   group_by(APPLICATION_NUMBER, POD_ID) %>%
 #   summarize(FREQUENCY = n(), .groups = "drop") %>%
 #   select(APPLICATION_NUMBER, FREQUENCY) %>%

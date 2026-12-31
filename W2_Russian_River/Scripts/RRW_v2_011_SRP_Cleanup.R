@@ -15,7 +15,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 
 
@@ -59,8 +58,7 @@ mainProcedure <- function () {
   # Copy output files into the hydrology folder
   copy_model_outputs("SRPHM", srpPath, dirPath, startDate, endDate,
                      additionalInputFiles = c("external_files/prms_ic_WY1975_toWY2021.out",
-                                              "external_files/restartdata_WY1975_to_WY2021.out"), 
-                     archiveModelName = "SRP")
+                                              "external_files/restartdata_WY1975_to_WY2021.out"))
   
   
   cat("\tDone!\n\n")

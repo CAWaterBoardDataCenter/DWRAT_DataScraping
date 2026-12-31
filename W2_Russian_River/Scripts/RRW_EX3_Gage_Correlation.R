@@ -94,7 +94,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 
 # Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 source("W2_Russian_River/Scripts/HLP_014_Generate_Metorological_Dataset.R")
 
@@ -169,7 +168,7 @@ mainProcedure <- function (model = "PRMS") {
   
   
   # Read in 'meteorPath'
-  meteorDF <- getFile(meteorPath)
+  meteorDF <- get_file(meteorPath)
   
   
   # Import 'prismPath' as well
@@ -177,7 +176,7 @@ mainProcedure <- function (model = "PRMS") {
   
   
   # Finally, read in 'stationPath'
-  stationDF <- getFile(stationPath)
+  stationDF <- get_file(stationPath)
   
   
   # Before proceeding, validate the PRISM files
@@ -207,7 +206,7 @@ mainProcedure <- function (model = "PRMS") {
   # Edit 'prismDF' to prepare it for regression with 'meteorDF'
   prismDF <- prismDF |>
     reformat_climate_data(stationDF, "PRISM", 
-                          model, siPRISM = model %notin% c("SRP"))
+                          model, siPRISM = model %notin% c("SRP", "SRPHM"))
   
   
   # Remove outliers from 'meteorDF'
@@ -218,7 +217,7 @@ mainProcedure <- function (model = "PRMS") {
     getFromControl_RR()
   
   outlierDF <- outlierPath |> 
-    getFile()
+    get_file()
   
   
   # Validate the contents before proceeding with the removal procedure
@@ -290,7 +289,7 @@ reformatPRISM <- function (prismDF, stationDF, model) {
   
   # The model precipitation linkage column (like "PRMS_PRECIP_NAME" or 
   # "SRP_PRECIP_NAME") is important in this process to help reformat 'prismDF'
-  precipCol <- paste0(model, "_PRECIP_NAME")
+  precipCol <- get_model_column_name(model, "PRECIP")
   
   
   # Remove rows with "NA" for 'precipCol'

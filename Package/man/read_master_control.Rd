@@ -15,7 +15,7 @@ To Be Written
 \details{
 To Be Written
 
-Wrapper for \code{getXLSX}, which in turn calls \code{\link[readxl:read_xlsx]{readxl::read_xlsx()}}
+Wrapper for \code{get_xlsx}, which in turn calls \code{\link[readxl:read_xlsx]{readxl::read_xlsx()}}
 }
 \examples{
 \dontrun{

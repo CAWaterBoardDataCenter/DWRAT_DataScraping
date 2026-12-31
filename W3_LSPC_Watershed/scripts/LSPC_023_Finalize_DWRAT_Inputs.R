@@ -24,7 +24,6 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W1_Watershed_Demand/Scripts/Shared_Functions_Demand.R")
-source("Shared_Scripts/!Shared_Functions_Importer.R")
 
 
 #### Functions ####
@@ -77,16 +76,16 @@ mainProcedure <- function () {
   # Using 'demandPaths', 
   # obtain the master demand tables, catchment layers, and connectivity matrices 
   # for each watershed
-  demandPaths |>
-    apply(1, get_master_demand_table)
-  
-  
-  demandPaths |>
-    apply(1, get_lspc_catchments)
-  
-  
-  demandPaths |>
-    apply(1, get_lspc_connectivity)
+  for (i in 1:nrow(controlDF)) {
+    
+    # Read and validate, but do not store the result
+    demandPaths[i, ] |> get_master_demand_table()
+    
+    demandPaths[i, ] |> get_lspc_catchments()
+    
+    demandPaths[i, ] |> get_lspc_connectivity()
+    
+  }
   
   # For each project watershed, the required files are read in and validated
   
@@ -161,7 +160,7 @@ mainProcedure <- function () {
     
     
     # Read in the streamflow output file from LSPC too
-    stream <- streamPaths[i] |> getFile()
+    stream <- streamPaths[i] |> get_file()
     
     
     # Get the path to the storage location for the DWRAT input files too
@@ -173,13 +172,30 @@ mainProcedure <- function () {
     # to generate Paradigm DWRAT input files
     if (subbasinType == "CATCHMENT") {
       
+      useCatchments <- TRUE
+      
+    } else if (subbasinType == "HUC12") {
+      
+      useCatchments <- FALSE
+      
+    } else {
+      
+      # This decision can be automatically determined too
+      useCatchments <- choose_catchment_or_HUC12(catchments, huc12)
+      
+    }
+    
+    
+    # Once 'useCatchments' has been set to TRUE or FALSE, run the corresponding procedure
+    if (useCatchments == TRUE) {
+      
       cat("\n\n")
       cat("\tUsing LSPC catchments for DWRAT files!")
       cat("\n\n")
       
       prep_dwrat_files_catchments(stream, mdt, catchments, connMat, writePath, huc12)
       
-    } else if (subbasinType == "HUC12") {
+    } else if (useCatchments == FALSE) {
       
       cat("\n\n")
       cat("\tUsing HUC-12 sub-basins for DWRAT files!")
@@ -189,9 +205,27 @@ mainProcedure <- function () {
       
     } else {
       
-      prep_dwrat_files_auto(stream, mdt, catchments, connMat, writePath, huc12)
+      paste0("Please revise the script. The code should never reach this point.") |>
+        stop_script()
       
     }
+    
+    
+    # After that, add some metadata about the chosen procedure for this watershed
+    # Based on 'useCatchments' the metadata value will be either "CATCHMENT" or "HUC-12"
+    runType <- if_else(useCatchments == TRUE, "CATCHMENT", "HUC-12")
+    
+    
+    # This string was saved as a vector without a name
+    # In this next step, the actual metadata column name will be assigned
+    names(runType) <- paste0("DWRAT_RUN_TYPE_", controlDF$project_name[i])
+    
+    # (The column name is dynamically generated since it incorporates the watershed name)
+    # (This is why the name has to be added through a separate operation)
+    # (`set_names` can work too, this just seems a little cleaner)
+    
+    # Add this metadata to the CSV file in the archive folder
+    updateMetadataCSV(dirPath, runType)
     
   }
   
@@ -298,7 +332,7 @@ get_master_demand_table <- function (ws) {
   # read in a Master Demand Table (i.e., the final product of the demand workflow)
   
   return(ws[["MASTER_DEMAND_TABLE_CSV_PATH"]] |>
-           getFile())
+           get_file())
   
   # To Do: Validate MDT file
   
@@ -351,7 +385,7 @@ get_lspc_connectivity <- function (ws) {
   
   # Read in the matrix
   connMat <- ws[["CONNECTIVITY_MATRIX_SPREADSHEET_PATH"]] |> 
-    getFile(worksheet = ws[["CONNECTIVITY_MATRIX_WORKSHEET_NAME"]])
+    get_file(worksheet = ws[["CONNECTIVITY_MATRIX_WORKSHEET_NAME"]])
     
   
   # To Do: Validate connectivity matrix
@@ -368,12 +402,12 @@ get_lspc_connectivity <- function (ws) {
 
 
 
-prep_dwrat_files_auto <- function (stream, mdt, catchments, connMat, writePath, huc12) {
+choose_catchment_or_HUC12 <- function (catchments, huc12) {
   
-  # Automatically determine whether HUC-12 sub-basins or LSPC catchments 
+  # Determine whether HUC-12 sub-basins or LSPC catchments 
   # should be the basis of the DWRAT model run
   
-  # If every catchment is contained within a single sub-basin, use catchments
+  # If every catchment is contained within a single HUC-12 sub-basin, use catchments
   
   # Otherwise, use HUC-12 sub-basins
   
@@ -390,25 +424,12 @@ prep_dwrat_files_auto <- function (stream, mdt, catchments, connMat, writePath, 
     unique()
   
   
-  # If that's the case, use the catchment-based pathway
-  if (length(intersectingSubbasins) == 1) {
-    
-    cat("\n\n")
-    cat("\tUsing LSPC catchments for DWRAT run!")
-    cat("\n\n")
-    
-    return(prep_dwrat_files_catchments(stream, mdt, catchments, connMat, writePath, huc12))
-    
-  # Otherwise, use HUC-12 sub-basins instead
-  } else {
-    
-    cat("\n\n")
-    cat("\tUsing HUC-12 sub-basins for DWRAT run!")
-    cat("\n\n")
-    
-    return(prep_dwrat_files_huc12(stream, mdt, catchments, connMat, writePath, huc12))
-    
-  }
+  # Return 'TRUE' if there is only one intersecting HUC-12 sub-basin for all catchments
+  # (That means a catchment-based DWRAT run should be used)
+  
+  # If there are multiple intersecting sub-basins, a HUC-12 based DWRAT run is valid
+  # (so FALSE will be returned)
+  return(length(intersectingSubbasins) == 1)
   
 }
 
@@ -462,7 +483,7 @@ find_intersecting_huc12 <- function (catchments, huc12) {
 
 prep_dwrat_files_catchments <- function (stream, mdt, catchments, connMat, writePath, huc12) {
   
-  # Prepare DWRAT input files using catchments as DWRAT sub-watersheds
+  # Prepare DWRAT input files using catchments as DWRAT subwatersheds
   
   
   # Several precursor files are necessary to generate the DWRAT input files
@@ -470,21 +491,30 @@ prep_dwrat_files_catchments <- function (stream, mdt, catchments, connMat, write
   # Once they are all established, the actual inputs will be prepared
   
   
-  # First, identify the outlet catchment in each sub-watershed
-  
-  # Since every catchment is its own sub-watershed in this case, 
-  # each catchment is its own "outlet catchment" 
-  lastCatch <- catchments |>
+  # First, link each LSPC catchment to a DWRAT subwatershed
+  # In this case, every catchment is its own subwatershed
+  # As a result, the variable can be defined relatively easily
+  catchLink <- catchments |>
     st_drop_geometry() |>
-    select(BASIN) |>
-    mutate(BASIN = as.character(BASIN)) |> 
-    rename(SUBWATERSHED = BASIN) |> 
-    mutate(OUTLET_CATCH = SUBWATERSHED)
+    mutate(CATCHMENT = as.character(BASIN)) |>
+    select(CATCHMENT) |>
+    mutate(SUBWATERSHED = CATCHMENT)
   
-  # This is a two-column tibble with each unique subwatershed that will be used
-  # in the DWRAT run (alongside their outlet catchments)
+  # This is a two-column tibble with each catchment and its corresponding 
+  # subwatershed in the DWRAT run
   
-  # (Both columns are coerced into character-type columns too)
+  # (Both columns have been coerced into character-type values too)
+  
+  
+  # After that, identify the outlet catchment in each subwatershed
+  
+  # There is a single catchment in each subwatershed, 
+  # so the outlet catchment is just itself
+  lastCatch <- catchLink |>
+    rename(OUTLET_CATCH = CATCHMENT)
+  
+  # For a catchment-based DWRAT run, this variable is essentially identical
+  # to 'catchLink' (only the column name is different)
   
   
   # The next step is to prepare a connectivity matrix for the DWRAT subwatersheds
@@ -493,12 +523,12 @@ prep_dwrat_files_catchments <- function (stream, mdt, catchments, connMat, write
   dwratConn <- connMat |>
     rename(SUBWATERSHED = BASIN)
   
-  # Though, in 'dwratConn', instead of "BASIN", use "SUBWATERSHED" 
+  # Though, in 'dwratConn', instead of "BASIN", use "SUBWATERSHED" as the column name 
   
   
   # Use these variables to generate the required input files for DWRAT
   generate_dwrat_inputs(stream, mdt, catchments, connMat, writePath, huc12,
-                        lastCatch, dwratConn)
+                        catchLink, lastCatch, dwratConn)
   
   
   # Return nothing
@@ -510,7 +540,7 @@ prep_dwrat_files_catchments <- function (stream, mdt, catchments, connMat, write
 
 prep_dwrat_files_huc12 <- function (stream, mdt, catchments, connMat, writePath, huc12) {
   
-  # Prepare DWRAT input files using HUC-12 sub-basins* as DWRAT sub-watersheds
+  # Prepare DWRAT input files using HUC-12 sub-basins* as DWRAT subwatersheds
   
   # * = If multiple distinct flow paths exist within a sub-basin, it will be split
   
@@ -520,7 +550,7 @@ prep_dwrat_files_huc12 <- function (stream, mdt, catchments, connMat, writePath,
   # Once they are all established, the actual inputs will be prepared
   
   
-  # First, identify the outlet catchment in each sub-watershed
+  # First, identify the outlet catchment in each subwatershed
   # Each HUC-12 sub-basin will have at least one outlet catchment
   lastCatch <- catchments |>
     get_huc12_subbasin_outlet(connMat, huc12)
@@ -528,6 +558,16 @@ prep_dwrat_files_huc12 <- function (stream, mdt, catchments, connMat, writePath,
   # This tibble will contain two columns: "SUBWATERSHED" and "OUTLET_CATCH"
   # These are the HUC-12 sub-basins (and sub-divisions, if required)
   # as well as the outlet catchments for each subwatershed
+  
+  
+  # Next, link each catchment to a HUC-12 sub-basin (or its sub-division)
+  catchLink <- connMat |>
+    link_catchments_to_huc12_subwatersheds(lastCatch, catchments, huc12)
+  
+  # This is a two-column tibble with each catchment in "CATCHMENT" 
+  # and the corresponding subwatershed in "SUBWATERSHED"
+  
+  # (Both columns are character-type values too)
   
   
   # After that, set up a connectivity matrix for the DWRAT subwatersheds
@@ -540,7 +580,7 @@ prep_dwrat_files_huc12 <- function (stream, mdt, catchments, connMat, writePath,
   
   # Use these variables to generate the required input files for DWRAT
   generate_dwrat_inputs(stream, mdt, catchments, connMat, writePath, huc12,
-                        lastCatch, dwratConn)
+                        catchLink, lastCatch, dwratConn)
   
   
   # Return nothing
@@ -735,12 +775,30 @@ get_huc12_subbasin_outlet <- function (catchments, connMat, huc12) {
       
       
       # For this flow path, find the catchment in 'filteredConn' with the most connections
-      maxIndex <- which.max(colSums(filteredConn[, -1]))
+      if (ncol(filteredConn) > 2) {
+        
+        # As long as there are at least two catchments in 'filteredConn', 
+        # `colSums` can help extract a catchment
+        maxIndex <- which.max(colSums(filteredConn[, -1]))
+        
+        # When there is only one catchment left in 'filteredConn', 
+        # this tibble will have TWO columns
+        
+        # (One column is "BASIN", which contains the catchment IDs)
+        
+      } else {
+        
+        # If there is only one catchment left in 'filteredConn', 
+        # 'maxIndex' can just be specified directly
+        maxIndex <- 1
+        
+      }
       
       
       targetCatch <- names(filteredConn)[maxIndex + 1]
       
       # NOTE: 'maxIndex' was incremented by 1 again to account for the "BASIN" column
+      #       (the `which.max` function call excludes that column from the index matching)
       
       
       # After that, take a look at 'subsetConn' again
@@ -838,6 +896,162 @@ get_huc12_subbasin_outlet <- function (catchments, connMat, huc12) {
   # At this step, there will be no more NA values in "OUTLET_CATCH" 
   # Return 'lastCatch'
   return(lastCatch)
+  
+}
+
+
+
+link_catchments_to_huc12_subwatersheds <- function (connMat, lastCatch, 
+                                                    catchments, huc12) {
+  
+  
+  # Connect each catchment to a HUC-12 subwatershed
+  
+  # This can be achieved using a spatial join between 'catchments' and 'huc12'
+  
+  # However, if a HUC-12 sub-basin has been split (as indicated by 'lastCatch'),
+  # the catchment connectivity matrix can help with these cases
+  
+  # The end result will be a two-column tibble with:
+  # The catchments in one column (called "CATCHMENT") 
+  # and the HUC-12 subwatersheds in another column (called "SUBWATERSHED")
+  
+  # (Both columns will be set as character-type)
+  
+  
+  # To start, link each catchment to a HUC-12 sub-basin
+  catchments <- catchments |>
+    left_join(find_intersecting_huc12(catchments, huc12), 
+              by = "BASIN", relationship = "one-to-one")
+  
+  
+  # Use the results from this join as the initial output tibble for this function
+  catchLink <- catchments |>
+    st_drop_geometry() |>
+    select(BASIN, huc12) |>
+    rename(CATCHMENT = BASIN, SUBWATERSHED = huc12)
+  
+  
+  # Join 'catchLink' and 'lastCatch' together
+  # This will add "OUTLET_CATCH" to 'catchLink'
+  catchLink <- catchLink |>
+    left_join(lastCatch, by = "SUBWATERSHED", relationship = "many-to-one")
+  
+  
+  # If there are any NA values in "OUTLET_CATCH", this means that 
+  # the HUC-12 code does not appear as a subwatershed in 'lastCatch'
+  
+  # The reason for that would be if the HUC-12 sub-basin was further subdivided 
+  # for DWRAT (due to containing multiple flow paths)
+  
+  
+  if (anyNA(catchLink$OUTLET_CATCH)) {
+    
+    # Get a list of the HUC-12 sub-basins that have been split
+    splitHUC12 <- catchLink |>
+      filter(is.na(OUTLET_CATCH)) |>
+      pull(SUBWATERSHED) |>
+      unique()
+    
+    
+    # Iterate through these sub-basins and try to assign their catchments 
+    # to one of the sub-divisions of this HUC-12
+    for (i in 1:length(splitHUC12)) {
+      
+      # Get a vector of catchments that are in this HUC-12 sub-basin 
+      # and missing assignments in 'catchLink'
+      unassignedCatch <- catchLink |>
+        filter(is.na(OUTLET_CATCH)) |>
+        filter(SUBWATERSHED == splitHUC12[i]) |>
+        pull(CATCHMENT)
+      
+      
+      # Similarly, find all split versions of this HUC-12 sub-basin
+      splitBasins <- lastCatch |>
+        filter(grepl(paste0("^", splitHUC12[i], "_[0-9]+$"), SUBWATERSHED))
+      
+      # NOTE: In `get_huc12_subbasin_outlet`, sub-division labels were defined as 
+      #       the HUC-12 code, followed by an underscore, and an integer
+      #
+      #       This regular expression looks for a string that matches that 
+      #       exact specification
+      # 
+      #       The "SUBWATERSHED" label should begin with the HUC-12 code, 
+      #       followed by an underscore and one or more digits
+      #       (with nothing else in the string)
+      
+      
+      # For each of the unassigned catchments, use the connectivity matrix 
+      # to relate them to one of the outlet catchments in 'splitBasins'
+      for (j in 1:length(unassignedCatch)) {
+        
+        # Filter 'connMat' to just this iteration's catchment
+        # Also, only look at catchments that are outlets for the HUC-12 sub-divisions
+        iterConn <- connMat |>
+          filter(BASIN == unassignedCatch[j]) |>
+          select(any_of(as.character(splitBasins$OUTLET_CATCH)))
+        
+        
+        # Look for a column that contains a "1"
+        # In 'connMat', these entries correspond to catchments that are downstream 
+        # of (or equal to) the row catchment
+        downstreamCatch <- which(iterConn == 1)
+        
+        # In this case, 'downstreamCatch' will point to the catchment 
+        # that is the outlet for this unassigned catchment
+        
+        # 'downstreamCatch' should have exactly one match
+        # If no match is found, the catchment does not drain into any of
+        # the outlets in this HUC-12 sub-basin
+        error_if(length(downstreamCatch) == 0,
+                 paste0("No Outlet Catchment Found\n\n",
+                        "Among the sub-divisions of \"", splitHUC12[i], "\", ",
+                        "no outlet was found for Catchment \"", unassignedCatch[j],
+                        "\". Please investigate."))
+        
+        # If there are multiple matches, there is a key logical error somewhere
+        # (Each flow path in a HUC-12 should be disconnected)
+        error_if(length(downstreamCatch) > 1,
+                 paste0("Multiple Outlet Catchment Found\n\n",
+                        "Even though they represent separate flow paths, ",
+                        "among the sub-divisions of \"", splitHUC12[i], "\", ",
+                        "more than one of their outlets are downstream of ",
+                        "Catchment \"", unassignedCatch[j],
+                        "\". This should not happen. Please investigate."))
+        
+        
+        
+        # Get the name of the sub-division outlet that this catchment connects to
+        outletCatch <- names(iterConn)[downstreamCatch]
+        
+        
+        # Update 'catchLink' for this particular catchment entry
+        # Replace its "SUBWATERSHED" and "OUTLET_CATCH" assignments with 
+        # the sub-division information that corresponds to 'outletCatch'
+        catchLink$OUTLET_CATCH[catchLink$CATCHMENT == unassignedCatch[j]] <-
+          outletCatch
+        
+        catchLink$SUBWATERSHED[catchLink$CATCHMENT == unassignedCatch[j]] <-
+          splitBasins$SUBWATERSHED[splitBasins$OUTLET_CATCH == outletCatch]
+        
+      } # End of 'j' loop through 'unassignedCatch'
+      
+    } # End of 'i' loop through 'splitHUC12'
+    
+  }
+  
+  
+  # If there are no issues, finalize 'catchLink' and return it
+  
+  # Keep only "CATCHMENT" and "SUBWATERSHED"
+  # Make sure they are character columns too
+  catchLink <- catchLink |>
+    select(CATCHMENT, SUBWATERSHED) |>
+    mutate(across(everything(), as.character))
+  
+  
+  # Return 'catchLink'
+  return(catchLink)
   
 }
 
@@ -1166,7 +1380,7 @@ basin_end_marker <- function () {
 
 
 generate_dwrat_inputs <- function (stream, mdt, catchments, connMat, writePath, 
-                                   huc12, lastCatch, dwratConn) {
+                                   huc12, catchLink, lastCatch, dwratConn) {
   
   # Generate the three primary input files for DWRAT
   
@@ -1186,7 +1400,7 @@ generate_dwrat_inputs <- function (stream, mdt, catchments, connMat, writePath,
   
   # First, adjust the formatting of the demand dataset ('mdt')
   formattedDemand <- mdt |> 
-    format_demand(catchments, huc12, connMat, lastCatch, flowsTo)
+    format_demand(catchments, huc12, connMat, catchLink, lastCatch, flowsTo)
   
   
   # Then, adjust the data in 'stream' into the proper formatting
@@ -1212,6 +1426,14 @@ generate_dwrat_inputs <- function (stream, mdt, catchments, connMat, writePath,
     writeOutput(paste0(writePath, "/generated_basins.csv"))
   
   
+  # For debugging purposes, include 'catchLink' and 'lastCatch' as supplemental CSV files
+  catchLink |>
+    writeOutput(paste0(writePath, "/DWRAT_Subwatershed_Catchment_Link.csv"))
+  
+  lastCatch |>
+    writeOutput(paste0(writePath, "/DWRAT_Subwatershed_Last_Catchment.csv"))
+    
+  
   # Return nothing
   return(invisible(NULL))
   
@@ -1219,16 +1441,17 @@ generate_dwrat_inputs <- function (stream, mdt, catchments, connMat, writePath,
 
 
 
-format_demand <- function (mdt, catchments, huc12, connMat, lastCatch, flowsTo) {
+format_demand <- function (mdt, catchments, huc12, connMat, catchLink, lastCatch, flowsTo) {
   
   # Update the Master Demand Table to include additional columns
   
   # Right now, it has "BASIN", which contains catchment IDs
   
-  # These columns include:
+  # The additional columns to include are:
   #  (*) HUC-12 sub-basin
   #  (*) The last LSPC catchment in the flow path
-  #  (*) The DWRAT subwatershed (must be called "BASIN")
+  #  (*) The last DWRAT subwatershed in the flow path
+  #  (*) The water right's DWRAT subwatershed location (must be called "BASIN")
   #  (*) The immediately downstream subwatershed in the flow path 
   #      (must be called "FLOWS_TO")
   
@@ -1245,8 +1468,8 @@ format_demand <- function (mdt, catchments, huc12, connMat, lastCatch, flowsTo) 
   
   
   # Next, check 'connMat' and get the most downstream catchment for each LSPC catchment
-  # This column will serve as a stepping stone that helps link 'mdt' to 'lastCatch'
-  # Thus, this step is necessary to link each water right to a "SUBWATERSHED" assignment
+  # Together with 'lastCatch', these two variables will add information on the 
+  # outlet catchment and subwatershed for each water right
   
   
   # Connect each LSPC catchment to its most downstream catchment
@@ -1271,16 +1494,32 @@ format_demand <- function (mdt, catchments, huc12, connMat, lastCatch, flowsTo) 
   # This adds "OUTLET_CATCH" to 'mdt'
   # With this column, now 'mdt' and 'lastCatch' can be merged
   mdt <- mdt |>
-    left_join(lastCatch, 
+    left_join(lastCatch |> rename(OUTLET_SUBWATERSHED = SUBWATERSHED), 
               by = "OUTLET_CATCH", relationship = "many-to-one")
   
   
-  # Now 'mdt' has gained the "SUBWATERSHED" column
-  # These are the assignments required for DWRAT
-  # (Note: This column will have to be renamed to "BASIN")
+  # With this, we now have the outlet information attached to each water right
+  
+  # The next step is to focus on the actual subwatershed where each right is located
+  # 'mdt' requires that and the immediate downstream subwatershed
+  
+  # These columns are required for DWRAT
+  # (Their names must be "BASIN" and "FLOWS_TO")
   
   
-  # Now that each water right has its subwatershed assignment, 
+  # First, rename "BASIN" in 'mdt' to "CATCHMENT"
+  # ("BASIN" will contain the subwatershed assignment instead)
+  mdt <- mdt |>
+    rename(CATCHMENT = BASIN)
+  
+  
+  # 'catchLink' will help connect each catchment location to its corresponding 
+  # DWRAT subwatershed
+  mdt <- mdt |>
+    left_join(catchLink, by = "CATCHMENT", relationship = "many-to-one")
+  
+  
+  # Now that each water right has its subwatershed assignment (in "SUBWATERSHED"), 
   # the "FLOWS_TO" column must be added
   
   # "SUBWATERSHED" can bridge 'mdt' and 'flowsTo'
@@ -1305,11 +1544,10 @@ format_demand <- function (mdt, catchments, huc12, connMat, lastCatch, flowsTo) 
   # Now proceed with the final adjustments
   
   
-  # First, rename the catchments column ("BASIN") to "CATCHMENT"
-  # Then, rename "SUBWATERSHED" to "BASIN"
+  # First, rename the "SUBWATERSHED" column to "BASIN"
+  # (This is required for DWRAT)
   mdt <- mdt |>
-    rename(CATCHMENT = BASIN,
-           BASIN = SUBWATERSHED)
+    rename(BASIN = SUBWATERSHED)
   
   
   # Second, check for flow paths in the watershed that lack at least one 
@@ -1468,7 +1706,7 @@ get_basins_in_path <- function (endBasin, basinsDF) {
 
 
 create_dummy_row <- function (mdt, subwatershed, flows_to, 
-                              isRiparian = TRUE, demandVal = 1E-10) {
+                              isRiparian = TRUE, demandVal = 1E-7) {
   
   # Create a fake appropriative or riparian record that will be appended in 'mdt'
   
@@ -1575,7 +1813,7 @@ format_supply <- function (stream, lastCatch, flowsTo) {
   # For that, only the volume portion of the unit must be converted
   # There are 43,559.9 ft^3 in one AF
   RO <- RO |>
-    mutate(value1 = value1 / 43559.9)
+    mutate(value1 = convert_cfs_to_af(value1))
   
   
   # Next, not all catchments' values are necessary (if this is a HUC-12 based run)
@@ -1583,6 +1821,9 @@ format_supply <- function (stream, lastCatch, flowsTo) {
   # Only keep the final catchment's value for each subwatershed
   RO <- RO |>
     filter(rchid %in% lastCatch$OUTLET_CATCH)
+  
+  # For a catchment run, each catchment is its own DWRAT subwatershed and 
+  # "OUTLET_CATCH", so no catchments are removed in that case
   
   
   # For the next steps, rename "rchid" into "OUTLET_CATCH" and 

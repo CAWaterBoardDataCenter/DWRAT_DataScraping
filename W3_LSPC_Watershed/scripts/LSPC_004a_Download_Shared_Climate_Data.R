@@ -22,11 +22,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -117,7 +112,7 @@ generate_temp_LSPC_script <- function () {
   
   # If the control file field contains a file path, read it in
   if (!is.na(nldasLogin)) {
-    nldasLogin <- getFile(nldasLogin)
+    nldasLogin <- get_file(nldasLogin)
   }
   
   
@@ -162,35 +157,6 @@ generate_temp_LSPC_script <- function () {
   
   # Return nothing
   return(invisible(NULL))
-  
-}
-
-
-
-run_temp_bat <- function (commands, path = "temp.bat") {
-  
-  # Generate a temporary batch file containing Windows OS commands
-  
-  # After creating this file, execute it, and then delete it
-  
-  # This function will return the output from the run attempt
-  
-  
-  # With the commands included in 'commands', generate the temporary batch file
-  commands |>
-    writeOutput(path, writeFunction = "write_lines", quietly = TRUE)
-  
-  
-  # Execute the file and store its results
-  res <- system(path, intern = TRUE)
-  
-  
-  # Remove the temporary batch file afterwards
-  unlink(path)
-  
-  
-  # Return the Command Prompt output
-  return(res)
   
 }
 

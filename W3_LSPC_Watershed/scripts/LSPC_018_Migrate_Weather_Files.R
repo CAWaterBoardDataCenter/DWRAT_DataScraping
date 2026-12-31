@@ -10,11 +10,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -72,10 +67,10 @@ mainProcedure <- function () {
     map(~ paste0("W3_LSPC_Watershed/",
                  
                  filter(., scope == "project" & level == "root") |>
-                   select(path) |> unlist(use.names = FALSE),
+                   pull(path),
                  "/",
                  filter(., level == "curated") |>
-                   select(path) |> unlist(use.names = FALSE)))
+                   pull(path)))
   
   # To Do: Confirm that each directory exists
   
@@ -106,7 +101,7 @@ mainProcedure <- function () {
     
     # Start by reading the inp file for this watershed
     inpLines <- inpPaths[i] |>
-      getFile(fileType = "OTHER")
+      get_file(fileType = "OTHER")
     
     # To Do: Validate inp files
     # Look for a text-based file with cards and comments that start with "c"
@@ -168,7 +163,7 @@ mainProcedure <- function () {
 
 get_lspc_inp_paths <- function (modelPath) {
   
-  # Given the path to one or more watershed's LSPC model directory, 
+  # Given the path to one or more watersheds' LSPC model directories, 
   # get the path to the LSPC input file
   
   # There should be only one inp file in each directory

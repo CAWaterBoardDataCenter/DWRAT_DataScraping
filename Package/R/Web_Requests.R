@@ -21,7 +21,7 @@
 #' returned by CDEC. However, these entries are detected and replaced with "-999". 
 #' This allows the column to be treated as numeric. 
 #' 
-#' @usage request_cdec(stationVec, startDate, endDate, sensorNum = 23, durCode = "D")
+#' @usage request_cdec(stationVec, startDate, endDate, sensorNum = 23, durCode = "D", counter = 1, maxRetries = 10)
 #' 
 #' @param stationVec A character vector containing one or more "Station IDs" 
 #' (exactly as they appear on CDEC's website).
@@ -38,6 +38,12 @@
 #' 
 #' @param durCode The timescale of the obtained data. "D" (the default) means   
 #' "Daily" data, "H" is for "Hourly", and "E" is for "Event". 
+#' 
+#' @param counter The number of attempts have been made to request data from CDEC. 
+#' As long as this value is less than 'maxRetries', the function will reattempt 
+#' requests that fail. 
+#' 
+#' @param maxRetries The maximum number of attempts to try a data request. 
 #' 
 #' @returns A [tibble::tibble()] containing the downloaded data.
 #' 
@@ -61,7 +67,8 @@
 #'              sensorNum = 45, durCode = "D")
 #' }
 request_cdec <- function (stationVec, startDate, endDate, 
-                          sensorNum = 23, durCode = "D") {
+                          sensorNum = 23, durCode = "D",
+                          counter = 1, maxRetries = 10) {
   
   # Prepare a GET request and submit it to CDEC
   
@@ -96,15 +103,45 @@ request_cdec <- function (stationVec, startDate, endDate,
   # Check if an error was received
   if ("try-error" %in% class(req)) {
     
+    # Output the error message
     cat("\n\n")
     print(req[[1]])
     cat("\n\n")
     
-    paste0("CDEC Call Failed\n\n",
-           "A request failed to reach CDEC's server. Please examine the ",
-           "error message above and investigate the cause.") |>
-      errWrap() |>
-      stop()
+    
+    # Then, check if 'counter' is less than 'maxRetries'
+    # If that's the case, wait a bit and then reattempt the request
+    if (counter < maxRetries) {
+      
+      # Notify the user
+      cat("\n\n")
+      paste0("Request failed! Retrying in a bit... [Attempt ", counter + 1,
+             " of ", maxRetries, "]") |>
+        cat()
+      cat("\n\n")
+      
+      
+      # Wait a while before proceeding
+      # (As the number of failed attempts goes up, so too does the wait time)
+      Sys.sleep(runif(1, min = 5, max = 8) * counter)
+      
+      
+      # Call this function again, with 'counter' incremented
+      return(request_cdec(stationVec, startDate, endDate, sensorNum, durCode,
+                          counter = counter + 1, maxRetries))
+      
+      
+    } else {
+      
+      # Otherwise, stop the script 
+      paste0("CDEC Call Failed\n\n",
+             "A request failed to reach CDEC's server. Please examine the ",
+             "error message above and investigate the cause.") |>
+        errWrap() |>
+        stop()
+      
+      
+    }
     
   }
   
@@ -127,13 +164,13 @@ request_cdec <- function (stationVec, startDate, endDate,
   # Check the content of the response and change it into a data frame format
   # Then, return that result
   return(content(req) |>
-           formatResponse_CDEC(sensorNum))
+           format_response_cdec(sensorNum))
   
 }
 
 
 
-formatResponse_CDEC <- function (res, sensorNum) {
+format_response_cdec <- function (res, sensorNum) {
   
   # Given the raw CSV output from CDEC, process the data into a data frame
   

@@ -18,8 +18,7 @@
 #' 
 #' These three parameters help construct the planned destination path for the 
 #' input file. Using [extract_filename()], the final piece is pulled from 
-#' `inputPath`. After that, `copyFile` (a function still contained within 
-#' the "Shared_Scripts" folder) is called to perform the file copy procedure.
+#' `inputPath`. After that, [copyFile()] is called to perform the file copy procedure.
 #' 
 #' Please note that the function is vectorized, so `inputPath` can contain one or
 #' more filepaths. The destination folder will be the same in all cases. 
@@ -150,7 +149,7 @@ get_archive_path <- function (startDate, endDate, dir, nameStr = "Archive_Locati
   
   
   # Read in the text file to get the path to the actual folder
-  dirPath <- getFile(folderFilePath, fileType = "OTHER")[1]
+  dirPath <- get_file(folderFilePath, fileType = "OTHER")[1]
   
   
   # Make sure the username matches (if "C:/Users/..." is detected)
@@ -245,5 +244,75 @@ get_archive_path <- function (startDate, endDate, dir, nameStr = "Archive_Locati
   
   # If there are no issues, return 'dirPath'
   return(dirPath)
+  
+}
+
+
+
+#' @title ...
+#' 
+#' @description
+#' ...
+#' 
+#' 
+#' @details
+#' ...
+#' 
+#' If 'colNames' is a named vector, the columns extracted from the metadata file
+#' will be renamed to match those names
+#' 
+#' 
+#' @usage ...
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' \dontrun{
+#' # ...
+#' }
+get_column_from_metadata <- function (dirPath, colNames, filename = "metadata.csv") {
+  
+  # Check a metadata file for specific fields
+  # Return a data frame containing only those columns
+  
+  # Given a path to an archive directory containing a metadata file ('dirPath'),
+  # read in the file denoted by 'filename'
+  
+  # Return a subset of that tibble (only the columns whose names appear in 'colNames')
+  
+  
+  # First, read in the metadata file
+  metaDF <- paste0(dirPath, "/", filename) |>
+    normalizePath(mustWork = FALSE) |>
+    get_file(delim = ",")
+  
+  
+  # Confirm that the desired columns are in 'metaDF'
+  if (!all(colNames %in% names(metaDF))) {
+    
+    missingNames <- which(!(colNames %in% names(metaDF)))
+    
+    
+    paste0("Metadata File - Column",
+           if_else(length(missingNames) > 1, "s", ""), 
+           " Not Found\n\n",
+           "The metadata file (located within \"", dirPath, "\") ",
+           "is missing ", length(missingNames), " column",
+           if_else(length(missingNames) > 1, "s", ""), " (", 
+           vec2QuotedStr(colNames[missingNames]), ").\n\n", 
+           "Please investigate and revise the scripts to address this ",
+           "issue.") |>
+      stop_script()
+    
+  }
+  
+  
+  # If there are no issues, return only the specified columns from 'metaDF'
+  return(metaDF |>
+           select(all_of(colNames)))
   
 }

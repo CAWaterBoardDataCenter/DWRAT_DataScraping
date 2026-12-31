@@ -110,7 +110,7 @@ for (i in 1:length(xlsxList)) {
   
   # Make a corresponding ZIP filename for the spreadsheet
   zipPath <- xlsxList[i] |> 
-    str_remove("^.+[/\\\\]") |>
+    extract_filename() |>
     str_replace("\\.xlsx$", ".zip")
   
   

@@ -12,11 +12,6 @@ base::remove(list = ls())
 # Import packages
 source("Additional_Scripts/Load_Packages.R")
 
-
-# Import shared functions
-source("Shared_Scripts/!Shared_Functions_Importer.R")
-
-
 #### Functions ####
 
 mainProcedure <- function () {
@@ -76,7 +71,7 @@ mainProcedure <- function () {
   fromPath <- wsDir |>
     map_chr(~ paste0("W3_LSPC_Watershed/", 
                      filter(., scope == "project" & level == "root") |>
-                       select(path) |> unlist(use.names = FALSE)))
+                       pull(path)))
   
   # Right now, this vector contains the paths to the root watershed folders
   # Adding "/candidate" or "/curated" to these root paths will give the paths to those

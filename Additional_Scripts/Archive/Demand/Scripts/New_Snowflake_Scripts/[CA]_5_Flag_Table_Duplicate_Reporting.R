@@ -47,7 +47,7 @@ cat("\n")
 
 
 
-dupDF <- makeSharePointPath("Program Watersheds/7. Snowflake Demand Data Downloads/Water Use Report Extended") %>%
+dupDF <- makeSharePointPath("Water Use Report Extended") %>%
   list.files(full.names = TRUE) %>%
   sort() %>% tail(1) %>%
   fileRead("fread",
