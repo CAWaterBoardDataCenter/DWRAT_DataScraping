@@ -41,7 +41,9 @@ mainProcedure <- function (gageID = "11466800") {
     "checkForValidKey", "requestUSGS", "validateUSGS", "compareGageAndModel",
     "prepNewDirectory", "generatePlotsAndTable", "generateStreamflowPlot",
     "getNiceAxisBreaks", "setPrecipColumnWidths", "generateComparisonScatterplot",
-    "calcMetrics") |>
+    "calcMetrics", "generate_flow_duration_curve",
+    "reformat_by_flow_percentile", "fill_large_percentile_gaps",
+    "prep_streamflow_for_log", "get_flow_percentiles", "save_chart") |>
     map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   

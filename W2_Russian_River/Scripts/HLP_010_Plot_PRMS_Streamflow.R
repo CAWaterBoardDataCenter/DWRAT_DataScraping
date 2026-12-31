@@ -160,7 +160,8 @@ plotModelResults <- function (dirPath, outDF, prismDF, datDF,
   
   
   # Borrow function that can help generate plots
-  c("generateStreamflowPlot", "getNiceAxisBreaks", "setPrecipColumnWidths") |>
+  c("generateStreamflowPlot", "getNiceAxisBreaks", "setPrecipColumnWidths",
+    "save_chart") |>
     map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
