@@ -45,7 +45,7 @@ source("W2_Russian_River/Scripts/HLP_014_Generate_Metorological_Dataset.R")
 mainProcedure <- function (archiveFiles = TRUE) {
   
   cat("\n\n")
-  cat("Starting 'RRW_012_Process_SRP_Weather_Data.R'!\n")
+  cat("Starting 'RRW_015_Process_SRP_Weather_Data.R'!\n")
   
   
   # Import the start and end date
@@ -100,7 +100,7 @@ mainProcedure <- function (archiveFiles = TRUE) {
   
   
   # Output a completion message
-  cat(col_green("\n'RRW_012_Process_SRP_Weather_Data.R' is complete!\n\n"))
+  cat(col_green("\n'RRW_015_Process_SRP_Weather_Data.R' is complete!\n\n"))
   
   
   # Return nothing

@@ -22,6 +22,7 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
+source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
 
 #### Functions ####
@@ -66,19 +67,18 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   
   # As a final step, convert the data in 'goDF' from units of m^3/s to cfs
   goDF <- goDF |>
-    mutate(Flow = convert_m3s_to_cfs(Flow))
+    mutate(Flow = convert_m3_to_cf(Flow))
   
   
   # Gather precipitation data next
   
   
   # All of the required columns are defined in this script's SRP counterpart,
-  # "HLP_011_Compare_SRP_Output_to_USGS_Gage.R"
+  # "RRW_020_Compare_SRP_Output_to_USGS_Gage.R"
   
   # Import those functions and apply them
-  c("gatherPrecipPRISM", "validateAndSummarizePRISM",
-    "gatherPrecipDAT") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
+  c("gatherPrecipPRISM", "convert_prism_precip", "gatherPrecipDAT") |>
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
   # Use the average precipitation among PRISM grid cells in the RRIHM model domain
@@ -93,16 +93,10 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   datDF <- gatherPrecipDAT(dirPath, startDate, endDate, model = "RRIHM")
   
   
-  # For consistency, have both 'prismDF' and 'datDF' use "PRECIP" as the
+  # For consistency, both 'prismDF' and 'datDF' use "PRECIP" as the
   # name for their precipitation columns (and "Date" for dates)
   
   # Also, their units should be inches
-  
-  # 'datDF' is already setup to meet these requirements
-  # 'prismDF' must be adjusted though
-  # (mm = 1/25.4 in)
-  prismDF <- prismDF |>
-    mutate(PRECIP = `ppt (mm)` / 25.4)
   
   
   cat("\tDone!\n\n")
@@ -114,7 +108,7 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   
   # Once again, import functions from the "SRP" script
   c("checkForValidKey", "requestUSGS", "validateUSGS") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
   # Check if the user provided an API key in the control spreadsheet
@@ -160,11 +154,13 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
   cat("\n[3/3]\tComparing gage data and model results...\n")
   
   
-  # Import the required functions from "HLP_011_Compare_SRP_Output_to_USGS_Gage.R"
+  # Import the required functions from "RRW_020_Compare_SRP_Output_to_USGS_Gage.R"
   c("compareGageAndModel", "prepNewDirectory", "generatePlotsAndTable",
     "generateStreamflowPlot", "getNiceAxisBreaks", "setPrecipColumnWidths",
-    "generateComparisonScatterplot", "calcMetrics") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
+    "generateComparisonScatterplot", "calcMetrics", "generate_flow_duration_curve",
+    "reformat_by_flow_percentile", "fill_large_percentile_gaps",
+    "prep_streamflow_for_log", "get_flow_percentiles", "save_chart") |>
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   compareGageAndModel(usgsDF, goDF, dirPath, gageID, goPath, prismDF, datDF,
                       model = "RRIHM")
@@ -192,6 +188,9 @@ mainProcedure <- function (gageID = "11464000", subbasin = 13) {
 mainProcedure(gageID = "11461500", subbasin = 2)
 mainProcedure(gageID = "11462080", subbasin = 4)
 mainProcedure(gageID = "11464000", subbasin = 13)
+mainProcedure(gageID = "11465390", subbasin = 17)
+mainProcedure(gageID = "11467000", subbasin = 18)
+mainProcedure(gageID = "11467002", subbasin = 19)
 
 
 # Clean up

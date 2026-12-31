@@ -568,7 +568,7 @@ generate_workflow_bat <- function (masterScriptPath, batName, archiveScriptPath)
   
   
   # This batch file requires a path to "Rscript.exe"
-  rPath <- detectRScriptExe()
+  rPath <- detect_Rscript_exe()
   
   
   # Customize the call to R with these options

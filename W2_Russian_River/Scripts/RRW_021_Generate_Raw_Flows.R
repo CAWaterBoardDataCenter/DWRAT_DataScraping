@@ -31,11 +31,16 @@ source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 mainProcedure <- function () {
   
   cat("\n\n")
-  cat("Starting 'RRW_017_Generate_Raw_Flows.R'!\n")
+  cat("Starting 'RRW_021_Generate_Raw_Flows.R'!\n")
   
   
   # Import the start and end date
   source("W2_Russian_River/Scripts/HLP_002_Validate_and_Import_Data_Scraping_Bounds.R")
+  
+  
+  # Import functions from the LSPC procedure for producing raw flows
+  c("adjust_negative_flows", "calc_available_upstream_flow") |>
+    map(~ functionStealer("W3_LSPC_Watershed/scripts/LSPC_023_Finalize_DWRAT_Inputs.R"))
   
   
   # Locate and validate the required PRMS and SRP model files
@@ -147,7 +152,7 @@ mainProcedure <- function () {
   
   
   # Address negative flows if detected in 'flowDF'
-  adjustedDF <- adjustNegativeFlows(flowDF)
+  adjustedDF <- balance_out_negative_flows(flowDF)
   
   
   cat("\tDone!\n\n")
@@ -197,7 +202,7 @@ mainProcedure <- function () {
   
   
   # Output a completion message
-  cat(col_green("\n'RRW_017_Generate_Raw_Flows.R' is complete!\n\n"))
+  cat(col_green("\n'RRW_021_Generate_Raw_Flows.R' is complete!\n\n"))
   
   
   # Return nothing
@@ -465,7 +470,7 @@ processInqCSV <- function (inqDF) {
   
   # ft^3/s * 60 s/min * 60 min/hr * 24 hr/day * 1/43559.9 AF/ft^3
   inqDF <- inqDF |>
-    mutate(across(matches("[0-9]"), ~ convert_cfs_to_af(.) * 60 * 60 * 24))
+    mutate(across(matches("[0-9]"), ~ convert_cf_to_af(.) |> convert_per_sec_to_per_day()))
   
   
   # After that, sum up the AF/day values by year and month
@@ -546,7 +551,7 @@ processGag <- function (gagList, reductionDF) {
   # Convert the units from ft^3/day to AF/day next
   # (There are 43,559.9 cubic feet in 1 acre-foot)
   gagDF <- gagDF |>
-    mutate(across(starts_with("GAG_"), convert_cfs_to_af))
+    mutate(across(starts_with("GAG_"), convert_cf_to_af))
   
   
   # After that, define the sub-basin flow values using the GAG data
@@ -705,26 +710,6 @@ mergeAndValidateFlows <- function (inqDF, gagDF, numBasins = 28,
   }
   
   
-  # Output a warning if negative flows are detected in 'flowDF'
-  if (map_lgl(flowDF, ~ any(. < 0)) |> any()) {
-    
-    # Get the specific sub-basins with negative flows
-    negIndices <- flowDF |>
-      map_lgl(~ !is.Date(.) & any(. < 0)) |>
-      which()
-    
-    
-    paste0("\nNegative flows detected in data for Subbasin",
-           if_else(length(negIndices) > 1, "s", ""), " ",
-           vec2QuotedStr(names(flowDF)[negIndices]), "!") |>
-      errWrap() |>
-      message()
-    
-    cat("\n")
-    
-  }
-  
-  
   # Finally, adjust the formatting of 'flowDF' and return it
   return(flowDF |>
            select(Date, all_of(as.character(1:numBasins))) |>
@@ -734,7 +719,7 @@ mergeAndValidateFlows <- function (inqDF, gagDF, numBasins = 28,
 
 
 
-adjustNegativeFlows <- function (flowDF) {
+balance_out_negative_flows <- function (flowDF) {
   
   # In each year-month pair of 'flowDF', 
   # if there are negative flows in a sub-basin, 
@@ -750,197 +735,33 @@ adjustNegativeFlows <- function (flowDF) {
   }
   
   
-  # Otherwise, read in a connectivity table for the watershed
+  # If not, notify the user that negative flows are present in some sub-basins
+  
+  # Get the specific sub-basins with negative flows
+  negIndices <- flowDF |>
+    map_lgl(~ !is.Date(.) & any(. < 0)) |>
+    which()
+  
+  
+  cat("\n")
+  paste0("Negative flows detected in data for Subbasin(s) ",
+         vec2QuotedStr(names(flowDF)[negIndices]), "!") |>
+    errWrap() |>
+    message()
+  cat("\n")
+  
+  
+  # Next, proceed with the actual procedure to address negative flows
+  
+  # Read in a connectivity table for the watershed
   # It needs some preparations before it can be used
   # Those operations are performed in `getBasinConnectivity`
-  connDF <- getBasinConnectivity()
+  connDF <- getBasinConnectivity(lspc.like = TRUE)
   
   
-  # Next, iterate through each of the rows in 'flowDF'
-  for (i in 1:nrow(flowDF)) {
-    
-    # Each row of 'flowDF' is a different year-month pair
-    
-    # Check if any flows are negative for this iteration
-    # If there are no negative flows, skip it
-    if (!any(select(flowDF[i, ], -Date) < 0)) {
-      
-      next
-      
-    }
-    
-    
-    # While there are negative flows in this row of 'flowDF',
-    # keep going through this loop
-    while (any(select(flowDF[i, ], -Date) < 0)) {
-      
-      # Check which columns in 'flowDF' have negative flows
-      colIndex <- which(flowDF[i, ] < 0 & names(flowDF) != "Date")
-      
-      
-      # Get the sub-basin numbers that correspond to the 
-      # 'colIndex' values with negative flows
-      basinNum <- names(flowDF)[colIndex] |>
-        as.numeric()
-      
-      
-      # Iterate through these negative flow basins
-      for (j in 1:length(basinNum)) {
-        
-        # For this iteration's sub-basin,
-        # Identify which sub-basin is upstream of it
-        upstreamBasin <- connDF$BASIN_NUM[connDF$FLOWS_TO_NUM == basinNum[j]]
-        
-        
-        # If no sub-basin is upstream of this negative flow sub-basin,
-        if (length(upstreamBasin) == 0) {
-          
-          # Just zero out the sub-basin's flow
-          flowDF[i, colIndex[j]] <- 0
-          
-          
-        # Otherwise, if exactly one sub-basin is upstream of the basin
-        } else if (length(upstreamBasin) == 1) {
-          
-          # Get the index in 'flowDF' where this upstream sub-basin is located
-          upstreamIndex <- which(names(flowDF) == upstreamBasin)
-          
-          
-          # Double-check that the index is valid
-          if (length(upstreamIndex) == 0) {
-            
-            paste0("Sub-Basin ID Not Present in Raw Flows\n\n",
-                   "For ", flowDF$Date[i], ", the script attempted to extract ",
-                   "data related to Sub-Basin \"", upstreamBasin, "\". ",
-                   "However, the procedure failed to find a matching column ",
-                   "in the flow dataset.\n\n",
-                   "This could be an error in the flow data or in the ",
-                   "sub-basin connectivity table. Please investigate.") |>
-              errWrap() |>
-              stop()
-            
-          } else if (length(upstreamIndex) > 1) {
-            
-            paste0("Sub-Basin ID Not Present More Than Once In Raw Flows\n\n",
-                   "For ", flowDF$Date[i], ", the script attempted to extract ",
-                   "data related to Sub-Basin \"", upstreamBasin, "\". ",
-                   "However, the procedure encountered multiple columns with ",
-                   "this name in the flow dataset.\n\n",
-                   "This is likely a script error. Please investigate.") |>
-              errWrap() |>
-              stop()
-            
-          }
-          
-          
-          # Add the negative flow value to the upstream basin's value
-          # (This is like "borrowing" flow from upstream 
-          #  to zero out the negative flow)
-          flowDF[i, upstreamIndex] <- 
-            flowDF[i, upstreamIndex] + flowDF[i, colIndex[j]]
-          
-          
-          # Then, set the negative flow to zero in the flagged basin
-          flowDF[i, colIndex[j]] <- 0
-          
-          
-        # If a sub-basin has multiple direct upstream sub-basins
-        } else {
-          
-          # Split the negative flow between all upstream sub-basins
-          # (i.e., "borrow" some flow from every sub-basin)
-          
-          # For each upstream sub-basin, get the TOTAL flow available in 
-          # those sub-basins (including their respective upstream sub-basins)
-          
-          # Then calculate a ratio for each upstream sub-basin and use that 
-          # to determine the flow contribution from each sub-basin in 
-          # 'upstreamBasin' (i.e., the amount of flow from each sub-basin that
-          # will offset the negative flow value)
-          totalAvailability <- upstreamBasin |>
-            map_dbl(~ calcTotalAvailableFlow(connDF, flowDF[i, ], .))
-          
-          
-          # If the total available upstream flow is zero, just set the 
-          # negative flow entry in 'flowDF' to zero
-          if (all(totalAvailability == 0)) {
-            
-            # (This applies only if every upstream sub-basin has zero flow available)
-            flowDF[i, colIndex[j]] <- 0
-            
-          } else {
-            
-            # Otherwise, calculate ratios based on 'totalAvailability'
-            contributionRatios <- totalAvailability / sum(totalAvailability)
-            
-            
-            # From each of the sub-basins that are upstream of 'basinNum',
-            # take flow based on its corresponding ratio
-            for (k in 1:length(upstreamBasin)) {
-              
-              # Locate one of the immediately upstream sub-basins in 'flowDF'
-              upstreamIndex <- which(names(flowDF) == upstreamBasin[k])
-              
-              
-              # Double-check that the index is valid
-              if (length(upstreamIndex) == 0) {
-                
-                paste0("Sub-Basin ID Not Present in Raw Flows\n\n",
-                       "For ", flowDF$Date[i], ", the script attempted to extract ",
-                       "data related to Sub-Basin \"", upstreamBasin[k], "\". ",
-                       "However, the procedure failed to find a matching column ",
-                       "in the flow dataset.\n\n",
-                       "This could be an error in the flow data or in the ",
-                       "sub-basin connectivity table. Please investigate.") |>
-                  errWrap() |>
-                  stop()
-                
-              } else if (length(upstreamIndex) > 1) {
-                
-                paste0("Sub-Basin ID Not Present More Than Once In Raw Flows\n\n",
-                       "For ", flowDF$Date[i], ", the script attempted to extract ",
-                       "data related to Sub-Basin \"", upstreamBasin[k], "\". ",
-                       "However, the procedure encountered multiple columns with ",
-                       "this name in the flow dataset.\n\n",
-                       "This is likely a script error. Please investigate.") |>
-                  errWrap() |>
-                  stop()
-                
-              }
-              
-              
-              # Adjust the upstream sub-basin and "borrow" some flow to offset
-              # the negative value in that sub-basin
-              flowDF[i, upstreamIndex] <- 
-                flowDF[i, upstreamIndex] + 
-                contributionRatios[k] * flowDF[i, colIndex[j]]
-              
-              
-              # The contribution ratios consider the flow available in the 
-              # entire upstream path for each immediately upstream sub-basin
-              
-              # So, it is possible that the immediately upstream sub-basin will
-              # get a negative flow value after this operation
-              
-              # That's okay though, because the "while" loop will keep going
-              # as long as there are any negative flows
-              
-            }
-            
-            
-            # After "borrowing" flow from each of the immediately upstream
-            # sub-basins, set the negative flow in the flagged basin to zero 
-            flowDF[i, colIndex[j]] <- 0
-            
-          } 
-          
-        } # End of conditional for multiple upstream sub-basins
-        
-      } # End of loop through negative sub-basins
-      
-    } # End of while loop for negative flows in a row of 'flowDF'
-    
-  } # End of loop through each year-month pair in 'flowDF'
+  # Rely on functions from the LSPC procedure next
+  flowDF <- flowDF |>
+    adjust_negative_flows(connDF)
   
   
   # Finally, return 'flowDF'
@@ -950,7 +771,7 @@ adjustNegativeFlows <- function (flowDF) {
 
 
 
-getBasinConnectivity <- function () {
+getBasinConnectivity <- function (lspc.like = FALSE) {
   
   # Read in a table that expresses the connectivity between sub-basins
   # in the watershed
@@ -964,7 +785,7 @@ getBasinConnectivity <- function () {
   
   
   # Use a validation function from another script
-  functionStealer("W2_Russian_River/Scripts/RRW_019_Finalize_DWRAT_Inputs.R",
+  functionStealer("W2_Russian_River/Scripts/RRW_023_Finalize_DWRAT_Inputs.R",
                   "validateBasins")
   
   
@@ -1046,7 +867,7 @@ getBasinConnectivity <- function () {
   }
   
   
-  # One final check is needed before correcting the negative flows
+  # Two checks are needed before correcting the negative flows
   # Make sure there are no missing values in "BASIN_NUM" and "FLOWS_TO_NUM"
   if (anyNA(connDF$BASIN_NUM) || anyNA(connDF$FLOWS_TO_NUM)) {
     
@@ -1067,56 +888,33 @@ getBasinConnectivity <- function () {
   }
   
   
+  # Also, make sure no sub-basin has flow branching
+  # (i.e., its flow cannot be divided between different immediately downstream sub-basins)
+  # This violates an important assumption of the the modeling framework,
+  # and no code has been written for handling that case
+  error_if(nrow(connDF) != length(unique(connDF$BASIN_NUM)),
+           paste0("Ambiguous Connectivity Matrix\n\n",
+                  "Each sub-basin should have, at most, one immediate downstream ",
+                  "sub-basin. A sub-basin's flows cannot be split across ",
+                  "multiple sub-basins in parallel. This violates a key ",
+                  "assumption of the modeling framework. Please investigate.\n\n",
+                  "This error occurred for \"", basinPath, "\""))
+  
+  
+  # As a final optional step, if 'lspc.like' is TRUE, 
+  # adjust 'connDF' to be more similar to the 'flowsTo' variable used in
+  # various LSPC workflow functions for DWRAT
+  if (lspc.like == TRUE) {
+    
+    connDF <- connDF |>
+      select(BASIN_NUM, FLOWS_TO_NUM) |>
+      rename(SUBWATERSHED = BASIN_NUM, FLOWS_TO = FLOWS_TO_NUM)
+    
+  }
+  
+  
   # Finally, return 'connDF'
   return(connDF)
-  
-}
-
-
-
-calcTotalAvailableFlow <- function (connDF, flowRow, startingBasin) {
-  
-  # Given 'flowRow', which contains flow values for each sub-basin,
-  # and 'connDF', which expresses the connectivity between sub-basins,
-  # determine the total available flow from 'startinBasin' and ALL of 
-  # its upstream sub-basins
-  
-  
-  # Define 'upstreamVec' to hold all upstream sub-basins
-  # (starting with the one defined in 'startingBasin')
-  upstreamVec <- startingBasin
-  
-  
-  # This variable will contain the total available upstream flow
-  # Start with the sum of the flow available in 'startingBasin'
-  totalFlow <- flowRow[1, which(names(flowRow) == startingBasin)] |>
-    sum()
-  
-  
-  # While 'upstreamVec' still contains sub-basins
-  while (length(upstreamVec) > 0) {
-    
-    # Identify which sub-basins are upstream of the one(s) that appear 
-    # currently in 'upstreamVec'
-    upstreamVec <- connDF$BASIN_NUM[which(connDF$FLOWS_TO_NUM %in% upstreamVec)]
-    
-    
-    # Add to 'totalFlow' the flows of each of the sub-basins in 'upstreamVec'
-    # (If 'upstreamVec' is empty, it will contribute "0" to 'totalFlow')
-    totalFlow <- totalFlow +
-      sum(flowRow[1, which(names(flowRow) %in% upstreamVec)])
-    
-  }
-  
-  
-  # If 'totalFlow' is negative, return 0 as the total available upstream flow
-  if (totalFlow < 0) {
-    return(0)
-  }
-  
-  
-  # Otherwise, return 'totalFlow' if it's a positive number
-  return(totalFlow)
   
 }
 

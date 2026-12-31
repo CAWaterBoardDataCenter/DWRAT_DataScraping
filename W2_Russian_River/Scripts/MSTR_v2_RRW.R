@@ -148,19 +148,19 @@ source("W2_Russian_River/Scripts/RRW_v2_022_Generate_Raw_Flows.R")
 
 
 # Ensure that Anaconda and a "paradigm-dwrat" environment are present
-source("W2_Russian_River/Scripts/RRW_018_DWRAT_Precheck.R")
+source("W2_Russian_River/Scripts/RRW_022_DWRAT_Precheck.R")
 
 
 # Prepare the input files for DWRAT and setup the Paradigm DWRAT script
-source("W2_Russian_River/Scripts/RRW_019_Finalize_DWRAT_Inputs.R")
+source("W2_Russian_River/Scripts/RRW_023_Finalize_DWRAT_Inputs.R")
 
 
 # Run DWRAT
-source("W2_Russian_River/Scripts/RRW_020_Run_DWRAT.R")
+source("W2_Russian_River/Scripts/RRW_024_Run_DWRAT.R")
 
 
 # Perform final post-processing steps
-source("W2_Russian_River/Scripts/RRW_021_DWRAT_Cleanup.R")
+source("W2_Russian_River/Scripts/RRW_025_DWRAT_Cleanup.R")
 
 
 #### Extra Scripts ####

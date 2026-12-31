@@ -13,54 +13,58 @@
 
 
 #### Environment Management ####
-require(renv)
+library(renv)
+
+#### Data Plotting ####
+library(scales)
+library(ggrepel)
 
 #### Data Wrangling ####
-require(data.table)
-require(tidyverse)
-require(janitor)
+library(data.table)
+library(tidyverse)
+library(janitor)
 
 #### XLSX Operations ####
-require(openxlsx)
-require(readxl)
-require(writexl)
-require(openxlsx2)
-require(encharter)
+library(openxlsx)
+library(readxl)
+library(writexl)
+library(openxlsx2)
+library(encharter)
 
 #### Web Requests ####
-require(httr)
-require(rvest)
-require(RSelenium)
-require(wdman)
-require(netstat)
-require(binman)
-require(jsonlite)
+library(httr)
+library(rvest)
+library(RSelenium)
+library(wdman)
+library(netstat)
+library(binman)
+library(jsonlite)
 
 #### GIS ####
-require(sf)
-require(stars)
-require(lwgeom)
-require(mapview)
-require(webshot)
-require(polylabelr)
-require(colorspace)
-require(leaflet)
-require(leafem)
-require(arcgis)
-require(units)
+library(sf)
+library(stars)
+library(lwgeom)
+library(mapview)
+library(webshot)
+library(polylabelr)
+library(colorspace)
+library(leaflet)
+library(leafem)
+library(arcgis)
+library(units)
 
 #### Databases ####
-require(odbc)
-require(DBI)
+library(odbc)
+library(DBI)
 
 #### Miscellaneous ####
-require(cli)            # Command line colors
-require(fs)             # File and directory management
-require(SPEI)           # Standard Precipitation Index (SPI)
+library(cli)            # Command line colors
+library(fs)             # File and directory management
+library(SPEI)           # Standard Precipitation Index (SPI)
 
 #### Custom Package ####
-require(devtools)
-require(roxygen2)
+library(devtools)
+library(roxygen2)
 
 # Use another script to load the "SDA" package
 source("Additional_Scripts/Custom_Package_Setup.R")

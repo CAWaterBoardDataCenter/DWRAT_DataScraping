@@ -12,6 +12,7 @@ base::remove(list = ls())
 
 
 # Shared functions and required packages
+source("Additional_Scripts/Load_Packages.R")
 
 
 #### PROCEDURE ####
@@ -64,12 +65,6 @@ ctrlDF <- ctrlDF |>
 stopifnot(!anyNA(ctrlDF$SUBBASIN_POLYGONS_DATABASE_PATH))
 
 
-# Function stealer
-# Borrow functions for calling other R scripts without environment-clearing commands
-c("toggleAndRunScript", "toggleRemoveFunctions") |>
-  map(~ functionStealer("W2_Russian_River/Scripts/HLP_008_Update_Main_DAT_and_Historic_Precip_Files.R", .))
-
-
 # Loop through every watershed
 for (i in 1:nrow(ctrlDF)) {
   
@@ -85,8 +80,8 @@ for (i in 1:nrow(ctrlDF)) {
   writeOutput(selLines, "W1_Watershed_Demand/Scripts/Watershed_Selection.R")
   
   
-  # Run the catchment QAQC script
-  toggleAndRunScript("W1_Watershed_Demand/Scripts/Catchment_QAQC.R")
+  # Run the catchment QAQC script (without clearing the environment)
+  toggle_and_run_script("W1_Watershed_Demand/Scripts/Catchment_QAQC.R")
   
 }
 

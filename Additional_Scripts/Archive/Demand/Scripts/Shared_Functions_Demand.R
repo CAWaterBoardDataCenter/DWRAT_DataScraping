@@ -139,7 +139,7 @@ getFromMasterControl <- function (fieldName) {
 
 
 
-st_poi <- function (x) {
+old_st_poi <- function (x) {
   
   # Given an 'sf' object, calculate the approximate 
   # Pole of Inaccessibility (POI) for each polygon

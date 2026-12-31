@@ -18,6 +18,7 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
+source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
 
 #### Functions ####
@@ -25,7 +26,7 @@ source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 mainProcedure <- function () {
   
   cat("\n\n")
-  cat("Starting 'HLP_010_Plot_PRMS_Streamflow.R'!\n")
+  cat("Starting 'RRW_013_Plot_PRMS_Streamflow.R'!\n")
   
   
   # Import the start and end date
@@ -60,8 +61,8 @@ mainProcedure <- function () {
   # the files
   
   # Use functions from another script to handle that process
-  c("gatherPrecipPRISM", "validateAndSummarizePRISM") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
+  c("gatherPrecipPRISM", "convert_prism_precip") |>
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
   # Collect PRISM precipitation data that is averaged for 
@@ -70,25 +71,18 @@ mainProcedure <- function () {
   
   
   # Import more precipitation data from the DAT file that was used to run PRMS
-  # "HLP_011_Compare_SRP_Output_to_USGS_Gage.R" has a function for that too
-  functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", 
+  # "RRW_020_Compare_SRP_Output_to_USGS_Gage.R" has a function for that too
+  functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", 
                   "gatherPrecipDAT")
   
   
   datDF <- gatherPrecipDAT(dirPath, startDate, endDate, model = "PRMS")
   
   
-  # For consistency, have both 'prismDF' and 'datDF' use "PRECIP" as the
+  # For consistency, both 'prismDF' and 'datDF' use "PRECIP" as the
   # name for their precipitation columns (and "Date" for dates)
   
   # Also, their units should be inches, not millimeters
-  # (1 in = 25.4 mm)
-  prismDF <- prismDF |>
-    mutate(PRECIP = convert_mm_to_in(`ppt (mm)`))
-  
-  
-  datDF <- datDF |>
-    mutate(PRECIP = convert_mm_to_in(PRECIP))
   
   
   cat("\tDone!\n\n")
@@ -106,7 +100,7 @@ mainProcedure <- function () {
   
   
   # Output a completion message
-  cat(col_green("\n'HLP_010_Plot_PRMS_Streamflow.R' is complete!\n\n"))
+  cat(col_green("\n'RRW_013_Plot_PRMS_Streamflow.R' is complete!\n\n"))
   
   
   # Return nothing
@@ -144,7 +138,7 @@ plotModelResults <- function (dirPath, outDF, prismDF, datDF,
   
   # ft^3/s * 60 s/min * 60 min/hr * 24 hr/day * 1/43559.9 AF/ft^3
   dailyDF <- outDF |>
-    mutate(FLOW = convert_cfs_to_af(`sim (cfs)`) * 60 * 60 * 24,
+    mutate(FLOW = convert_cf_to_af(`sim (cfs)`) |> convert_per_sec_to_per_day(),
            DATE = paste0(Year, "-", mo, "-", day) |>
              as.Date(format = "%Y-%m-%d")) |>
     select(DATE, FLOW)
@@ -152,7 +146,7 @@ plotModelResults <- function (dirPath, outDF, prismDF, datDF,
   
   # After that, create a new folder in the PRMS "output" directory 
   # This will hold the data output by this function
-  functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", 
+  functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", 
                   "prepNewDirectory")
   
   
@@ -166,8 +160,9 @@ plotModelResults <- function (dirPath, outDF, prismDF, datDF,
   
   
   # Borrow function that can help generate plots
-  c("generateStreamflowPlot", "getNiceAxisBreaks", "setPrecipColumnWidths") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
+  c("generateStreamflowPlot", "getNiceAxisBreaks", "setPrecipColumnWidths",
+    "save_chart") |>
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
   # First generate plots for the full dataset

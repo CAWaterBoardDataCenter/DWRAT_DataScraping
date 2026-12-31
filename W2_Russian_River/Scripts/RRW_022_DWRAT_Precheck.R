@@ -17,7 +17,7 @@ source("Additional_Scripts/Load_Packages.R")
 mainProcedure <- function () {
   
   cat("\n\n")
-  cat("Starting 'RRW_018_DWRAT_Precheck.R'!\n")
+  cat("Starting 'RRW_022_DWRAT_Precheck.R'!\n")
   
   
   # Perform the entirety of this script's procedure in another function
@@ -25,7 +25,7 @@ mainProcedure <- function () {
   dwrat_precheck()
   
   
-  cat(col_green("\n'RRW_018_DWRAT_Precheck.R' is complete!\n\n"))
+  cat(col_green("\n'RRW_022_DWRAT_Precheck.R' is complete!\n\n"))
   
   
   # Return nothing

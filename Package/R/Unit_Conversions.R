@@ -3,7 +3,7 @@
 #### Functions ####
 
 
-#' @title Convert cfs to AF/s
+#' @title Convert ft^3 to AF
 #' 
 #' @description
 #' Convert the volume component from cubic feet to acre-feet
@@ -23,7 +23,7 @@
 #' @examples
 #' # ...
 #' 
-convert_cfs_to_af <- function (x) {
+convert_cf_to_af <- function (x) {
   
   # Confirm that 'x' is a numeric vector
   validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
@@ -41,7 +41,7 @@ convert_cfs_to_af <- function (x) {
 
 
 
-#' @title Convert m^3/s to AF/s
+#' @title Convert m^3 to AF
 #' 
 #' @description
 #' Convert the volume component from cubic meters to acre-feet
@@ -61,7 +61,7 @@ convert_cfs_to_af <- function (x) {
 #' @examples
 #' # ...
 #' 
-convert_m3s_to_af <- function (x) {
+convert_m3_to_af <- function (x) {
   
   # Confirm that 'x' is a numeric vector
   validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
@@ -79,7 +79,7 @@ convert_m3s_to_af <- function (x) {
 
 
 
-#' @title Convert cfs to m^3/s
+#' @title Convert ft^3 to m^3
 #' 
 #' @description
 #' Convert the volume component from cubic feet to cubic meters
@@ -99,7 +99,7 @@ convert_m3s_to_af <- function (x) {
 #' @examples
 #' # ...
 #' 
-convert_cfs_to_m3s <- function (x) {
+convert_cf_to_m3 <- function (x) {
   
   # Confirm that 'x' is a numeric vector
   validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
@@ -117,7 +117,7 @@ convert_cfs_to_m3s <- function (x) {
 
 
 
-#' @title Convert m^3/s to cfs
+#' @title Convert m^3 to ft^3
 #' 
 #' @description
 #' Convert the volume component from cubic meters to cubic feet
@@ -137,7 +137,7 @@ convert_cfs_to_m3s <- function (x) {
 #' @examples
 #' # ...
 #' 
-convert_m3s_to_cfs <- function (x) {
+convert_m3_to_cf <- function (x) {
   
   # Confirm that 'x' is a numeric vector
   validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
@@ -299,3 +299,43 @@ convert_mm_to_in <- function (x) {
 }
 
 
+
+#' @title Convert "Per Second" to "Per Day"
+#' 
+#' @description
+#' Convert time values in a denominator from seconds to days
+#' 
+#' @details
+#' 
+#' ...
+#' 
+#' @usage ...
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+#' 
+convert_per_sec_to_per_day <- function (x) {
+  
+  # Confirm that 'x' is a numeric vector
+  validate_parameter(x, type = "double", integer.is.double = TRUE, na.okay = TRUE)
+  
+  
+  # There are:
+  # 60 seconds in one minute,
+  # 60 minutes in one hour, and 
+  # 24 hours in one day
+  
+  # If 'x' has units of "something / second", to convert this to "something / day",
+  # we have to multiply by the above three numbers
+  
+  # ?/sec  *  60 sec/min  *  60 min/hr  *  24 hr/day  =  ?/day
+  
+  return(x * 60 * 60 * 24)
+  
+}

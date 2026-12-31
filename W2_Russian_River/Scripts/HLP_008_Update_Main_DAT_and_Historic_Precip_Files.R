@@ -332,19 +332,19 @@ download_weather_data <- function (datStart, datEnd, actualStart, actualEnd) {
   
   
   # Request NOAA data
-  toggleAndRunScript("W2_Russian_River/Scripts/RRW_002_NOAA_API_Scraper.R")
+  toggle_and_run_script("W2_Russian_River/Scripts/RRW_002_NOAA_API_Scraper.R")
   
   
   # Run the RAWS script after that
-  toggleAndRunScript("W2_Russian_River/Scripts/RRW_003_RAWS_HTTP_Scraper.R")
+  toggle_and_run_script("W2_Russian_River/Scripts/RRW_003_RAWS_HTTP_Scraper.R")
   
   
   # Then, get CIMIS data
-  toggleAndRunScript("W2_Russian_River/Scripts/RRW_004_CIMIS_API_Scraper.R")
+  toggle_and_run_script("W2_Russian_River/Scripts/RRW_004_CIMIS_API_Scraper.R")
   
   
   # After that, get CDEC data
-  toggleAndRunScript("W2_Russian_River/Scripts/RRW_005_CDEC_API_Scraper.R")
+  toggle_and_run_script("W2_Russian_River/Scripts/RRW_005_CDEC_API_Scraper.R")
   
   
   # After running these scripts, revert the dates in the control script
@@ -380,8 +380,8 @@ updateDAT_PRMS <- function (datStart, datEnd, dlStart, latestPathPRMS,
   # Combine the downloaded weather data after that
   # Disable the `mainProcedure` call when this occurs
   # (Doing so just loads the functions into the current environment)
-  toggleAndRunScript("W2_Russian_River/Scripts/RRW_007_Process_PRMS_Weather_Data.R", 
-                     includeMainCall = TRUE)
+  toggle_and_run_script("W2_Russian_River/Scripts/RRW_007_Process_PRMS_Weather_Data.R", 
+                        disable.main.call = TRUE)
   
   
   # Call `mainProcedure` for the script that combines PRMS weather data
@@ -474,7 +474,7 @@ updateDAT_SRP <- function (datStart, datEnd, latestPathSRP,
   # In this function:
   
   #  (*) Process the weather file
-  #      Using pieces of "RRW_012_Process_SRP_Weather_Data.R"
+  #      Using pieces of "RRW_015_Process_SRP_Weather_Data.R"
   
   #  (*) Ensure that data for WY1948 to the end of CY1980 is represented
   #      using the data in 'latestPathSRP'
@@ -488,8 +488,8 @@ updateDAT_SRP <- function (datStart, datEnd, latestPathSRP,
   # Combine the downloaded weather data after that
   # Disable the `mainProcedure` call when this occurs
   # (Doing so just loads the functions into the current environment)
-  toggleAndRunScript("W2_Russian_River/Scripts/RRW_012_Process_SRP_Weather_Data.R", 
-                     includeMainCall = TRUE)
+  toggle_and_run_script("W2_Russian_River/Scripts/RRW_015_Process_SRP_Weather_Data.R", 
+                        disable.main.call = TRUE)
   
   
   # Call `mainProcedure` for the script that combines SRP weather data
@@ -845,161 +845,6 @@ findAndReplace <- function (vec, pattern, replacement) {
   
   # Return 'vec' after this change
   return(vec)
-  
-}
-
-
-
-toggleAndRunScript <- function (scriptPath, includeMainCall = FALSE) {
-  
-  # In the text of another script, temporarily disable the `remove` function calls
-  # (and possibly the `mainProcedure` call too)
-  
-  # Then, run a different script
-  
-  # After that, enable the `remove` function calls again (along with `mainProcedure`)
-  
-  
-  # Disable `base::remove(list = ls())`
-  toggleRemoveFunctions(scriptPath, commentOut = TRUE)
-  
-  
-  # If 'includeMainCall' is TRUE, toggle `mainProcedure` too
-  if (includeMainCall) {
-    toggleMainFunctionCall(scriptPath, commentOut = TRUE)
-  }
-  
-  
-  # Run the script
-  source(scriptPath)
-  
-  
-  # Enable `base::remove(list = ls())`
-  toggleRemoveFunctions(scriptPath, commentOut = FALSE)
-  
-  
-  # If 'includeMainCall' is TRUE, restore the call to `mainProcedure` 
-  if (includeMainCall) {
-    toggleMainFunctionCall(scriptPath, commentOut = FALSE)
-  }
-  
-  
-  # Return nothing
-  return(invisible(NULL))
-  
-}
-
-
-
-toggleRemoveFunctions <- function (scriptPath, commentOut = TRUE) {
-  
-  # Edit a script to either comment or uncomment the lines that 
-  # clear the working environment
-  
-  # This script searches for lines that contain:
-  # "base::remove(list = ls())"
-  
-  # If 'commentOut' is TRUE, add "#" to the beginning of these lines
-  
-  # If 'commentOut' is FALSE, remove "#" from the beginning of these lines
-  
-  
-  # Read the lines of 'scriptPath'
-  scriptVec <- get_file(scriptPath, fileType = "OTHER")
-  
-  
-  # Get the lines that clear the environment
-  matchLines <- find_matches(scriptVec, "^[ #]*base::remove\\(list = ls\\(\\)\\)\\s*$", 
-                             minMatches = 1, maxMatches = Inf, filePath = scriptPath)
-  
-  # This regular expression checks for lines that:
-  
-  #  (*) Optionally start with one or more spaces and/or comment hashtags
-  #  (*) Contains "base::remove(list = ls())"
-  #  (*) Optionally end with one or more spaces
-  
-  
-  # If 'commentOut' is TRUE, set those lines with a "#" at the beginning
-  # Otherwise, set those lines without any "#" at the beginning
-  if (commentOut) {
-    
-    # Make sure these removal lines are commented out
-    scriptVec[matchLines] <- paste0("# ", scriptVec[matchLines])
-    
-  } else {
-    
-    # Make sure these removal lines are NOT commented out
-    scriptVec[matchLines] <- scriptVec[matchLines] |>
-      str_remove("^[ #]*")
-    
-  }
-  
-  
-  # Write 'scriptVec' back to its file
-  writeOutput(scriptVec, scriptPath, "write_lines", quietly = TRUE)
-  
-  
-  # Return nothing
-  return(invisible(NULL))
-  
-}
-
-
-
-toggleMainFunctionCall <- function (scriptPath, commentOut = TRUE, 
-                                    mainName = "mainProcedure") {
-  
-  # Edit a script to either comment or uncomment the line that 
-  # executed the primary function (commonly called "mainProcedure")
-  
-  # This script searches for lines that contain:
-  # 'mainName' followed by an left parenthesis "("
-  
-  # If 'commentOut' is TRUE, add "#" to the beginning of these lines
-  
-  # If 'commentOut' is FALSE, remove "#" from the beginning of these lines
-  
-  
-  # Read the lines of 'scriptPath'
-  scriptVec <- get_file(scriptPath, fileType = "OTHER")
-  
-  
-  # Get the lines that clear the environment
-  matchLines <- mainName |>
-    str_escape() |>
-    paste0("^[ #]*", ... = _, "\\(") |>
-    find_matches(scriptVec, pattern = _, 
-                 minMatches = 1, maxMatches = 1, filePath = scriptPath)
-  
-  # This regular expression checks for lines that:
-  
-  #  (*) Optionally start with one or more spaces and/or comment hashtags
-  #  (*) Contains the function name 'mainName' (e.g., "mainProcedure")
-  #  (*) Followed by one opening parenthesis "("
-  
-  
-  # If 'commentOut' is TRUE, set those lines with a "#" at the beginning
-  # Otherwise, set those lines without any "#" at the beginning
-  if (commentOut) {
-    
-    # Make sure these removal lines are commented out
-    scriptVec[matchLines] <- paste0("# ", scriptVec[matchLines])
-    
-  } else {
-    
-    # Make sure these removal lines are NOT commented out
-    scriptVec[matchLines] <- scriptVec[matchLines] |>
-      str_remove("^[ #]*")
-    
-  }
-  
-  
-  # Write 'scriptVec' back to its file
-  writeOutput(scriptVec, scriptPath, "write_lines", quietly = TRUE)
-  
-  
-  # Return nothing
-  return(invisible(NULL))
   
 }
 

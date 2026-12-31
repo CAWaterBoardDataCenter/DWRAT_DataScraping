@@ -17,6 +17,7 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
+source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
 
 #### Functions ####
@@ -24,7 +25,7 @@ source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 mainProcedure <- function () {
   
   cat("\n\n")
-  cat("Starting 'HLP_009_Compare_PRMS_Precip.R'!\n")
+  cat("Starting 'RRW_012_Compare_PRMS_Precip.R'!\n")
   
   
   # Import the start and end date
@@ -59,10 +60,10 @@ mainProcedure <- function () {
   # The domain data downloaded in this workflow run covers much of the current WY
   # There may be a gap between them too, meaning that more data could be required
   
-  # This procedure was completed in "HLP_011_Compare_SRP_Output_to_USGS_Gage.R"
+  # This procedure was completed in "RRW_020_Compare_SRP_Output_to_USGS_Gage.R"
   # Its functions can be reused here for PRMS
-  c("gatherPrecipPRISM", "validateAndSummarizePRISM") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
+  c("gatherPrecipPRISM", "convert_prism_precip") |>
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
   # Gather precipitation data
@@ -71,28 +72,22 @@ mainProcedure <- function () {
   
   # Get data from the DAT file as well
   
-  # Another function in "HLP_011_Compare_SRP_Output_to_USGS_Gage.R" 
+  # Another function in "RRW_020_Compare_SRP_Output_to_USGS_Gage.R" 
   # can help with that
-  functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", 
+  functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", 
                   "gatherPrecipDAT")
   
   
+  # This will compress the precipitation data in the model DAT file into 
+  # a two-column tibble ("Date" and "PRECIP")
   datDF <- gatherPrecipDAT(dirPath, startDate, endDate, model = "PRMS")
   
   
   # For consistency, have both 'pastPrecip' and 'datDF' use "PRECIP" as the
-  # name for their precipitation columns and "DATE" for their date columns
+  # name for their precipitation columns and "Date" for their date columns
   
   # Also, their units should be inches, not millimeters
   # (1 in = 25.4 mm)
-  pastPrecip <- pastPrecip |>
-    mutate(PRECIP = convert_mm_to_in(`ppt (mm)`)) |>
-    rename(DATE = Date)
-  
-  
-  datDF <- datDF |>
-    mutate(PRECIP = convert_mm_to_in(PRECIP)) |>
-    rename(DATE = Date)
   
   
   cat("\tDone!\n\n")
@@ -105,7 +100,7 @@ mainProcedure <- function () {
   # Create a new folder in the PRMS "output" directory 
   # This will hold the data output from this analysis
   # (The required function appears in another script)
-  functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", 
+  functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", 
                   "prepNewDirectory")
   
   
@@ -140,7 +135,7 @@ mainProcedure <- function () {
   
   
   # Output a completion message
-  cat(col_green("\n'HLP_009_Compare_PRMS_Precip.R' is complete!\n\n"))
+  cat(col_green("\n'RRW_012_Compare_PRMS_Precip.R' is complete!\n\n"))
   
   
   # Return nothing
@@ -262,6 +257,14 @@ combineDatasets <- function (outDF, precipDF) {
   # Modify the datasets and combine them into one tibble
   # It will have a "DATE" column and precipitation values from both datasets
   # (in units of inches)
+  
+  
+  # Before starting with the procedure, 
+  # if 'precipDF' uses "Date" for its column instead of "DATE", update its name
+  if ("Date" %in% names(precipDF)) {
+    precipDF <- precipDF |>
+      rename(DATE = Date)
+  }
   
   
   # Calculate a "DATE" value for 'outDF'

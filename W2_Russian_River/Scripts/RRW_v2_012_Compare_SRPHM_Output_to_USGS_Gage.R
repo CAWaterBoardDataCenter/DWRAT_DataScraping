@@ -20,6 +20,7 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
+source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
 
 #### Functions ####
@@ -35,13 +36,15 @@ mainProcedure <- function (gageID = "11466800") {
   
   
   # Rely heavily on the functions from 
-  # "W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R"
-  c("gatherPrecipPRISM", "validateAndSummarizePRISM", "gatherPrecipDAT",
+  # "W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R"
+  c("gatherPrecipPRISM", "convert_prism_precip", "gatherPrecipDAT", 
     "checkForValidKey", "requestUSGS", "validateUSGS", "compareGageAndModel",
     "prepNewDirectory", "generatePlotsAndTable", "generateStreamflowPlot",
     "getNiceAxisBreaks", "setPrecipColumnWidths", "generateComparisonScatterplot",
-    "calcMetrics") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
+    "calcMetrics", "generate_flow_duration_curve",
+    "reformat_by_flow_percentile", "fill_large_percentile_gaps",
+    "prep_streamflow_for_log", "get_flow_percentiles", "save_chart") |>
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
   # Import the start and end date
@@ -86,16 +89,10 @@ mainProcedure <- function (gageID = "11466800") {
   datDF <- gatherPrecipDAT(dirPath, startDate, endDate, "SRPHM")
   
   
-  # For consistency, have both 'prismDF' and 'datDF' use "PRECIP" as the
+  # For consistency, both 'prismDF' and 'datDF' use "PRECIP" as the
   # name for their precipitation columns (and "Date" for dates)
   
-  # Also, their units should be inches
-  
-  # 'datDF' is already setup to meet these requirements
-  # 'prismDF' must be adjusted though
-  # (mm = 1/25.4 in)
-  prismDF <- prismDF |>
-    mutate(PRECIP = `ppt (mm)` / 25.4)
+  # Also, their precip units should be inches
   
   
   cat("\tDone!\n\n")

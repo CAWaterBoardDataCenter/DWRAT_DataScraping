@@ -25,6 +25,7 @@ source("Additional_Scripts/Load_Packages.R")
 
 # Import shared functions
 source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
+source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 
 
 #### Functions ####
@@ -32,7 +33,7 @@ source("W2_Russian_River/Scripts/HLP_003_RR_Workflow_Validation_Functions.R")
 mainProcedure <- function (gageID = "11466800") {
   
   cat("\n\n")
-  cat("Starting 'HLP_011_Compare_SRP_Output_to_USGS_Gage.R'!\n")
+  cat("Starting 'RRW_020_Compare_SRP_Output_to_USGS_Gage.R'!\n")
   
   
   # Notify the user which USGS gage is being assessed
@@ -85,12 +86,6 @@ mainProcedure <- function (gageID = "11466800") {
   # name for their precipitation columns (and "Date" for dates)
   
   # Also, their units should be inches
-  
-  # 'datDF' is already setup to meet these requirements
-  # 'prismDF' must be adjusted though
-  # (mm = 1/25.4 in)
-  prismDF <- prismDF |>
-    mutate(PRECIP = `ppt (mm)` / 25.4)
   
   
   cat("\tDone!\n\n")
@@ -150,7 +145,7 @@ mainProcedure <- function (gageID = "11466800") {
   
   
   # Output a completion message
-  "'HLP_011_Compare_SRP_Output_to_USGS_Gage.R' is complete!\n\n" |>
+  "'RRW_020_Compare_SRP_Output_to_USGS_Gage.R' is complete!\n\n" |>
     col_green() |>
     cat()
   
@@ -162,7 +157,8 @@ mainProcedure <- function (gageID = "11466800") {
 
 
 
-gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
+gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP",
+                               convert.to.inches = TRUE) {
   
   # This function produces a tibble containing precipitation data for the 
   # entire modeled timeframe
@@ -187,7 +183,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   # (In that case, there would be only one source for precipitation data)
   
   
-  # First check if the "Input" SRP folder contains a single CSV for these 
+  # First check if the "Input" model folder contains a single CSV for these 
   # PRISM precipitation averages
   compiledPath <- paste0(dirPath, "/", model, "/Input/",
                          "PRISM_Precip_", model, "_Domain_QAQC_",
@@ -209,7 +205,8 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
     
     
     # Then, return it
-    return(compiledDF)
+    return(compiledDF |>
+             convert_prism_precip(convert.to.inches))
     
   }
   
@@ -235,7 +232,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   # forecasting methodology
   if (!file.exists(currentPath)) {
     
-    # In that case, create a fake tibble
+    # In that case, create an empty tibble
     # This will contain the expected columns from this file
     currentDF <- tibble(Name = character(0), 
                         Date = Date(0), 
@@ -257,7 +254,7 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   # into the same format as 'historicDF'
   # (An average precipitation value for each day)
   currentDF <- currentDF |>
-    validateAndSummarizePRISM(currentPath)
+    calc_model_domain_prism_precip(prismPath = currentPath)
   
   
   # After that, combine both files
@@ -282,7 +279,8 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
     
     
     # Then, return 'compiledDF'
-    return(compiledDF)
+    return(compiledDF |>
+             convert_prism_precip(convert.to.inches))
     
   }
   
@@ -320,11 +318,11 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
   
   # Validate it and convert the dataset into the same format as 'compiledDF'
   extraDF <- extraDF |>
-    validateAndSummarizePRISM(extraPath)
+    calc_model_domain_prism_precip(prismPath = extraPath)
   
   
   # Merge it with 'compiledDF'
-  compiledDF <- bind_rows(compiledDF,
+  compiledDF <- bind_rows(compiledDF |> filter(Date %notin% extraDF$Date),
                           extraDF) |>
     arrange(Date)
   
@@ -344,6 +342,13 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
     writeOutput(compiledPath, quietly = TRUE)
   
   
+  # Before returning 'compiledDF', if 'convert.to.inches' is TRUE, 
+  # create a "PRECIP" column in 'compiledDF' that has the precipitation data
+  # in units of inches instead of millimeters
+  compiledDF <- compiledDF |>
+    convert_prism_precip(convert.to.inches)
+  
+  
   # Finally, return 'compiledDF'
   return(compiledDF)
   
@@ -351,33 +356,35 @@ gatherPrecipPRISM <- function (dirPath, endDate, model = "SRP") {
 
 
 
-validateAndSummarizePRISM <- function (prismDF, prismPath) {
+convert_prism_precip <- function (prismDF, convert.to.inches) {
   
-  # Given a dataset containing PRISM data, 
-  # Validate it using `validateWebData`
+  # Add a "PRECIP" column to 'prismDF' (a data frame of processed PRISM data)
   
-  # Then, summarize its values into a daily average precipitation
-  
-  # The final tibble will just have "Date" and "ppt (mm)" columns
+  # If 'convert.to.inches' is TRUE, convert the "ppt (mm)" column to use inches
   
   
-  # 'prismDF' may not contain temperature columns
-  # Therefore, add dummy rows before applying the validation function
-  # (Since 'prismDF' will be wrapped up into daily average precipitation,
-  #  the temperature columns are unimportant anyways)
-  prismDF |>
-    mutate(`tmin (degrees C)` = 0, `tmax (degrees C)` = 0) |>
-    validateWebData(dataSource = "PRISM",
-                    inputPath = prismPath,
-                    stationVec = prismDF$Name |> unique(),
-                    siPRISM = TRUE)
+  # Data Validation
+  validate_parameter(prismDF, class = "data.frame", 
+                     col.names = c("Date", "ppt (mm)"),
+                     col.types = c("Date", "numeric"))
+  
+  validate_parameter(convert.to.inches, type = "logical", length = 1)
   
   
-  # Group 'prismDF' by Date and average the precipitation values
-  # of all stations in its dataset
-  prismDF <- prismDF |>
-    group_by(Date) |>
-    summarize(`ppt (mm)` = mean(`ppt (mm)`), .groups = "drop")
+  # If 'convert.to.inches' is TRUE, define a new "PRECIP" column that modifies
+  # the "ppt (mm)" column to have units of inches
+  if (convert.to.inches == TRUE) {
+    
+    prismDF <- prismDF |>
+      mutate(PRECIP = convert_mm_to_in(`ppt (mm)`))
+    
+  } else {
+    
+    # Otherwise, define the "PRECIP" column to keep using millimeters
+    prismDF <- prismDF |>
+      mutate(PRECIP = `ppt (mm)`)
+    
+  }
   
   
   # Return 'prismDF'
@@ -443,6 +450,18 @@ gatherPrecipDAT <- function (dirPath, startDate, endDate, model = "SRP") {
                  names_to = "STATION", values_to = "PRECIP") |>
     group_by(Date) |>
     summarize(PRECIP = mean(PRECIP), .groups = "drop")
+  
+  
+  # The "PRECIP" column should have units of inches
+  # This is already the case for SRP and similar models
+  # But for PRMS and similar models, the units must be converted
+  if (model_dat_uses_si(model)) {
+    
+    # Convert the data in the "PRECIP" column from millimeters to inches
+    datDF <- datDF |>
+      mutate(PRECIP = convert_mm_to_in(PRECIP))
+    
+  }
   
   
   # Return 'datDF' afterwards
@@ -756,22 +775,28 @@ compareGageAndModel <- function (usgsDF, gagDF, dirPath, gageID, gagPath,
   # Adjust the units to match next 
   
   
-  # If 'model' is "SRP", the streamflow data has units of cubic feet per day (cfd)
+  # The goal is daily values, so the units must be "per day"
+  
+  # If 'model' is "SRP", "SRPHM", or "RRIHM", the streamflow data has units 
+  # of cubic feet per day (cfd)
   # If 'model' is "PRMS", the streamflow data is using cubic feet per second (cfs)
   
-  # Either way, the gage data is using cubic feet per second (cfs)
+  # Either way, the gage data is using cubic feet per second (cfs) and must be converted
+  
   
   # Adjust the units in "GAGE" and convert it to cfd
   # cfs * 60 s/min * 60 min/hr * 24 hr/day = cfd
   dailyDF <- dailyDF |>
-    mutate(GAGE = GAGE * 60 * 60 * 24)
+    mutate(GAGE = GAGE |> convert_per_sec_to_per_day())
   
   
-  # If 'model' is "PRMS", apply the same for the "MODEL" column
-  if (model == "PRMS") {
+  # Whether the "MODEL" column must be adjusted too is specified here
+  if (model_streamflow_output_is_per_second(model)) {
     
+    # For models like PRMS, the streamflow output provides a daily average 
+    # cubic feet per second, and that must be converted into "per day" 
     dailyDF <- dailyDF |>
-      mutate(MODEL = MODEL * 60 * 60 * 24)
+      mutate(MODEL = MODEL |> convert_per_sec_to_per_day())
     
   }
   
@@ -779,8 +804,8 @@ compareGageAndModel <- function (usgsDF, gagDF, dirPath, gageID, gagPath,
   # After that, convert both "GAGE" and "MODEL" flows into acre-feet per day (AFD)
   # cfd * 1/43559.9 AF/ft^3 = AF/d
   dailyDF <- dailyDF |>
-    mutate(GAGE = convert_cfs_to_af(GAGE),
-           MODEL = convert_cfs_to_af(MODEL))
+    mutate(GAGE = convert_cf_to_af(GAGE),
+           MODEL = convert_cf_to_af(MODEL))
   
   
   # Prepare to generate plots and tables
@@ -862,7 +887,7 @@ compareGageAndModel <- function (usgsDF, gagDF, dirPath, gageID, gagPath,
   # (Exceptions are made for PRMS streamflow gages)
   if (statDF$MONTHLY_RESULT[grepl("^Nash", statDF$METRIC) & 
                             statDF$TIMESCALE == "All" & statDF$SEASON == "All"] < 0.50 &&
-      !(gageID %in% c("11461500", "11464000"))) {
+      !(gageID %in% c("11461500", "11464000", "11465390", "11467000"))) {
     
     paste0("Unexpectedly Low Nash-Sutcliffe Result for Monthly Streamflow\n\n",
            "In a comparison with USGS gage data (ID \"", gageID, "\"), the ",
@@ -1054,6 +1079,12 @@ generatePlotsAndTable <- function (dailyDF, newDir, timescale, prismDF, datDF,
                            yCol = c("GAGE", "MODEL"),
                            yColLegendName = c("Gage", "Model"),
                            datDF, is.daily = FALSE, precipType = "DAT Avg")
+  
+  
+  # For 'dailyDF' only, create a modified Flow Duration Curve
+  # (plotting the unique flow values and their percentiles)
+  dailyDF |>
+    generate_flow_duration_curve(paste0(newDir, "/FDC_", timescale, ".png"))
   
   
   # For 'monthlyDF' only, plot "GAGE" and "MODEL" in a scatterplot
@@ -1727,33 +1758,12 @@ generateStreamflowPlot <- function (streamDF, writePath, yCol,
   
   
   # Save 'streamPlot' to 'writePath'
-  ggsave(writePath, streamPlot, units = "px", dpi = 600,
-         width = 1080 * widthFactor, height = 720 * heightFactor)
-  
-  
-  # If the file was written successfully, output a message
-  if (file.exists(writePath)) {
-    
-    cat("\n\n")
-    
-    paste0("Saved plot to \"", writePath, "\" successfully!") |>
-      errWrap() |> col_blue() |> cat()
-    
-    cat("\n\n")
-    
-  } else {
-    
-    paste0("Could Not Save Chart\n\n",
-           "The script failed to save a plot to \"", writePath, "\" for an ",
-           "unknown reason. Please investigate.") |>
-      errWrap() |>
-      stop()
-    
-  }
+  streamPlot |>
+    save_chart(writePath, width.factor = widthFactor, height.factor = heightFactor)
   
   
   # Return nothing
-  return(invisible(NULL))
+  return(nothing())
   
 }
 
@@ -2021,33 +2031,12 @@ generateComparisonScatterplot <- function (monthlyDF, writePath, xCol, yCol,
   
   # 'comparisonPlot' now contains the desired chart specifications
   # The last step is to save it to 'writePath'
-  ggsave(writePath, comparisonPlot, units = "px", dpi = 600,
-         width = 1080 * 8, height = 720 * 6)
-  
-  
-  # If the file was written successfully, output a message
-  if (file.exists(writePath)) {
-    
-    cat("\n\n")
-    
-    paste0("Saved plot to \"", writePath, "\" successfully!") |>
-      errWrap() |> col_blue() |> cat()
-    
-    cat("\n\n")
-    
-  } else {
-    
-    paste0("Could Not Save Chart\n\n",
-           "The script failed to save a plot to \"", writePath, "\" for an ",
-           "unknown reason. Please investigate.") |>
-      errWrap() |>
-      stop()
-    
-  }
+  comparisonPlot |>
+    save_chart(writePath, width.factor = 8, height.factor = 6)
   
   
   # Return nothing
-  return(invisible(NULL))
+  return(nothing())
   
 }
 
@@ -2137,6 +2126,582 @@ calcMetrics <- function (statDF, dailyDF, monthlyDF) {
   
   # Return 'statDF'
   return(statDF)
+  
+}
+
+
+
+generate_flow_duration_curve <- function (dailyDF, writePath) {
+  
+  # Generate a Flow Duration Curve
+  
+  # The standard definition uses exceedance probabilities on the x-axis
+  # (this is the approximate probability of a greater or equal value being observed)
+  
+  # Instead, this function uses percentile ranks (based on the total number of 
+  # smaller values divided by the number of observations minus one)
+  
+  # These ranks will be calculated separately for both model and gage values
+  
+  # Then, on a logarithmic graph, the ranks and streamflow values will be plotted 
+  
+  
+  # Data Validation
+  validate_parameter(dailyDF, class = "data.frame",
+                     col.names = c("DATE", "GAGE", "MODEL"),
+                     col.types = c("Date", "numeric", "numeric"))
+  
+  validate_parameter(writePath, type = "character", length = 1)
+  
+  
+  # Create two intermediate data frames for "GAGE" and "MODEL"
+  # Each one will have the streamflow data and the calculated percentile ranks
+  gageDF <- dailyDF |>
+    reformat_by_flow_percentile("GAGE")
+  
+  modelDF <- dailyDF |>
+    reformat_by_flow_percentile("MODEL")
+  
+  # These data frames drop everything from 'dailyDF' except "GAGE" or "MODEL"
+  # Then, a "RANK" column is developed using the remaining column
+  # After that, duplicate rows are removed from the data frame using `unique`
+  # "GAGE" and "MODEL" are renamed to a generic shared name ("FLOW")
+  # Then, a new column called "TYPE" is added to preserve the identity of the data
+  
+  
+  # Next, 'gageDF' and 'modelDF' will be combined again into one data frame
+  combinedDF <- bind_rows(gageDF, modelDF)
+  
+  # There are three columns in this data frame:
+  #  (*) "TYPE" distinguishes between "GAGE" and "MODEL" data
+  #  (*) "FLOW" gives the daily streamflow value (either modeled or measured)
+  #  (*) "RANK" gives the ranking of "FLOW" (relative to either modeled or gage values)
+  
+  
+  # Using these values, a Flow Duration Curve can be constructed
+  
+  
+  # To help with the chart, prepare the labels and colors in advance
+  xLab <- paste0("Percentile  [", min(dailyDF$DATE), " to ", max(dailyDF$DATE), "]")
+  yLab <- "Flow (AF/d)  [LOG-10]"
+  
+  # The percentile rank will be plotted on the x-axis
+  # This label will also mention the range of dates used to construct the plot
+  #
+  # The streamflow will be plotted on a base-10 logarithmic scale on the y-axis
+  
+  
+  # Set the planned colors for the streamflow values too
+  flowColors <- c("GAGE" = "blue", "MODEL" = "red")
+  
+  # Gage data will be blue, and model values will be red
+  
+  
+  # Use these labels to construct the initial appearance of the Flow Duration Curve
+  plot <- combinedDF |>
+    ggplot() + 
+    geom_line(mapping = aes(x = RANK, y = FLOW, color = TYPE, linetype = TYPE), 
+              lwd = 1) +
+    scale_y_log10(labels = label_comma()) +
+    scale_color_manual(values = flowColors) +
+    labs(x = xLab, y = yLab, color = "Flow Type", linetype = "Flow Type")
+  
+  # In this initial setup, a line is established with "RANK" and "FLOW" of 'combinedDF'
+  # "TYPE" changes the color and linetype for "GAGE" and "MODEL" values
+  # 
+  # The y-axis is set to be logarithmic
+  # 
+  # Colors are manually assigned to "GAGE" and "MODEL" values ("blue" and "red")
+  #
+  # Labels are assigned for the x- and y-axes using 'xLab' and 'yLab'
+  #
+  # Also, the "color"/"linetype" legend title is set to "Flow Type"
+  # (otherwise, the default name would be "TYPE", like the column)
+  
+  
+  # Although this FDC is generated using streamflow data from the start of 
+  # 'dailyDF' to its last date, there can be missing data in this range
+  
+  
+  # Check if the tibble is missing any dates
+  missingDF <- dailyDF$DATE |>
+    get_missing_dates()
+  
+  
+  # If there are any missing values, add a label for that on the chart
+  if (nrow(missingDF) > 0) {
+    
+    # Calculate the percentage of dates in this range that are missing
+    missingPercent <- 100 * nrow(missingDF) / (nrow(missingDF) + nrow(dailyDF))
+    
+    # Adding the number of rows in 'missingDF' and 'dailyDF' together gives 
+    # the total number of dates that should be in the date range
+    
+    
+    # Construct a message to add to the chart with this percentage included
+    missingLabel <- paste0("Missing ", round(missingPercent, digits = 1), "% ",
+                           "of data")
+    
+    
+    # Add this label to the plot
+    plot <- plot +
+      annotate("label", x = 50, y = 0.75 * max(combinedDF$FLOW), 
+               label = missingLabel, fontface = "bold", size = 12 / .pt)
+    
+    # Position it in the center of the chart, close to the top
+    # 
+    # Note: Since the y-axis uses a logarithmic scale, taking 75% of the largest
+    #       value as the label's y-coordinate usually puts it higher than three 
+    #       quarters of the way up
+    
+  }
+  
+  
+  # The final step is to add points at key percentile values
+  # (0%, 25%, 50%, 75%, 100%)
+  
+  # These points will be labeled with their actual flow values to help with 
+  # interpreting differences between the gage and model values
+  
+  
+  # Get the corresponding gage and model streamflow values that correspond 
+  # to these key percentile values
+  flowPoints <- get_flow_percentiles(dailyDF$GAGE, gageDF$TYPE[1]) |>
+    bind_rows(get_flow_percentiles(dailyDF$MODEL, modelDF$TYPE[1]))
+  
+  # `get_flow_percentiles` returns a three-column tibble containing the 
+  # five percentiles (as "RANK"), their corresponding streamflow values (as "FLOW"),
+  # and an identifying label for the streamflow data source (as "TYPE")
+  
+  # This function is applied to both the gage and model data
+  # The resultant tibbles are bound together in a single table called 'flowPoints'
+  
+  
+  # Before proceeding, the streamflow values must be adjusted for the logarithmic scale
+  flowPoints <- flowPoints |>
+    mutate(FLOW = prep_streamflow_for_log(FLOW))
+    
+  
+  # After that, update the plot with both 'flowPoints' and labels of 
+  # their streamflow values
+  plot <- plot +
+    geom_point(data = flowPoints, 
+               mapping = aes(x = RANK, y = FLOW, color = TYPE), 
+               shape = 1, size = 4) +
+    geom_label_repel(data = flowPoints, 
+                     mapping = aes(x = RANK, y = FLOW, 
+                                   label = round(FLOW, digits = 2)), 
+                     fill = fill_alpha("white", 0.55), label.size = 0.1, 
+                     direction = "y", label.padding = 0.3, force = 5, nudge_y = 0.05)
+  
+  # 'flowPoints' is added to the chart as slightly enlarged points that have no fill
+  #
+  # Their outline colors are set by "TYPE" (matching the color assignments 
+  # already specified in 'plot' by `scale_color_manual` from earlier)
+  #
+  # Labels of the streamflow values (rounded to two decimal places) are included as well
+  #
+  # The white label background is made somewhat transparent
+  #
+  # The size of the border is increased slightly too (using 'label.padding')
+  #
+  # 'force' is the repulsion factor for overlapping text labels
+  # 
+  # A higher value discourages the random algorithm from letting labels overlap
+  # with each other
+  #
+  # Finally, 'nudge_y' sets the initial label position to be slightly above 
+  # the actual streamflow points 
+  
+  
+  # After that, save 'plot' to a file
+  plot |>
+    save_chart(writePath, width.factor = 5.5, height.factor = 4)
+  
+  
+  # Return nothing
+  return(nothing())
+  
+}
+
+
+
+reformat_by_flow_percentile <- function (dailyDF, flowCol) {
+  
+  # In preparation for a flow duration curve, reformat either gage or modeled
+  # streamflow data that was provided on a daily timescale
+  
+  # 'flowCol' contains the name of the column that contains streamflow data
+  # (i.e., either "GAGE" or "MODEL")
+  
+  
+  # This function will produce a three-column data frame
+  
+  # The streamflow data will be stored in a generic "FLOW" column
+  
+  # An extra variable called "TYPE" will distinguish whether the data was 
+  # gage or streamflow data
+  
+  # Finally, a "RANK" column will have percentile ranks for these streamflow values
+  
+  
+  # The function `percent_rank` will calculate ranks on a scale from 0 to 1
+  # Smaller values will have smaller ranks
+  
+  # The exact formula for the rank of a given value x is: 
+  # (# of values less than x) / (number of observations minus 1)
+  
+  # NOTE: Duplicates for a given streamflow value will produce gaps in the ranks
+  #       This is important and necessary
+  
+  
+  validate_parameter(flowCol, type = "character", length = 1)
+  validate_parameter(dailyDF, class = "data.frame", 
+                     col.names = flowCol, col.types = "numeric")
+  
+  
+  # First, extract just the gage or model streamflow data from 'dailyDF'
+  # Apply `percent_rank` to those values too
+  extractDF <- dailyDF |>
+    select(all_of(flowCol)) |>
+    mutate(RANK = percent_rank(get(flowCol)) * 100)
+  
+  # The result of `percent_rank` is multiplied by 100 to change the range of 
+  # values from [0, 1] to [0, 100]
+  
+  
+  # Before proceeding, check if there are any large gaps in "RANK" values
+  # If there is a gap greater than 5%, add artificial values to smooth out the line
+  extractDF <- extractDF |>
+    fill_large_percentile_gaps(flowCol)
+  
+  
+  # After that, remove duplicates from 'extractDF'
+  # They were preserved in the previous step to let them affect the rank calculations
+  # But now, they can be removed
+  extractDF <- extractDF |>
+    unique()
+  
+  # Basically, duplicate values increase the percentile gap between neighboring 
+  # values, which should be done since they are less frequent values
+  #
+  # Look at how the ranks change in these two examples:
+  #
+  # c(1, 2, 3, 4) |> percent_rank()      # Results in 0.00, 0.333, 0.667, and 1.00
+  #
+  # c(1, 2, 3, 3, 4) |> percent_rank()   # Results in 0.00, 0.250, 0.500, 0.500, and 1.00
+  #
+  # If "3" is a more frequent value compared to the others, it should occupy a 
+  # greater proportion of the percentile range, and other values should have a smaller share
+  # 
+  # The probability of observing "3" is higher, so the curve should reflect that too
+  
+  
+  # The next step is to rename the streamflow column to "FLOW"
+  # (stripping the identity of the data source from the column name)
+  
+  # Instead, a new column called "TYPE" will distinguish streamflow and gage data
+  extractDF <- extractDF |>
+    rename(FLOW = all_of(flowCol)) |>
+    mutate(TYPE = flowCol)
+  
+  # "TYPE" contains the original name of the column (i.e., either "GAGE" or "MODEL")
+  
+  # This data frame will eventually be merged for both gage and streamflow data
+  # All flow values will be in the same column ("FLOW"), but they can still be
+  # distinguished by "TYPE" where needed
+  
+  
+  # The final step is to adjust the streamflow data in preparation for 
+  # the modified Flow Duration Curve 
+  
+  # It will use a logarithmic scale for streamflow, but zero and negative flow
+  # values will not be displayed properly there
+  
+  # For this chart, those values will be replaced by very small positive number
+  extractDF <- extractDF |>
+    mutate(FLOW = prep_streamflow_for_log(FLOW))
+  
+  
+  # Finally, return 'extractDF'
+  return(extractDF)
+  
+}
+
+
+
+fill_large_percentile_gaps <- function (extractDF, flowCol, threshold = 5) {
+  
+  # Previously, streamflow values were assigned percentile ranks
+  
+  # However, there may be large gaps in ranks if there are many instances of 
+  # repeated values
+  
+  # (e.g., for Gage 11465700 on a full timescale, because there are so many 
+  #  records of "0", there is a percentile gap more than 30% wide)
+  
+  # If there is a large gap, there will be a straight line across that gap in 
+  # the Flow Duration Curve that is likely inappropriate and misleading 
+  
+  
+  # Instead, it would be better to take the existing values and calculate 
+  # interpolations to fill in those gaps 
+  
+  
+  # Data Validation
+  validate_parameter(threshold, type = "numeric", length = 1)
+  validate_parameter(flowCol, type = "character", length = 1)
+  validate_parameter(extractDF, class = "data.frame", 
+                     col.names = c(flowCol, "RANK"), col.types = "numeric")
+  
+  
+  # Calculate the maximum gap in percentile ranks in 'extractDF'
+  maxGap <- extractDF$RANK |>
+    unique() |> sort() |>
+    diff() |>
+    abs() |> max()
+  
+  # The above code takes all percentile ranks in 'extractDF', 
+  # removes duplicates, sorts data from least to greatest rank,
+  # and calculates the differences between adjacent values
+  # Then, the (absolute value) maximum difference is returned as 'maxGap'
+  
+  
+  # If 'maxGap' is below 5%, return 'extractDF' without any edits
+  if (maxGap < threshold) {
+    return(extractDF)
+  }
+  
+  
+  # Otherwise, synthetic data will be added to 'extractDF'
+  
+  # Create a vector of candidate percentile ranks to estimate streamflow values for
+  candidatePercentiles <- seq(from = 0, to = 100, by = threshold)
+  
+  # This vector contains percentile ranks from 0% to 100% (in steps of 5%)
+  
+  # From these options, values will only be included if there is a sizable gap 
+  # in 'extractDF' around these ranks
+  
+  
+  # Before proceeding, use `quantile` to calculate streamflow values
+  # that correspond to each of these percentiles
+  candidateFlows <- quantile(extractDF[[flowCol]], 
+                             probs = candidatePercentiles / 100, type = 7)
+  
+  # The candidate percentiles must be given as values between 0 and 1, so they 
+  # are divided by 100 when inputting them into the function
+  
+  # Note: Quantile formulation Type 7 is equivalent to the formula in `percent_rank`
+  
+  
+  # Next, iterate through each candidate percentile
+  # Include an entry in 'extractDF' for it if there is a gap around that value
+  
+  for (i in 1:length(candidatePercentiles)) {
+    
+    # Calculate the minimum gap between this percentile and other ranks in 'extractDF'
+    minGap <- c(extractDF$RANK - candidatePercentiles[i]) |>
+      abs() |> min()
+    
+    
+    # If 'minGap' is smaller than half of 'threshold' (i.e., 2.5%), 
+    # skip the iteration
+    if (minGap < threshold / 2) {
+      next
+    }
+    
+    # The artificial streamflow data is not used in the above case because 
+    # there already is real data that is close to this percentile rank
+    #
+    # Thus, artificial data would be unnecessary in that case
+    
+    
+    # 'threshold' is divided by 2 for this check because the candidate percentile
+    # rank is not necessarily aligned with the large gap(s) that was/were observed
+    # 
+    # For example, let's say 'threshold' is 5% and 'extractDF' contains a gap
+    # between percentile rank 11% and 18% (a gap of 7%)
+    #
+    # The candidate percentiles will include 15%, which is in the middle of this
+    # gap, but it is 4% away from 11% and 3% away from 18%
+    #
+    # So, the gap must be filled, but the candidate is less than 5% away from 
+    # both of the real values
+    #
+    # By using half of 'threshold' as the threshold for these candidate percentiles,
+    # even if the candidate is not perfectly in the middle of the gap, it should 
+    # still be at least half of 'threshold' away from at least one of the two 
+    # boundaries
+    # 
+    # In the example, the minimum gap between 15% and the actual ranks in the 
+    # dataset is 3% (from 18%), which is greater than 2.5%, so it would be 
+    # incorporated into 'extractDF' 
+    
+    
+    # If the code reaches this point, the artificial streamflow data should 
+    # be added to 'extractDF'
+    
+    
+    # Create a new row with the candidate percentile and streamflow values
+    # Their names and formatting should match 'extractDF'
+    newRow <- tibble(X1 = candidateFlows[i], RANK = candidatePercentiles[i]) |>
+      set_names(c(flowCol, "RANK"))
+    
+    
+    # Add the new row to 'extractDF'
+    extractDF <- extractDF |>
+      bind_rows(newRow)
+
+  }
+  
+  
+  # After these edits, return 'extractDF'
+  return(extractDF)
+  
+}
+
+
+
+prep_streamflow_for_log <- function (streamflow) {
+  
+  # Given streamflow values, perform some minor adjustments
+  
+  # Since this data will be displayed on a logarithmic scale, 
+  # 0 and negative values should be replaced by a very small positive number
+  
+  
+  # Start with data validation
+  validate_parameter(streamflow, type = "numeric")
+  
+  
+  # Check for zero or negative streamflow values
+  if (any(streamflow <= 0)) {
+    
+    # There are two potential replacement options
+    
+    # The default is to replace these values with 10^-5 (0.00001)
+    
+    # However, just in case the dataset contains values smaller than 10^-5, 
+    # also consider the minimum non-zero streamflow value in the dataset divided by 10
+    option1 <- 10^-5
+    option2 <- min(streamflow[streamflow > 0]) / 10
+    
+    
+    # Assign the smaller of the two values as the replacement for zero and negative
+    # streamflow values
+    streamflow[streamflow <= 0] <- c(option1, option2) |> min()
+    
+  }
+  
+  
+  # Return the streamflow values (regardless of whether changes were made)
+  return(streamflow)
+  
+}
+
+
+
+get_flow_percentiles <- function (streamflow, type) {
+  
+  # Generate a three-column tibble with key percentiles' values 
+  # for a streamflow vector 
+  
+  # The 0%, 25%, 50%, 75%, and 100% percentiles will be calculated
+  
+  # The resultant tibble will contain the corresponding streamflow values 
+  # for each of these percentiles (in a column called "FLOW")
+  
+  # A second column called "TYPE" will contain the label given in 'type'
+  
+  # Finally, the actual percentiles (0, 25, 50, 75, 100) will be stored in 
+  # a column called "RANK"
+  
+  
+  # Data Validation
+  validate_parameter(streamflow, type = "numeric")
+  validate_parameter(type, type = "character", length = 1)
+  
+  
+  # This vector contains all five target percentiles
+  percentiles <- c(0, 25, 50, 75, 100)
+  
+  
+  # Calculate the corresponding flow values in 'streamflow' using the 
+  # `quantile` function
+  streamVals <- quantile(streamflow, probs = percentiles / 100, type = 7)
+  
+  # The target percentiles must be given as values between 0 and 1, so they 
+  # are divided by 100 when inputting them into the function
+  
+  # Note: Quantile formulation Type 7 is equivalent to the formula in `percent_rank`
+  
+  
+  # Finally, construct the percentile tibble
+  finalDF <- tibble(FLOW = streamVals,
+                    TYPE = type, 
+                    RANK = percentiles)
+  
+  # "RANK" contains the target percentiles
+  # "FLOW" contains the streamflow values that correspond to those percentiles
+  # "TYPE" contains the identifying string that was input into this function
+  
+  
+  # Return this tibble
+  return(finalDF)
+  
+}
+
+
+
+save_chart <- function (plot, outPath, width.factor = 1, height.factor = 1,
+                        width = 1080, height = 720, dpi = 600, units = "px") {
+  
+  # Save a chart to a file using `ggsave`
+  
+  # The default dimensions are set to 1080 * 720 px, with a resolution of 600 dpi
+  
+  
+  # Data Validation
+  validate_parameter(plot, type = "object", class = "ggplot")
+  validate_parameter(outPath, type = "character", length = 1)
+  validate_parameter(width.factor, type = "numeric", length = 1)
+  validate_parameter(height.factor, type = "numeric", length = 1)
+  validate_parameter(width, type = "numeric", length = 1)
+  validate_parameter(height, type = "numeric", length = 1)
+  validate_parameter(dpi, type = "numeric", length = 1)
+  validate_parameter(units, type = "character", length = 1)
+  
+  
+  # Save the plot to a file
+  ggsave(filename = outPath, plot = plot, units = units, dpi = dpi,
+         width = width * width.factor, height = height * height.factor)
+  
+  
+  # If the file was written successfully, output a message
+  if (file.exists(outPath)) {
+    
+    cat("\n\n")
+    
+    paste0("Saved plot to \"", outPath, "\" successfully!") |>
+      errWrap() |> col_blue() |> cat()
+    
+    cat("\n\n")
+    
+  # Otherwise, output an error message if the chart could not be created
+  } else {
+    
+    paste0("Could Not Save Chart\n\n",
+           "The script failed to save a plot to \"", outPath, "\" for an ",
+           "unknown reason. Please investigate.") |>
+      errWrap() |>
+      stop()
+    
+  }
+  
+  
+  # Return nothing
+  return(nothing())
   
 }
 

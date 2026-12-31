@@ -85,7 +85,7 @@ mainProcedure <- function (predictWY = TRUE) {
   
   c("finalizeDAT", "outputDAT") |>
     lapply(functionStealer, 
-           scriptPath = "W2_Russian_River/Scripts/RRW_014_Finalize_SRP_Input.R")
+           scriptPath = "W2_Russian_River/Scripts/RRW_017_Finalize_SRP_Input.R")
   
   
   # Confirm that a proper directory exists for model input and output files

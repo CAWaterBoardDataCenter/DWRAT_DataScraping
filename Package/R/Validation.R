@@ -2,6 +2,79 @@
 
 
 
+#' @title Get a One-Column Tibble Containing Missing Dates in a Sequence
+#' 
+#' @description
+#' ...
+#' 
+#' @details
+#' ...
+#' 
+#' @usage ...
+#' 
+#' @param ... ...
+#' 
+#' @returns ...
+#' 
+#' @export
+#' 
+#' @examples
+#' # ...
+get_missing_dates <- function (dateVec, start.date = NA_Date_, end.date = NA_Date_) {
+  
+  # Create a tibble of missing dates in 'dateVec'
+  
+  # The assumption is that 'dateVec' should be a continuous sequence of dates
+  
+  # The final tibble will have a single column called "DATE" that contains all 
+  # missing dates in that sequence
+  
+  
+  # 'start.date' and 'end.date' can optionally be specified to give the expected
+  # range of date values
+  
+  # Otherwise, these parameters will be inferred from the minimum and maximum
+  # values in 'dateVec'
+  
+  
+  # Start with data validation
+  validate_parameter(dateVec, class = "Date")
+  validate_parameter(start.date, class = "Date", length = 1, na.okay = TRUE)
+  validate_parameter(end.date, class = "Date", length = 1, na.okay = TRUE)
+  
+  
+  # If 'start.date' is NA, set it to the minimum date in 'dateVec'
+  if (is.na(start.date)) {
+    
+    start.date <- min(dateVec)
+    
+  }
+  
+  
+  # Do a similar operation for 'end.date'
+  if (is.na(end.date)) {
+    
+    end.date <- max(dateVec)
+    
+  }
+  
+  
+  # Create a tibble containing every date from 'start.date' to 'end.date'
+  missingDF <- tibble(DATE = seq(from = start.date, to = end.date, by = "days"))
+  
+  
+  # Filter 'missingDF' to contain dates that do not already appear in 'dateVec'
+  missingDF <- missingDF |>
+    filter(DATE %notin% dateVec)
+  
+  
+  # Return 'missingDF'
+  return(missingDF)
+  
+}
+
+
+
 #' @title Check for a Clean Sequence of Dates
 #' 
 #' @description
@@ -232,7 +305,7 @@ validate_parameter <- function (input,
     input <- input[names(input) %in% col.names]
     
   }
-  
+
   
   # Move on to actual data validation next
   
@@ -254,15 +327,15 @@ validate_parameter <- function (input,
   }
   
   
-  # Check 'na.okay' too
-  error_if(!na.okay && any(is.na(input)),
+  # Next, check 'na.okay' too
+  error_if(!na.okay && is_na_compatible(input) && any(is.na(input)),
            paste0("Parameter \"", varName, "\" is NA while \"na.okay\" is ",
                   "set to FALSE"))
   
   
   # If 'input' is NA, end the function early
   # (NA may not work correctly with the other functions)
-  if (all(is.na(input))) {
+  if (is_na_compatible(input) && all(is.na(input))) {
     return(invisible(NULL))
   }
   
@@ -510,6 +583,18 @@ check_column_type <- function (dfCol, colType, varName,
   
   # Return nothing if there are no type issues
   return(invisible(NULL))
+  
+}
+
+
+
+is_na_compatible <- function (input) {
+  
+  # The function `is.na` works with list or vector-like inputs
+  
+  # If an input variable is neither of them, do not apply `is.na` to it
+  
+  return(is.vector(input) || is.list(input))
   
 }
 

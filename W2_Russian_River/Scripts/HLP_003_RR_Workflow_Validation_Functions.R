@@ -1983,63 +1983,6 @@ get_model_prism_grid_cells <- function (model) {
 
 
 
-get_model_prism_units <- function (model) {
-  
-  # Each model relies on PRISM data in their DAT files
-  
-  # However, the units used in these files can differ
-  
-  # Some use SI units, while others use US Customary units for
-  # the PRISM precipitation and temperature data
-  
-  # (This reflects the general preference of units in each DAT file too)
-  
-  # This function will return TRUE if SI units are used,
-  # and FALSE if US units are used instead
-  
-  # The Boolean value will also have an attribute attached to clarify whether
-  # the DAT file uses SI or US units
-  
-  
-  if (model %in% c("PRMS", "RRIHM")) {
-    
-    # These models use SI units for their DAT files and PRISM data
-    # (mm for precipitation and degrees Celsius for temperature)
-    siPRISM <- TRUE
-    
-    
-    # Add an attribute called "UNITS" that clarifies what "TRUE" means
-    attr(siPRISM, "UNITS") <- "SI"
-    
-    
-  } else if (model %in% c("SRP", "SRPHM")) {
-    
-    # These models use US Customary units for their DAT files and PRISM data
-    # (in for precipitation and degrees Fahrenheit for temperature)
-    siPRISM <- FALSE
-    
-    
-    # Add an attribute called "UNITS" that clarifies what "FALSE" means
-    attr(siPRISM, "UNITS") <- "US"
-    
-    
-  } else {
-    
-    paste0("Model Not Recognized\n\n",
-           "No PRISM and DAT file units specification has been made for ",
-           "model \"", model, "\". Please revise the script.") |>
-      stop_script()
-    
-  }
-  
-  
-  # Return the variable 'siPRISM'
-  return(siPRISM)
-  
-}
-
-
-
 get_model_column_name <- function (model, type) {
   
   # The weather station input files should contain columns that link 
@@ -2235,6 +2178,183 @@ get_model_domain_precip_filepath <- function (model, fileType, endDate = NA_Date
 
 
 
+get_model_dat_unit_type <- function (model) {
+  
+  # Each model expects its DAT files to use certain units
+  
+  # Broadly speaking, they should be either:
+  #  (1) SI units (mm, deg C, m^3/s) or 
+  #  (2) US Customary units (in, deg F, cfs)
+  
+  # This preference is hard-coded here, so that it can be easily referenced
+  # by other workflow scripts
+  
+  
+  # This function returns a single character string: either "SI" or "US"
+  
+  
+  if (model %in% c("PRMS", "RRIHM")) {
+    
+    # These models use SI units for their DAT files and PRISM data
+    # (millimeters for precipitation and degrees Celsius for temperature)
+    # (for RRIHM, streamflow is cubic meters per second too)
+    
+    units <- "SI"
+    
+    
+  } else if (model %in% c("SRP", "SRPHM")) {
+    
+    # These models use US Customary units for their DAT files and PRISM data
+    # (inches for precipitation and degrees Fahrenheit for temperature)
+    # (streamflow is output in cubic feet per second)
+    
+    units <- "US"
+    
+    
+  } else {
+    
+    paste0("Model Not Recognized\n\n",
+           "No DAT file units specification has been made for ",
+           "model \"", model, "\". Please revise the script.") |>
+      stop_script()
+    
+  }
+  
+  
+  # If there are no issues, return 'units'
+  return(units)
+  
+} 
+
+
+
+model_dat_uses_si <- function (model) {
+  
+  # This is a logical counterpart to `get_model_dat_unit_type`
+  
+  # If the model DAT file uses SI units (like mm and deg C),
+  # this function returns TRUE
+  
+  # Otherwise, it will return FALSE
+  
+  
+  # Get the units preference for this model using `get_model_dat_unit_type`
+  unitChoice <- get_model_dat_unit_type(model)
+  
+  # This variable should contain a single string
+  
+  # If 'unitChoice' is "SI", return TRUE
+  # If 'unitChoice' is "US", return FALSE
+  # If 'unitChoice' is anything else, return an error
+  
+  
+  if (unitChoice == "SI") {
+    return(TRUE)
+  }
+  
+  
+  if (unitChoice == "US") {
+    return(FALSE)
+  }
+  
+  
+  # If the code reaches this point, 'unitChoice' contains an unexpected value
+  # Output an error message then
+  paste0("Unexpected Value Returned\n\n",
+         "The function 'get_model_dat_unit_type' should have returned a ",
+         "string that contains either \"SI\" or \"US\". However, something ",
+         "different was obtained (\"", unitChoice, "\"). Please revise ",
+         "the script.") |>
+    stop_script()
+  
+}
+
+
+
+get_model_output_streamflow_units <- function (model) {
+  
+  # Each model outputs streamflow data in its own way
+  # As a result, the units can often differ between them 
+  
+  # For example, some models output streamflow in cubic feet per second (cfs), 
+  # cubic feet per day (cfd), or cubic meters per day (m^3/d)
+  
+  
+  # This difference is hard-coded here, so that it can be easily referenced
+  # by other workflow scripts
+  
+  
+  # This function returns a single character string containing the units
+  
+  # For some semblance of consistency, these units are formatted in a way 
+  # that the 'units' package can recognize them
+  
+  
+  if (model %in% c("PRMS")) {
+    
+    # The "sub_cfs" and "sub_inq" files from PRMS use cubic feet per second (cfs)
+    # For each day, there is an average cfs value
+    
+    units <- "ft^3 / sec"
+    
+    
+  } else if (model %in% c("SRP", "SRPHM")) {
+    
+    # These models output cubic feet per day (cfd) in their .gag files
+    # For each day, the total volume is given in ft^3
+    
+    units <- "ft^3 / day"
+    
+    
+  } else if (model %in% c("RRIHM")) {
+    
+    # This model outputs cubic meters per day (cmd) in its .go files
+    # For each day, the total volume is given in m^3
+    
+    units <- "m^3 / day"
+    
+    
+  } else {
+    
+    paste0("Model Not Recognized\n\n",
+           "No units have been specified for the streamflow output of the ",
+           "model \"", model, "\". Please revise the script.") |>
+      stop_script()
+    
+  }
+  
+  
+  # If there are no issues, return 'units'
+  return(units)
+  
+} 
+
+
+
+model_streamflow_output_is_per_second <- function (model) {
+  
+  # This is a logical counterpart to `get_model_output_streamflow_units`
+  
+  # If the model uses "per second" in the units of its streamflow output, 
+  # this function will return TRUE
+  
+  # Otherwise, it will return FALSE
+  
+  
+  # Get the units preference for this model using `get_model_output_streamflow_units`
+  unitChoice <- get_model_output_streamflow_units(model)
+  
+  # This variable should contain a single string
+  
+  # If "/ s" is detected in 'unitChoice', return TRUE
+  
+  
+  return(grepl("/ s", unitChoice))
+  
+}
+
+
+
 make_abs_model_path <- function (subPath, modelPath, useQuotes = TRUE) {
   
   # Generate an absolute path for a location within a model path
@@ -2387,3 +2507,25 @@ validate_gag_or_go <- function (gagDF, gagPath, dirPath, model = "SRP") {
   
 }
 
+
+
+srp_gag_to_subbasin_num <- function () {
+  
+  # The six main .gag files output by SRP correspond to certain sub-basins
+  # in the Russian River watershed
+  
+  # However, the sub-basin numbers and .gag file numbers do not match exactly
+  
+  # This named vector lists the sub-basin number as the element name, 
+  # and the .gag file number as the element value
+  
+  return(c("23" = "1", 
+           "24" = "6", 
+           "25" = "5", 
+           "26" = "4", 
+           "27" = "2", 
+           "28" = "3"))
+  
+  # (e.g., "Sub-Basin 24" corresponds to "SRP_inflow_6.gag")
+  
+}

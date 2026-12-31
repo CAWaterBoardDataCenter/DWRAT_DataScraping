@@ -20,7 +20,7 @@ mainProcedure <- function () {
   
   # Import functions from another script
   c("dwrat_precheck", "installDWRAT") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/RRW_018_DWRAT_Precheck.R", .))
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_022_DWRAT_Precheck.R", .))
   
   
   # The Russian River workflow has a script procedure that will be replicated here
