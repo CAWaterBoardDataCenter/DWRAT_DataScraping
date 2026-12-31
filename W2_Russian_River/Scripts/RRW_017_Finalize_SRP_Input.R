@@ -68,7 +68,7 @@ source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 mainProcedure <- function (predictWY = TRUE) {
   
   cat("\n\n")
-  cat("Starting 'RRW_014_Finalize_SRP_Input.R'!\n")
+  cat("Starting 'RRW_017_Finalize_SRP_Input.R'!\n")
   
   
   # Import the start and end date
@@ -203,7 +203,7 @@ mainProcedure <- function (predictWY = TRUE) {
   
   
   # Output a completion message
-  cat(col_green("\n'RRW_014_Finalize_SRP_Input.R' is complete!\n\n"))
+  cat(col_green("\n'RRW_017_Finalize_SRP_Input.R' is complete!\n\n"))
   
   
   # Return nothing

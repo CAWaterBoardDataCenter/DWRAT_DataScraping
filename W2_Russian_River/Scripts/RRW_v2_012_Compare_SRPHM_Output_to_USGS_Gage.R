@@ -36,7 +36,7 @@ mainProcedure <- function (gageID = "11466800") {
   
   
   # Rely heavily on the functions from 
-  # "W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R"
+  # "W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R"
   c("gatherPrecipPRISM", "convert_prism_precip", "gatherPrecipDAT", 
     "checkForValidKey", "requestUSGS", "validateUSGS", "compareGageAndModel",
     "prepNewDirectory", "generatePlotsAndTable", "generateStreamflowPlot",
@@ -44,7 +44,7 @@ mainProcedure <- function (gageID = "11466800") {
     "calcMetrics", "generate_flow_duration_curve",
     "reformat_by_flow_percentile", "fill_large_percentile_gaps",
     "prep_streamflow_for_log", "get_flow_percentiles", "save_chart") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
   # Import the start and end date

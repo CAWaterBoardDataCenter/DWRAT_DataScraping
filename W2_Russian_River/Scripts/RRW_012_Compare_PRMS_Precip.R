@@ -25,7 +25,7 @@ source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 mainProcedure <- function () {
   
   cat("\n\n")
-  cat("Starting 'HLP_009_Compare_PRMS_Precip.R'!\n")
+  cat("Starting 'RRW_012_Compare_PRMS_Precip.R'!\n")
   
   
   # Import the start and end date
@@ -60,10 +60,10 @@ mainProcedure <- function () {
   # The domain data downloaded in this workflow run covers much of the current WY
   # There may be a gap between them too, meaning that more data could be required
   
-  # This procedure was completed in "HLP_011_Compare_SRP_Output_to_USGS_Gage.R"
+  # This procedure was completed in "RRW_020_Compare_SRP_Output_to_USGS_Gage.R"
   # Its functions can be reused here for PRMS
   c("gatherPrecipPRISM", "convert_prism_precip") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
   # Gather precipitation data
@@ -72,9 +72,9 @@ mainProcedure <- function () {
   
   # Get data from the DAT file as well
   
-  # Another function in "HLP_011_Compare_SRP_Output_to_USGS_Gage.R" 
+  # Another function in "RRW_020_Compare_SRP_Output_to_USGS_Gage.R" 
   # can help with that
-  functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", 
+  functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", 
                   "gatherPrecipDAT")
   
   
@@ -100,7 +100,7 @@ mainProcedure <- function () {
   # Create a new folder in the PRMS "output" directory 
   # This will hold the data output from this analysis
   # (The required function appears in another script)
-  functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", 
+  functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", 
                   "prepNewDirectory")
   
   
@@ -135,7 +135,7 @@ mainProcedure <- function () {
   
   
   # Output a completion message
-  cat(col_green("\n'HLP_009_Compare_PRMS_Precip.R' is complete!\n\n"))
+  cat(col_green("\n'RRW_012_Compare_PRMS_Precip.R' is complete!\n\n"))
   
   
   # Return nothing

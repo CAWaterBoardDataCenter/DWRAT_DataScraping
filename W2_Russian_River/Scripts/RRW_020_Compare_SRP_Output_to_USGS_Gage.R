@@ -33,7 +33,7 @@ source("W2_Russian_River/Scripts/HLP_015_Forecast_Water_Year.R")
 mainProcedure <- function (gageID = "11466800") {
   
   cat("\n\n")
-  cat("Starting 'HLP_011_Compare_SRP_Output_to_USGS_Gage.R'!\n")
+  cat("Starting 'RRW_020_Compare_SRP_Output_to_USGS_Gage.R'!\n")
   
   
   # Notify the user which USGS gage is being assessed
@@ -145,7 +145,7 @@ mainProcedure <- function (gageID = "11466800") {
   
   
   # Output a completion message
-  "'HLP_011_Compare_SRP_Output_to_USGS_Gage.R' is complete!\n\n" |>
+  "'RRW_020_Compare_SRP_Output_to_USGS_Gage.R' is complete!\n\n" |>
     col_green() |>
     cat()
   

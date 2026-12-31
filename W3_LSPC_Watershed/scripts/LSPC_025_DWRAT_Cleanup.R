@@ -28,7 +28,7 @@ mainProcedure <- function () {
   
   c("check_for_additional_archive", "export_anaconda_env", 
     "update_metadata_compilation") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/RRW_021_DWRAT_Cleanup.R", .))
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_025_DWRAT_Cleanup.R", .))
   
   
   # Import the user-specified start and end dates

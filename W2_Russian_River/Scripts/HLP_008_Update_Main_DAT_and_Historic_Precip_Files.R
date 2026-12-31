@@ -474,7 +474,7 @@ updateDAT_SRP <- function (datStart, datEnd, latestPathSRP,
   # In this function:
   
   #  (*) Process the weather file
-  #      Using pieces of "RRW_012_Process_SRP_Weather_Data.R"
+  #      Using pieces of "RRW_015_Process_SRP_Weather_Data.R"
   
   #  (*) Ensure that data for WY1948 to the end of CY1980 is represented
   #      using the data in 'latestPathSRP'
@@ -488,7 +488,7 @@ updateDAT_SRP <- function (datStart, datEnd, latestPathSRP,
   # Combine the downloaded weather data after that
   # Disable the `mainProcedure` call when this occurs
   # (Doing so just loads the functions into the current environment)
-  toggle_and_run_script("W2_Russian_River/Scripts/RRW_012_Process_SRP_Weather_Data.R", 
+  toggle_and_run_script("W2_Russian_River/Scripts/RRW_015_Process_SRP_Weather_Data.R", 
                         disable.main.call = TRUE)
   
   

@@ -80,7 +80,7 @@ mainProcedure <- function () {
   
   # Use functions from another script to handle that process
   c("gatherPrecipPRISM", "convert_prism_precip") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", .))
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", .))
   
   
   # Collect PRISM precipitation data that is averaged for 
@@ -89,8 +89,8 @@ mainProcedure <- function () {
   
   
   # Import more precipitation data from the DAT file that was used to run PRMS
-  # "HLP_011_Compare_SRP_Output_to_USGS_Gage.R" has a function for that too
-  functionStealer("W2_Russian_River/Scripts/HLP_011_Compare_SRP_Output_to_USGS_Gage.R", 
+  # "RRW_020_Compare_SRP_Output_to_USGS_Gage.R" has a function for that too
+  functionStealer("W2_Russian_River/Scripts/RRW_020_Compare_SRP_Output_to_USGS_Gage.R", 
                   "gatherPrecipDAT")
   
   
@@ -113,7 +113,7 @@ mainProcedure <- function () {
   
   # This time, functions from the PRMS streamflow plotting script are required
   c("plotModelResults", "generatePlots") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/HLP_010_Plot_PRMS_Streamflow.R", .))
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_013_Plot_PRMS_Streamflow.R", .))
   
   
   # Generate plots for this data

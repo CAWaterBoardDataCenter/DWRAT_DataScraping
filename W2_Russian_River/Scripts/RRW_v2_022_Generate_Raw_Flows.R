@@ -39,7 +39,7 @@ mainProcedure <- function () {
   
   # Rely on functions from the "v1" Raw Flows script too
   c("mergeAndValidateFlows", "balance_out_negative_flows", "getBasinConnectivity") |>
-    map(~ functionStealer("W2_Russian_River/Scripts/RRW_017_Generate_Raw_Flows.R", .))
+    map(~ functionStealer("W2_Russian_River/Scripts/RRW_021_Generate_Raw_Flows.R", .))
   
   # Import flow functions from the LSPC scripts too
   c("decumulate_flows", "adjust_negative_flows", "calc_available_upstream_flow") |>
